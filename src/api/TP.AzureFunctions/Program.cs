@@ -10,7 +10,7 @@ using TP.Application.Templates;
 using TP.Avalonia.Rendering;
 using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
-using TP.TableStorage.Templates;
+using TP.TableStorage;
 
 var builder = FunctionsApplication.CreateBuilder(args);
 
@@ -25,7 +25,7 @@ builder.Services.AddSingleton<AvaloniaRenderHost>();
 builder.Services.AddSingleton<IAxamlRenderer, AvaloniaAxamlRenderer>();
 builder.Services.AddTransient<RenderPreviewHandler>();
 
-builder.Services.AddTemplateStore(builder.Configuration);
+builder.Services.AddTableStorage(builder.Configuration);
 builder.Services.AddTransient<CreateTemplateHandler>();
 builder.Services.AddTransient<ListTemplatesHandler>();
 builder.Services.AddTransient<FindTemplateHandler>();

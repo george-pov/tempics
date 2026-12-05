@@ -133,7 +133,7 @@ public sealed class ApiExceptionMiddlewareTests
     }
 
     [Fact]
-    public void FromException_TemplateErrors_MapToCurrentContract()
+    public void FromException_KnownErrors_MapToCurrentContract()
     {
         var request = TemplateFunctionFixture.Http().Request;
         var cases = new (string Function, Exception Error, int Status, string Code)[]
@@ -146,6 +146,8 @@ public sealed class ApiExceptionMiddlewareTests
             ("ListTemplates", new TemplateUnavailableException(), 503, "template_unavailable"),
             ("DeleteTemplate", new TemplateUnavailableException(), 503, "template_unavailable"),
             ("ListTemplates", new JsonException(PrivateText), 500, "template_failed"),
+            ("ListImages", new UnauthorizedAccessException(PrivateText), 401, "unauthorized"),
+            ("ListImages", new InvalidOperationException(PrivateText), 500, "api_failed"),
             ("FutureFunction", new TemplateUnavailableException(), 500, "api_failed"),
             ("RenderSample", new TemplateUnavailableException(), 500, "render_failed"),
             ("RenderPreview", new JsonException(PrivateText), 400, "preview_invalid"),

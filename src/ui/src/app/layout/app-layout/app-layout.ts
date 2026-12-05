@@ -33,6 +33,7 @@ export class AppLayout {
     readonly activeMatch?: IsActiveMatchOptions;
   }> = [
     { label: 'Image Generator', link: '/image-generator' },
+    { label: 'Images', link: '/images' },
     { label: 'Templates', link: '/templates', activeMatch: this.templatesActiveMatch },
     { label: 'Component Lab', link: '/component-lab' },
   ];

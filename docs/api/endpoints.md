@@ -105,3 +105,26 @@ updates use last-write-wins behavior. Callers coordinate edits and retries;
 retrying a PUT may overwrite a newer change. If DELETE removes the row before
 an update writes, that update returns `404`. Detail GET keeps the same JSON
 and headers.
+
+## Generated Images
+
+`GET /api/images` uses the same bearer token and `Images.Render` scope as
+`GET /api/templates`. It returns `200 OK` and `Cache-Control: no-store`:
+
+```json
+{
+  "items": [
+    {
+      "id": "7c2e753e-96ab-4d18-933f-b527f427e6a4",
+      "filename": "Event-invitation.png",
+      "createdUtc": "2026-10-31T21:05:30+00:00",
+      "templateName": "Event invitation"
+    }
+  ]
+}
+```
+
+The list contains the caller's image metadata, newest first, with image ID
+breaking ties. An owner with no records gets `{"items":[]}`. The sample and
+preview routes do not save image records. Storage failures return a generic
+`500` problem response with a correlation ID.

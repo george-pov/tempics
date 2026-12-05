@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TP.Application.Rendering;
 using TP.Application.Templates;
+using TP.AzureFunctions.Images;
+using TP.AzureFunctions.Rendering;
+using TP.AzureFunctions.Templates;
 using TP.TableStorage.Templates;
 
 namespace TP.AzureFunctions.Errors;
@@ -31,46 +34,43 @@ public static class ApiErrorResults
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        if (functionName == "RenderSample")
+        return (functionName, exception) switch
         {
-            return Create(request, StatusCodes.Status500InternalServerError,
-                "Image rendering failed", "render_failed");
-        }
-
-        if (functionName == "RenderPreview")
-        {
-            return exception switch
-            {
-                JsonException => PreviewInvalid(request),
-                PreviewInputException input when input.Error == PreviewInputError.TooLarge =>
-                    PreviewTooLarge(request),
-                PreviewInputException => PreviewInvalid(request),
-                _ => Create(request, StatusCodes.Status500InternalServerError,
-                    "Preview rendering failed", "preview_failed")
-            };
-        }
-
-        if (functionName is "CreateTemplate" or "ListTemplates" or "GetTemplate" or
-            "UpdateTemplate" or "DeleteTemplate")
-        {
-            return exception switch
-            {
-                JsonException when functionName is "CreateTemplate" or "UpdateTemplate" => BadRequest(request),
-                TemplateInputException input when input.Error == TemplateInputError.TemplateTooLarge =>
-                    TooLarge(request),
-                TemplateInputException => BadRequest(request),
-                UnauthorizedAccessException => Create(request, StatusCodes.Status401Unauthorized,
-                    "Authentication required", "unauthorized"),
-                TemplateUnavailableException => Create(request, StatusCodes.Status503ServiceUnavailable,
-                    "Template storage is unavailable", "template_unavailable"),
-                _ => Create(request, StatusCodes.Status500InternalServerError,
-                    "Template operation failed", "template_failed")
-            };
-        }
-
-        return Create(request, StatusCodes.Status500InternalServerError,
-            "API request failed", "api_failed");
+            (nameof(RenderSample), _) => Create(request, StatusCodes.Status500InternalServerError,
+                "Image rendering failed", "render_failed"),
+            (nameof(RenderPreview), _) => FromPreviewException(request, exception),
+            (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
+            (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(ListTemplates) or
+                nameof(GetTemplate) or nameof(DeleteTemplate), _) => FromTemplateException(request, exception),
+            (nameof(ListImages), UnauthorizedAccessException) => Unauthorized(request),
+            _ => Create(request, StatusCodes.Status500InternalServerError,
+                "API request failed", "api_failed")
+        };
     }
+
+    private static ObjectResult FromPreviewException(HttpRequest request, Exception exception) =>
+        exception switch
+        {
+            PreviewInputException { Error: PreviewInputError.TooLarge } => PreviewTooLarge(request),
+            JsonException or PreviewInputException => PreviewInvalid(request),
+            _ => Create(request, StatusCodes.Status500InternalServerError,
+                "Preview rendering failed", "preview_failed")
+        };
+
+    private static ObjectResult FromTemplateException(HttpRequest request, Exception exception) =>
+        exception switch
+        {
+            TemplateInputException { Error: TemplateInputError.TemplateTooLarge } => TooLarge(request),
+            TemplateInputException => BadRequest(request),
+            UnauthorizedAccessException => Unauthorized(request),
+            TemplateUnavailableException => Create(request, StatusCodes.Status503ServiceUnavailable,
+                "Template storage is unavailable", "template_unavailable"),
+            _ => Create(request, StatusCodes.Status500InternalServerError,
+                "Template operation failed", "template_failed")
+        };
+
+    private static ObjectResult Unauthorized(HttpRequest request) =>
+        Create(request, StatusCodes.Status401Unauthorized, "Authentication required", "unauthorized");
 
     private static ObjectResult Create(HttpRequest request, int status, string title, string code)
     {

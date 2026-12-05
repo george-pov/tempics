@@ -1,0 +1,28 @@
+@use 'src/styles/mixins' as app;
+@use 'src/styles/variables' as *;
+
+@include app.page-host;
+
+.page-title h1 {
+  margin: 0;
+}
+
+.images-panel {
+  @include app.panel($app-space-6, $app-color-surface);
+}
+
+.image-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  time {
+    display: block;
+    color: $app-color-muted;
+  }
+}
+
+.status {
+  margin: 0;
+}

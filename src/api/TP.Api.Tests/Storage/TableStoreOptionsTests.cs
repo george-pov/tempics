@@ -4,45 +4,49 @@ using Azure.Data.Tables.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using TP.Application.Images;
 using TP.Application.Templates;
+using TP.TableStorage;
+using TP.TableStorage.Images;
 using TP.TableStorage.Templates;
 using Xunit;
 
-namespace TP.Api.Tests.Templates;
+namespace TP.Api.Tests.Storage;
 
-public sealed class TemplateStoreOptionsTests
+public sealed class TableStoreOptionsTests
 {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AddTemplateStore_EitherMode_SelectsConfiguredTable(bool useUri)
+    public void AddTableStorage_EitherMode_SelectsConfiguredTable(bool useUri)
     {
         var services = new ServiceCollection();
-        services.AddTemplateStore(Configuration(
+        services.AddTableStorage(Configuration(
             uri: useUri ? "https://tables.example.test/" : null,
             connectionString: useUri ? null : "UseDevelopmentStorage=true"));
         using var provider = services.BuildServiceProvider();
 
         var table = provider.GetRequiredService<TableClient>();
-        Assert.Equal(TemplateStoreOptions.TableName, table.Name);
+        Assert.Equal("Templates", table.Name);
         Assert.Equal(useUri ? "tables.example.test" : "127.0.0.1", table.Uri.Host);
     }
 
     [Fact]
-    public void AddTemplateStore_Configured_RegistersTableRepository()
+    public void AddTableStorage_Configured_RegistersTableRepositories()
     {
         var services = new ServiceCollection();
-        services.AddTemplateStore(Configuration(connectionString: "UseDevelopmentStorage=true"));
+        services.AddTableStorage(Configuration(connectionString: "UseDevelopmentStorage=true"));
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<TableTemplateRepository>(provider.GetRequiredService<ITemplateRepository>());
+        Assert.IsType<TableImageRepository>(provider.GetRequiredService<IImageRepository>());
     }
 
     [Fact]
-    public void AddTemplateStore_ConnectionStringWithHostedMarkers_UsesConfiguredMode()
+    public void AddTableStorage_ConnectionStringWithHostedMarkers_UsesConfiguredMode()
     {
         var services = new ServiceCollection();
-        services.AddTemplateStore(Configuration(
+        services.AddTableStorage(Configuration(
             connectionString: "UseDevelopmentStorage=true",
             functionsEnvironment: "Production",
             siteName: "tempics-api"));
@@ -52,10 +56,10 @@ public sealed class TemplateStoreOptionsTests
     }
 
     [Fact]
-    public void AddTemplateStore_BothSettings_UsesConnectionString()
+    public void AddTableStorage_BothSettings_UsesConnectionString()
     {
         var services = new ServiceCollection();
-        services.AddTemplateStore(Configuration(
+        services.AddTableStorage(Configuration(
             uri: "https://tables.example.test/",
             connectionString: "UseDevelopmentStorage=true"));
         using var provider = services.BuildServiceProvider();
@@ -68,11 +72,11 @@ public sealed class TemplateStoreOptionsTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task AddTemplateStore_Initializer_UsesFlagInEitherMode(
+    public async Task AddTableStorage_Initializer_UsesFlagInEitherMode(
         bool useUri, bool createResources)
     {
         var services = new ServiceCollection();
-        services.AddTemplateStore(Configuration(
+        services.AddTableStorage(Configuration(
             uri: useUri ? "https://tables.example.test/" : null,
             connectionString: useUri ? null : "UseDevelopmentStorage=true",
             createResources: createResources.ToString()));
@@ -88,8 +92,9 @@ public sealed class TemplateStoreOptionsTests
 
         if (createResources)
         {
-            Assert.Equal((TemplateStoreOptions.TableName, cancellationToken),
-                Assert.Single(recording.CreatedTables));
+            Assert.Equal(
+                [("Templates", cancellationToken), ("Images", cancellationToken)],
+                recording.CreatedTables);
         }
         else
         {

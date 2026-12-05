@@ -1,12 +1,14 @@
 using Azure.Data.Tables;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using TP.TableStorage.Images;
+using TP.TableStorage.Templates;
 
-namespace TP.TableStorage.Templates;
+namespace TP.TableStorage;
 
-internal sealed class TemplateStoreInitializer(
+internal sealed class TableStoreInitializer(
     TableServiceClient serviceClient,
-    IOptions<TemplateStoreOptions> options) : IHostedService
+    IOptions<TableStoreOptions> options) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -16,7 +18,10 @@ internal sealed class TemplateStoreInitializer(
         }
 
         await serviceClient.CreateTableIfNotExistsAsync(
-            TemplateStoreOptions.TableName,
+            TableTemplateRepository.TableName,
+            cancellationToken);
+        await serviceClient.CreateTableIfNotExistsAsync(
+            TableImageRepository.TableName,
             cancellationToken);
     }
 

@@ -27,10 +27,10 @@ Create `src/api/TP.AzureFunctions/local.settings.json` only if absent:
 
 Replace all four auth fixtures with your API settings; see
 [authentication](api/authentication.md#configuration). Preserve existing settings.
-The template settings connect to the local Azurite Table service and create the
-`Templates` table when the API starts. Supply the connection string for this
-local setup; when both storage settings are present, the connection string takes
-precedence. Hosted Bicep supplies the URI and provisions the table separately.
+The table settings connect to the local Azurite Table service and create the
+`Templates` and `Images` tables when the API starts. Supply the connection string
+for this local setup. It takes precedence when both storage settings are present.
+Hosted Bicep supplies the URI and provisions the `Templates` table separately.
 
 From `src/ui/`, create the UI configuration only if absent:
 

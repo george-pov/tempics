@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TP.Application.Templates;
-using TP.TableStorage.Templates;
+using TP.TableStorage;
 using Xunit;
 
 namespace TP.Api.Tests.Templates;
@@ -13,7 +13,7 @@ namespace TP.Api.Tests.Templates;
 public sealed class TemplateAzuriteTests
 {
     [AzuriteFact]
-    public async Task AddTemplateStore_ConnectionStringAzurite_RoundTripsSavedTemplate()
+    public async Task AddTableStorage_ConnectionStringAzurite_RoundTripsSavedTemplate()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?>
@@ -22,7 +22,7 @@ public sealed class TemplateAzuriteTests
                 ["TemplateStore:CreateResourcesIfMissing"] = "true"
             }).Build();
         var services = new ServiceCollection();
-        services.AddTemplateStore(configuration);
+        services.AddTableStorage(configuration);
         using var provider = services.BuildServiceProvider();
 
         var initializer = Assert.Single(provider.GetServices<IHostedService>());
@@ -36,7 +36,7 @@ public sealed class TemplateAzuriteTests
             tableNames.Add(table.Name);
         }
 
-        Assert.Contains(TemplateStoreOptions.TableName, tableNames);
+        Assert.Contains("Templates", tableNames);
 
         var repository = provider.GetRequiredService<ITemplateRepository>();
         var saved = new ImageTemplate(
@@ -125,7 +125,7 @@ public sealed class TemplateAzuriteTests
                 ["TemplateStore:CreateResourcesIfMissing"] = "true"
             }).Build();
         var services = new ServiceCollection();
-        services.AddTemplateStore(configuration);
+        services.AddTableStorage(configuration);
         var provider = services.BuildServiceProvider();
         try
         {

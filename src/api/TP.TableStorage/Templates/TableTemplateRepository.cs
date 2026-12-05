@@ -7,6 +7,8 @@ namespace TP.TableStorage.Templates;
 
 public sealed class TableTemplateRepository(TableClient tableClient) : ITemplateRepository
 {
+    internal const string TableName = "Templates";
+
     private readonly TableClient _tableClient = tableClient;
 
     public async Task CreateAsync(ImageTemplate template, CancellationToken cancellationToken)

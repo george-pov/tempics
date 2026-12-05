@@ -1,10 +1,8 @@
-namespace TP.TableStorage.Templates;
+namespace TP.TableStorage;
 
-public sealed class TemplateStoreOptions
+public sealed class TableStoreOptions
 {
     public const string SectionName = "TemplateStore";
-
-    public const string TableName = "Templates";
 
     public string? ConnectionString { get; set; }
 

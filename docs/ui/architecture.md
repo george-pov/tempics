@@ -10,6 +10,7 @@ are defined by [package.json](../../src/ui/package.json) and
 | --- | --- |
 | `/` | Sign-in action when signed out; image generator when signed in. |
 | `/image-generator` | Guarded direct route to the generator. |
+| `/images` | Guarded, lazy list of the signed-in caller's generated image filenames and generation times. |
 | `/templates` | Guarded, lazy list of the signed-in caller's saved template names. Add opens the create page. |
 | `/templates/new` | Guarded, lazy editor with a default draft, manual preview, and create. |
 | `/templates/:id/edit` | The same guarded editor, loading one saved template for update and manual preview. |

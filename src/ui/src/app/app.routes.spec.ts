@@ -111,6 +111,75 @@ describe('Component Lab route', () => {
   });
 });
 
+describe('Images route', () => {
+  it.each([
+    {
+      label: 'generated images',
+      body: {
+        items: [
+          {
+            id: '11111111-1111-1111-1111-111111111111',
+            filename: 'invitation.png',
+            createdUtc: '2026-12-04T20:00:00Z',
+            templateName: 'Invitation',
+          },
+        ],
+      },
+      status: 200,
+      statusText: 'OK',
+      selector: 'li',
+      text: 'invitation.png',
+    },
+    {
+      label: 'the empty state',
+      body: { items: [] },
+      status: 200,
+      statusText: 'OK',
+      selector: '[role="status"]',
+      text: 'You have no generated images yet.',
+    },
+    {
+      label: 'the error state',
+      body: null,
+      status: 500,
+      statusText: 'Internal Server Error',
+      selector: '[role="alert"]',
+      text: 'Could not load your images.',
+    },
+  ])(
+    'shows $label through signed-in navigation',
+    async ({ body, status, statusText, selector, text }) => {
+      const config = CONFIG_FIXTURE;
+      TestBed.configureTestingModule({
+        imports: [App],
+        providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
+      });
+      await TestBed.inject(AuthSession).signIn();
+      const fixture = TestBed.createComponent(App);
+      try {
+        await fixture.whenStable();
+        await TestBed.inject(Router).navigateByUrl('/');
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement;
+        root.querySelector<HTMLAnchorElement>('nav a[href="/images"]')!.click();
+        await fixture.whenStable();
+
+        const http = TestBed.inject(HttpTestingController);
+        const request = http.expectOne({ method: 'GET', url: `${config.apiBaseUrl}/images` });
+        expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+        expect(root.querySelector('app-images [role="progressbar"]')).not.toBeNull();
+
+        request.flush(body, { status, statusText });
+        await fixture.whenStable();
+        expect(root.querySelector(`app-images ${selector}`)?.textContent).toContain(text);
+        http.verify();
+      } finally {
+        fixture.destroy();
+      }
+    },
+  );
+});
+
 describe('Templates route', () => {
   it('loads the owner list through the signed-in navigation and bearer interceptor', async () => {
     const config = CONFIG_FIXTURE;

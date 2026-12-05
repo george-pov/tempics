@@ -25,7 +25,7 @@ App settings:
 | `Auth__Issuer` | Exact issuer from v2 OpenID discovery. |
 | `TemplateStore__TableServiceUri` | Absolute HTTPS table service URI for identity-based storage access. |
 | `TemplateStore__ConnectionString` | Alternative connection-string mode; use `UseDevelopmentStorage=true` for local Azurite. |
-| `TemplateStore__CreateResourcesIfMissing` | Optional startup creation of the `Templates` table; defaults to `false`. Use `true` only for deliberate local bootstrap. |
+| `TemplateStore__CreateResourcesIfMissing` | Optional startup creation of the `Templates` and `Images` tables. Defaults to `false`. Use `true` only for deliberate local bootstrap. |
 
 Auth settings are validated at startup. The template client uses a nonblank
 connection string when present; otherwise it uses the table service URI with

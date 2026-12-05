@@ -49,10 +49,18 @@ left to the caller. See the [template endpoints](endpoints.md#saved-templates).
 Saved AXAML is untrusted data. The save path does not parse or render it, and
 neither render route reads a saved row. Storage registration selects either a
 connection string or an HTTPS table service URI with `DefaultAzureCredential`.
-An explicit startup setting can create the `Templates` table; the documented
-local Azurite setup enables it. Hosted Bicep provisions the table and uses the
+An explicit startup setting can create the `Templates` and `Images` tables.
+The documented local Azurite setup enables it. Hosted Bicep provisions the
+`Templates` table and uses the
 Function managed identity with the separate application-data account described
 in [infrastructure](../operations/infrastructure.md).
+
+## Generated Image Metadata
+
+The [image list](endpoints.md#generated-images) reads the caller's Entra
+`oid` partition from the `Images` table in the application-data account.
+It lists metadata only. The application has no image write path yet.
+Hosted environments need the `Images` table provisioned before serving the route.
 
 Keep HTTP/configuration at the host, orchestration and ports in the application,
 and framework types inside adapters. Further capabilities belong in the

@@ -50,10 +50,7 @@ public sealed class CreateTemplateTests
         Assert.NotEqual(Guid.Empty, response.Id);
         Assert.Equal("Letter", response.Name);
         Assert.Equal($"/api/templates/{response.Id:D}", created.Location);
-        string[] expected = ["id", "name"];
-        Assert.Equal(expected.Order(StringComparer.Ordinal),
-            JsonSerializer.SerializeToElement(response).EnumerateObject()
-                .Select(property => property.Name).Order(StringComparer.Ordinal));
+        ResponseJson.AssertProperties(ResponseJson.ToElement(response), "id", "name");
     }
 
     [Fact]

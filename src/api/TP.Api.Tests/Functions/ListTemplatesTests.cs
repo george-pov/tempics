@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
@@ -77,12 +76,10 @@ public sealed class ListTemplatesTests
             .RunAsync(context.Request, CancellationToken.None);
 
         var response = Assert.IsType<ListTemplatesResponse>(Assert.IsType<OkObjectResult>(result).Value);
-        var json = JsonSerializer.SerializeToElement(response);
-        Assert.Equal(["items"], json.EnumerateObject().Select(property => property.Name));
+        var json = ResponseJson.ToElement(response);
+        ResponseJson.AssertProperties(json, "items");
         var item = Assert.Single(json.GetProperty("items").EnumerateArray());
-        string[] expected = ["id", "name"];
-        Assert.Equal(expected.Order(StringComparer.Ordinal),
-            item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        ResponseJson.AssertProperties(item, "id", "name");
     }
 
     [Fact]
@@ -94,7 +91,7 @@ public sealed class ListTemplatesTests
             .RunAsync(context.Request, CancellationToken.None);
 
         var response = Assert.IsType<ListTemplatesResponse>(Assert.IsType<OkObjectResult>(result).Value);
-        Assert.Equal("{\"items\":[]}", JsonSerializer.Serialize(response));
+        Assert.Equal("{\"items\":[]}", ResponseJson.ToElement(response).GetRawText());
     }
 
     [Fact]

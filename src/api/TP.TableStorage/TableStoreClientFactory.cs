@@ -1,11 +1,11 @@
 using Azure.Data.Tables;
 using Azure.Identity;
 
-namespace TP.TableStorage.Templates;
+namespace TP.TableStorage;
 
-internal static class TemplateStoreClientFactory
+internal static class TableStoreClientFactory
 {
-    internal static TableServiceClient CreateTableServiceClient(TemplateStoreOptions options)
+    internal static TableServiceClient CreateTableServiceClient(TableStoreOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 

@@ -27,6 +27,12 @@ export const routes: Routes = [
           import('./pages/image-generator/image-generator').then((m) => m.ImageGenerator),
       },
       {
+        path: 'images',
+        title: 'Images | Tempics',
+        canActivate: [signedInGuard],
+        loadComponent: () => import('./pages/images/images').then((m) => m.Images),
+      },
+      {
         path: 'templates/new',
         title: 'Create Template | Tempics',
         canActivate: [signedInGuard],

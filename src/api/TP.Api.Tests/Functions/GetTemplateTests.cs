@@ -66,10 +66,7 @@ public sealed class GetTemplateTests
             .RunAsync(context.Request, id.ToString("D"), CancellationToken.None);
 
         var response = Assert.IsType<GetTemplateResponse>(Assert.IsType<OkObjectResult>(result).Value);
-        string[] expected = ["id", "name", "template"];
-        Assert.Equal(expected.Order(StringComparer.Ordinal),
-            JsonSerializer.SerializeToElement(response).EnumerateObject()
-                .Select(property => property.Name).Order(StringComparer.Ordinal));
+        ResponseJson.AssertProperties(ResponseJson.ToElement(response), "id", "name", "template");
     }
 
     [Fact]
