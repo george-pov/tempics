@@ -8,15 +8,13 @@ export class ImageRenderApi {
   private readonly http = inject(HttpClient);
   private readonly config = inject(CONFIG);
 
-  renderSample(): Observable<Blob> {
-    return this.http.post(`${this.config.apiBaseUrl}/renders/sample`, null, {
-      responseType: 'blob',
-    });
-  }
-
   renderPreview(template: string): Observable<Blob> {
-    return this.http.post(`${this.config.apiBaseUrl}/renders/preview`, { template }, {
-      responseType: 'blob',
-    });
+    return this.http.post(
+      `${this.config.apiBaseUrl}/renders/preview`,
+      { template },
+      {
+        responseType: 'blob',
+      },
+    );
   }
 }

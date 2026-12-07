@@ -1,7 +1,13 @@
 <Solution>
   <Project Path="TP.Application/TP.Application.csproj" />
   <Project Path="TP.Avalonia/TP.Avalonia.csproj" />
+  <Project Path="TP.BlobStorage/TP.BlobStorage.csproj" />
   <Project Path="TP.TableStorage/TP.TableStorage.csproj" />
   <Project Path="TP.AzureFunctions/TP.AzureFunctions.csproj" />
-  <Project Path="TP.Api.Tests/TP.Api.Tests.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="Tests/TP.Application.Test/TP.Application.Test.csproj" />
+    <Project Path="Tests/TP.BlobStorage.Test/TP.BlobStorage.Test.csproj" />
+    <Project Path="Tests/TP.TableStorage.Test/TP.TableStorage.Test.csproj" />
+    <Project Path="Tests/TP.AzureFunctions.Test/TP.AzureFunctions.Test.csproj" />
+  </Folder>
 </Solution>

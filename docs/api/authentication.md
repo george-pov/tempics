@@ -26,6 +26,9 @@ App settings:
 | `TemplateStore__TableServiceUri` | Absolute HTTPS table service URI for identity-based storage access. |
 | `TemplateStore__ConnectionString` | Alternative connection-string mode; use `UseDevelopmentStorage=true` for local Azurite. |
 | `TemplateStore__CreateResourcesIfMissing` | Optional startup creation of the `Templates` and `Images` tables. Defaults to `false`. Use `true` only for deliberate local bootstrap. |
+| `BlobStore__BlobServiceUri` | Absolute HTTPS Blob service URI for identity-based access to `generated-images`. |
+| `BlobStore__ConnectionString` | Connection-string mode for Blob Storage. Takes precedence over the service URI. |
+| `BlobStore__CreateResourcesIfMissing` | Optional startup creation of the private `generated-images` container. Defaults to `false`. Use `true` for local bootstrap. |
 
 Auth settings are validated at startup. The template client uses a nonblank
 connection string when present; otherwise it uses the table service URI with
@@ -35,10 +38,10 @@ no custom configuration validation; administrators own these settings, and
 malformed values surface through configuration binding, URI parsing, or the
 storage SDK.
 
-`AzureWebJobsStorage` is for the Functions host, not template data. The startup
-creation switch applies to either mode; hosted infrastructure provisions the
-table through Bicep and leaves the switch `false`. Hosted Bicep supplies the
-URI and managed identity, with Shared Key disabled.
+`AzureWebJobsStorage` serves the Functions host. Hosted Bicep supplies the
+application-data service URIs and managed identity grants, provisions the
+tables and container, and leaves both startup creation switches off. Shared
+Key is disabled in the hosted application-data account.
 
 Read the issuer from discovery; its host can differ from
 the UI authority. The v2 audience is the API client ID; the SPA requests the

@@ -7,5 +7,6 @@ public enum TemplateInputError
     EmptyName,
     NameTooLong,
     EmptyTemplate,
-    TemplateTooLarge
+    TemplateTooLarge,
+    InvalidNameCharacters
 }

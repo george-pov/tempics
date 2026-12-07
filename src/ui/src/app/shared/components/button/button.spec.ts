@@ -5,7 +5,7 @@ import { Button } from './button';
 @Component({
   imports: [Button],
   template: `<form (submit)="$event.preventDefault(); submit()">
-    <app-button [disabled]="disabled()" (click)="activate()">Generate sample image</app-button>
+    <app-button [disabled]="disabled()" (click)="activate()">Generate image</app-button>
   </form>`,
 })
 class ButtonHost {
@@ -32,7 +32,7 @@ describe('Button', () => {
     const fixture = TestBed.createComponent(ButtonHost);
     await fixture.whenStable();
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    expect(button.textContent?.trim()).toBe('Generate sample image');
+    expect(button.textContent?.trim()).toBe('Generate image');
   });
 
   it('uses a native button action without submitting its form', async () => {

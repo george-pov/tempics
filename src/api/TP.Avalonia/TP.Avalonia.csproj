@@ -13,9 +13,4 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="12.1.2" />
   </ItemGroup>
-  <ItemGroup>
-    <AvaloniaXaml Remove="Templates/Sample.axaml" />
-    <EmbeddedResource Include="Templates/Sample.axaml" LogicalName="TP.Avalonia.Templates.Sample.axaml" />
-    <AvaloniaResource Include="Templates/Background.png" />
-  </ItemGroup>
 </Project>

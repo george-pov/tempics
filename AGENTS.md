@@ -74,9 +74,8 @@ Html2B is historical and technical reference material, not part of the Tempics
 product story. Do not mention Html2B in `README.md`, durable product docs, or
 user-facing product copy.
 
-Do not copy Html2B assumptions without validating them for Tempics. Tempics uses
-Entra authentication; its current sample flow has no user-owned persistent data.
-Use `docs/product.md` for target ownership requirements and `docs/architecture.md`
+Do not copy Html2B assumptions without validating them for Tempics. Use
+`docs/product.md` for target ownership requirements and `docs/architecture.md`
 for implemented boundaries.
 
 ## Repository Boundaries

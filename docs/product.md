@@ -35,7 +35,7 @@ Define concurrency, retry, and idempotency behavior for writes and render jobs.
 - Return safe errors and keep sensitive content out of logs.
 - Test rejected inputs, ownership failures, limits, concurrency, and isolation.
 
-The bundled sample renderer does not provide this untrusted-input boundary.
+The current in-process renderer does not provide this untrusted-input boundary.
 
 ## Undecided
 

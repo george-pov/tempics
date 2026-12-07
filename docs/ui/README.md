@@ -1,7 +1,7 @@
 # UI Documentation
 
 The Angular workspace is `src/ui/`. Start with
-[local setup](../getting-started.md) to sign in and generate a sample image.
+[local setup](../getting-started.md) to sign in and generate an image from a saved template.
 
 ## Reference
 
@@ -23,5 +23,5 @@ The Angular workspace is `src/ui/`. Start with
 - [Entra setup](../operations/entra-setup.md): registration values and redirects.
 - [UI hosting](../operations/ui-storage.md): static route, MIME, and cache contract.
 - [Application deployment](../operations/deployment.md): publication and recovery.
-- [Product target](../product.md): intended capabilities beyond the sample flow.
+- [Product target](../product.md): intended capabilities.
 - [Documentation index](../README.md)

@@ -8,17 +8,19 @@ Use the intended Azure login/subscription and completed [Entra setup](entra-setu
 
 - [dev.bicepparam](../../bicep/dev.bicepparam): development names and capacity.
 - [main.bicep](../../bicep/main.bicep) and [resources.bicep](../../bicep/resources.bicep):
-  resource group, Function, host/package storage, UI storage, dedicated template
-  account and `Templates` table, and monitoring.
+  resource group, Function, host/package storage, UI storage, dedicated
+  application-data account, and monitoring.
 - [storage-access.bicep](../../bicep/storage-access.bicep): runtime grants,
-  including Table Data Contributor on the template account for the Function identity.
+  including Table Data Contributor on the application-data account and Blob
+  Data Contributor scoped to `generated-images` for the Function identity.
 - [ui-storage.bicep](../../bicep/ui-storage.bicep): static website settings.
 
 These definitions support dev only. They own the Function app-settings collection,
-including auth settings and `TemplateStore__TableServiceUri` from the dedicated
-account's Table endpoint. Shared Key is disabled. Bicep provisions the
-`Templates` table and leaves `TemplateStore__CreateResourcesIfMissing` unset
-(default `false`); keep that switch off when hosted. Publication, manual CORS,
+including auth settings and `TemplateStore__TableServiceUri` and
+`BlobStore__BlobServiceUri` from the application-data account. Shared Key is
+disabled. Bicep provisions the `Templates` and `Images` tables and the private
+`generated-images` container. Keep both startup creation switches off when
+hosted. Publication, manual CORS,
 GitHub access, operator grants, and undeclared alerts are separate. Recreating
 infrastructure does not restore application packages, UI files, template rows,
 or those manual settings. Decide template retention, backup, and recovery before
@@ -55,8 +57,8 @@ az deployment sub create --subscription $subscriptionId --location $location --n
 az deployment sub show --subscription $subscriptionId --name $deploymentName --query properties.outputs -o json
 ```
 
-Check deployment success, all three storage accounts, the `Templates` table,
-runtime grants, the template URI setting, and website settings.
+Check deployment success, all three storage accounts, both tables, the private
+image container, runtime grants, the storage URI settings, and website settings.
 Read actual addresses from outputs; keep them outside tracked docs. An empty
 website returning 404 is expected before publication. Continue with
 [GitHub setup](github-setup.md) and [deployment](deployment.md).

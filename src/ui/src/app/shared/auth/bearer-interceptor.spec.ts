@@ -31,18 +31,18 @@ describe('bearerInterceptor', () => {
   afterEach(() => http.verify());
 
   it('adds the acquired bearer token to an API request', async () => {
-    const result = firstValueFrom(TestBed.inject(HttpClient).get(`${apiBaseUrl}/renders/sample`));
+    const result = firstValueFrom(TestBed.inject(HttpClient).get(`${apiBaseUrl}/templates`));
     await Promise.resolve();
-    const request = http.expectOne(`${apiBaseUrl}/renders/sample`);
+    const request = http.expectOne(`${apiBaseUrl}/templates`);
     expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
     request.flush({});
     await result;
   });
 
   it.each([
-    'https://api.example.test.evil.test/prefix/api/renders/sample',
-    'https://api.example.test:444/prefix/api/renders/sample',
-    'http://api.example.test/prefix/api/renders/sample',
+    'https://api.example.test.evil.test/prefix/api/templates',
+    'https://api.example.test:444/prefix/api/templates',
+    'http://api.example.test/prefix/api/templates',
     'https://api.example.test/prefix/api-extra',
     'https://api.example.test/elsewhere',
     'https://api.example.test/prefix/api/../../elsewhere',
@@ -55,11 +55,11 @@ describe('bearerInterceptor', () => {
     request.flush({});
   });
 
-  it('does not send the render request when token acquisition fails', async () => {
+  it('does not send the API request when token acquisition fails', async () => {
     acquireApiToken.mockRejectedValue(new Error('sign-in required'));
-    await expect(firstValueFrom(TestBed.inject(HttpClient).get(`${apiBaseUrl}/renders/sample`))).rejects.toThrow(
-      'sign-in required',
-    );
+    await expect(
+      firstValueFrom(TestBed.inject(HttpClient).get(`${apiBaseUrl}/templates`)),
+    ).rejects.toThrow('sign-in required');
     http.expectNone(() => true);
   });
 });

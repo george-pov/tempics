@@ -15,6 +15,11 @@ internal sealed record TemplateFields(string Name, string Template)
             throw new TemplateInputException(TemplateInputError.NameTooLong);
         }
 
+        if (HasInvalidNameCharacters(normalizedName))
+        {
+            throw new TemplateInputException(TemplateInputError.InvalidNameCharacters);
+        }
+
         if (template?.Length > 16_384)
         {
             throw new TemplateInputException(TemplateInputError.TemplateTooLarge);
@@ -27,4 +32,7 @@ internal sealed record TemplateFields(string Name, string Template)
 
         return new TemplateFields(normalizedName, template);
     }
+
+    private static bool HasInvalidNameCharacters(string name) =>
+        name.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not (' ' or '-' or '_'));
 }

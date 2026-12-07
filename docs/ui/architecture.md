@@ -8,13 +8,15 @@ are defined by [package.json](../../src/ui/package.json) and
 
 | Route | Behavior |
 | --- | --- |
-| `/` | Sign-in action when signed out; image generator when signed in. |
-| `/image-generator` | Guarded direct route to the generator. |
-| `/images` | Guarded, lazy list of the signed-in caller's generated image filenames and generation times. |
+| `/` | Redirects to `/images`. |
+| `/sign-in` | Sign-in page for signed-out visitors. Signed-in visitors go to `/images`. |
+| `/images` | Guarded, lazy list of the signed-in caller's generated images. Selecting a row opens its preview. |
+| `/images/generate` | Guarded, lazy form that generates an image from a selected saved template. |
+| `/images/preview?id=<guid>` | Guarded, lazy preview with a Download image button for the selected PNG. |
 | `/templates` | Guarded, lazy list of the signed-in caller's saved template names. Add opens the create page. |
 | `/templates/new` | Guarded, lazy editor with a default draft, manual preview, and create. |
 | `/templates/:id/edit` | The same guarded editor, loading one saved template for update and manual preview. |
-| `/component-lab` | Public shared-component workbench. |
+| `/component-lab` | Public shared-component workbench accessible by direct URL. |
 
 [app.routes.ts](../../src/ui/src/app/app.routes.ts) defines routes. A shared layout
 owns navigation, the main landmark, page spacing, and route focus.
@@ -29,6 +31,15 @@ owns navigation, the main landmark, page spacing, and route focus.
 - `shared/config/`: startup configuration.
 - `shared/components/`: reusable controls.
 
+The image generation page loads saved template names and submits the selected
+template ID to `POST /api/images`. It shows the result on the same page and
+does not request a preview. An unconfirmed result directs the user to check
+Images before trying again.
+
+The image preview fetches the stored PNG through the authenticated API. Its
+Download image button reuses the preview bytes and the API's filename. The page
+releases its object URL when the selected image changes or the page closes.
+
 `pages/templates/` owns the list request's loading, loaded, and error states.
 A failed list load shows a generic error message without a retry action. A new
 list load or completed deletion cancels an older list request so its response
@@ -42,10 +53,12 @@ error message and no list reload.
 `pages/template-editor/` owns the default create draft or a loaded saved
 template, field validation, local Cancel reset, save state, and manual preview.
 An edit route loads the selected detail before showing the form; a failed load
-shows generic feedback and a Templates link. Save trims the name, preserves
-AXAML exactly, and sends only those two fields through `shared/api/templates/`.
+shows generic feedback and a Templates link. Save trims the name and requires
+1 to 100 ASCII letters, digits, spaces, hyphens, or underscores. It preserves
+AXAML exactly and sends only those two fields through `shared/api/templates/`.
 Create requires a confirmed `201`; update accepts a successful HTTP response
-(currently `204`). Both return to `/templates` for a new list load. A failed
+(currently `204`). Both confirm success in the editor. After a confirmed
+create, further saves in the same editor update the new template. A failed
 create keeps the draft and warns that the saved row may already exist. A failed
 update keeps the draft and shows generic feedback without retrying. Back
 navigates to Templates. The list presents names only; it does not fetch saved
@@ -83,14 +96,15 @@ Public JSON loads before Angular starts. MSAL initialization and redirect
 completion finish before routing. All routes need valid configuration.
 
 MSAL uses authorization code flow with PKCE and a session-storage cache.
+The registered sign-in and sign-out callbacks still return to `/`. The Images
+guard sends signed-out visitors to `/sign-in`.
 The interceptor acquires an API access token only for the configured API
 origin/path boundary. Interaction-required renewal redirects; other token
 failures stop the request. Route guards govern presentation, while the API
 authorizes rendering.
 
-The generator and template editor each own their PNG object URL lifetime. The
-editor uses the authenticated preview endpoint without reading or writing a
-saved template.
+The template editor owns the PNG object URL lifetime. Its authenticated
+preview renders draft AXAML directly from the request.
 
 See [runtime configuration](development/configuration.md),
 [API contract](../api/endpoints.md), and [development standards](development/development-guidelines.md).

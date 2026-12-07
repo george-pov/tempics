@@ -1,7 +1,0 @@
-using TP.Api.Tests.Rendering;
-using Xunit;
-using Xunit.Sdk;
-using Xunit.v3;
-
-[assembly: Parallelization(Mode = ParallelMode.None)]
-[assembly: AssemblyFixture(typeof(RenderFixture))]

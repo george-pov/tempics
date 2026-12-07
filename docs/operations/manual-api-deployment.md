@@ -46,14 +46,17 @@ $resourceGroup = 'rg-tempics-dev'
 $functionApp = 'func-tempics-api-dev'
 $hostName = az functionapp show --subscription $subscriptionId -g $resourceGroup -n $functionApp --query defaultHostName -o tsv
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($hostName)) { throw 'Hostname lookup failed.' }
-$renderUrl = "https://$hostName/api/renders/sample"
+$renderUrl = "https://$hostName/api/renders/preview"
 $anonymous = Invoke-WebRequest -Uri $renderUrl -Method Post -SkipHttpErrorCheck
 if ($anonymous.StatusCode -ne 401) { throw 'Expected anonymous HTTP 401.' }
 
 $pngPath = Join-Path ([IO.Path]::GetTempPath()) ('tempics-' + [guid]::NewGuid().ToString('N') + '.png')
+$previewBody = @{
+    template = '<Border xmlns="https://github.com/avaloniaui" Width="1200" Height="630" Background="White"><TextBlock Text="Tempics" FontFamily="fonts:Inter#Inter" /></Border>'
+} | ConvertTo-Json -Compress
 $accessToken = Read-Host 'Entra API access token' -AsSecureString
 try {
-    $result = Invoke-WebRequest -Uri $renderUrl -Method Post -Authentication Bearer -Token $accessToken -OutFile $pngPath -PassThru
+    $result = Invoke-WebRequest -Uri $renderUrl -Method Post -Authentication Bearer -Token $accessToken -ContentType 'application/json' -Body $previewBody -OutFile $pngPath -PassThru
     if ($result.StatusCode -ne 200 -or $result.Headers['Content-Type'] -notmatch '^image/png') {
         throw 'Expected a successful PNG response.'
     }
@@ -63,7 +66,7 @@ try {
 Write-Output "Open and inspect: $pngPath"
 ```
 
-Open the PNG and confirm 1200 x 630 dimensions, text, shapes, and fonts.
+Open the PNG and confirm 1200 x 630 dimensions and visible Tempics text.
 Keep tokens out of URLs, files, screenshots, and transcripts.
 
 ## Recovery

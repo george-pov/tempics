@@ -16,6 +16,8 @@ Create `src/api/TP.AzureFunctions/local.settings.json` only if absent:
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "TemplateStore__ConnectionString": "UseDevelopmentStorage=true",
     "TemplateStore__CreateResourcesIfMissing": "true",
+    "BlobStore__ConnectionString": "UseDevelopmentStorage=true",
+    "BlobStore__CreateResourcesIfMissing": "true",
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
     "Auth__Instance": "https://tenant.example.test/",
     "Auth__TenantId": "11111111-1111-1111-1111-111111111111",
@@ -30,7 +32,10 @@ Replace all four auth fixtures with your API settings; see
 The table settings connect to the local Azurite Table service and create the
 `Templates` and `Images` tables when the API starts. Supply the connection string
 for this local setup. It takes precedence when both storage settings are present.
-Hosted Bicep supplies the URI and provisions the `Templates` table separately.
+The blob settings connect to Azurite and create the private `generated-images`
+container during startup. For a custom Azurite account, configure the Blob
+connection string with its account credentials and explicit `BlobEndpoint`.
+Hosted Bicep supplies both service URIs and provisions the tables and container.
 
 From `src/ui/`, create the UI configuration only if absent:
 
@@ -83,8 +88,10 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Open `http://localhost:4200/`, sign in, and select Generate sample image.
-Expect a 1200 x 630 preview. Stop processes with Ctrl+C in their own terminals.
+Open `http://localhost:4200/` and sign in. Save a template under Templates,
+then open Images, choose **Generate image**, and select the saved template.
+After confirmation, reopen Images to see the generated filename.
+Stop processes with Ctrl+C in their own terminals.
 
 If ports change, align the API URL, exact CORS origin, and registered redirects.
 There is no API proxy.

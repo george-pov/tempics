@@ -11,6 +11,8 @@ public sealed class TemplateInputException(TemplateInputError error)
         TemplateInputError.InvalidId => "The template ID is invalid.",
         TemplateInputError.EmptyName => "The template name is required.",
         TemplateInputError.NameTooLong => "The template name is too long.",
+        TemplateInputError.InvalidNameCharacters =>
+            "Use only A-Z, a-z, 0-9, spaces, hyphens, and underscores in the template name.",
         TemplateInputError.EmptyTemplate => "The template text is required.",
         TemplateInputError.TemplateTooLarge => "The template text is too large.",
         _ => "The template input is invalid."

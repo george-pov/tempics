@@ -2,6 +2,7 @@ targetScope = 'resourceGroup'
 
 param storageName string
 param templateStorageName string
+param imageContainerName string
 param principalId string
 
 resource storage 'Microsoft.Storage/storageAccounts@2025-08-01' existing = {
@@ -12,6 +13,16 @@ resource templateStorage 'Microsoft.Storage/storageAccounts@2025-08-01' existing
   name: templateStorageName
 }
 
+resource appBlobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' existing = {
+  parent: templateStorage
+  name: 'default'
+}
+
+resource generatedImages 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' existing = {
+  parent: appBlobService
+  name: imageContainerName
+}
+
 var blobOwnerRoleId = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
   'b7e6dc6d-f1e8-4753-8033-0f276bb0955b'
@@ -19,6 +30,10 @@ var blobOwnerRoleId = subscriptionResourceId(
 var tableWriterRoleId = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
   '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
+)
+var blobWriterRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 )
 
 // Host blobs and deployment packages share this account. Blob Data Owner
@@ -44,7 +59,7 @@ resource hostTableAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
   }
 }
 
-// Saved templates use a separate account and only need table data access.
+// Templates and image metadata share the application-data account.
 resource templateTableAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(templateStorage.id, principalId, tableWriterRoleId)
   scope: templateStorage
@@ -52,5 +67,15 @@ resource templateTableAccess 'Microsoft.Authorization/roleAssignments@2022-04-01
     principalId: principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: tableWriterRoleId
+  }
+}
+
+resource imageBlobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(generatedImages.id, principalId, blobWriterRoleId)
+  scope: generatedImages
+  properties: {
+    principalId: principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: blobWriterRoleId
   }
 }

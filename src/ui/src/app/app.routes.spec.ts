@@ -33,45 +33,33 @@ beforeEach(() => {
   });
 });
 
-describe('Image Generator route', () => {
-  it('signs in and renders a sample through the authenticated route', async () => {
+describe('Sign-in route', () => {
+  it('opens Images when the sign-in callback returns to the root', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
       providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
     });
-    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
-    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
-    const createUrl = vi.fn().mockReturnValue('blob:sample');
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createUrl });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
     const fixture = TestBed.createComponent(App);
     try {
       await fixture.whenStable();
-      await TestBed.inject(Router).navigateByUrl('/');
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/');
       await fixture.whenStable();
       const root: HTMLElement = fixture.nativeElement;
+      root.querySelector<HTMLButtonElement>('app-home button')!.click();
+      await router.navigateByUrl('/');
+      await fixture.whenStable();
+      expect(router.url).toBe('/images');
       const http = TestBed.inject(HttpTestingController);
-      root.querySelector<HTMLButtonElement>('button')!.click();
+      http.expectOne({ method: 'GET', url: `${config.apiBaseUrl}/images` }).flush({ items: [] });
       await fixture.whenStable();
-      const button = Array.from(root.querySelectorAll('button')).find((entry) =>
-        /generate sample image/i.test(entry.textContent ?? ''),
-      );
-      button!.click();
-      await fixture.whenStable();
-      const request = http.expectOne(`${config.apiBaseUrl}/renders/sample`);
-      expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-      const png = new Blob(['sample'], { type: 'image/png' });
-      request.flush(png);
-      await fixture.whenStable();
-      expect(root.querySelector('img')?.getAttribute('src')).toBe('blob:sample');
+
+      await router.navigateByUrl('/sign-in');
+      expect(router.url).toBe('/images');
       http.verify();
     } finally {
       fixture.destroy();
-      if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
-      else Reflect.deleteProperty(URL, 'createObjectURL');
-      if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
-      else Reflect.deleteProperty(URL, 'revokeObjectURL');
     }
   });
 });
@@ -112,6 +100,140 @@ describe('Component Lab route', () => {
 });
 
 describe('Images route', () => {
+  it('opens the selected image and downloads the same authenticated PNG', async () => {
+    const config = CONFIG_FIXTURE;
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
+    });
+    await TestBed.inject(AuthSession).signIn();
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const createUrl = vi.fn().mockReturnValue('blob:preview');
+    const revokeUrl = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createUrl });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeUrl });
+    const fixture = TestBed.createComponent(App);
+    try {
+      await fixture.whenStable();
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/images');
+      await fixture.whenStable();
+      const root: HTMLElement = fixture.nativeElement;
+      const http = TestBed.inject(HttpTestingController);
+      const id = '22222222-2222-2222-2222-222222222222';
+      const filename = 'Event invitation.png';
+      http.expectOne(`${config.apiBaseUrl}/images`).flush({
+        items: [{ id, filename, templateName: 'Invitation', createdUtc: '2026-12-04T20:00:00Z' }],
+      });
+      await fixture.whenStable();
+      root
+        .querySelector<HTMLAnchorElement>(`app-images li a[href="/images/preview?id=${id}"]`)!
+        .click();
+      await fixture.whenStable();
+
+      const request = http.expectOne({
+        method: 'GET',
+        url: `${config.apiBaseUrl}/images/${id}/content`,
+      });
+      expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      const png = new Blob(['preview'], { type: 'image/png' });
+      request.flush(png, {
+        headers: { 'Content-Disposition': "attachment; filename*=UTF-8''Event%20invitation.png" },
+      });
+      await fixture.whenStable();
+
+      expect(createUrl).toHaveBeenCalledExactlyOnceWith(png);
+      expect(root.querySelector('app-image-preview img')?.getAttribute('src')).toBe('blob:preview');
+      const anchorClick = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => {});
+      try {
+        root.querySelector<HTMLButtonElement>('app-image-preview button')!.click();
+        expect(anchorClick).toHaveBeenCalledOnce();
+        const download = anchorClick.mock.contexts[0] as HTMLAnchorElement;
+        expect(download.href).toBe('blob:preview');
+        expect(download.download).toBe(filename);
+      } finally {
+        anchorClick.mockRestore();
+      }
+      http.verify();
+    } finally {
+      fixture.destroy();
+      if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+    }
+    expect(revokeUrl).toHaveBeenCalledExactlyOnceWith('blob:preview');
+  });
+
+  it('generates an image from the selected saved template and stays on the form', async () => {
+    const config = CONFIG_FIXTURE;
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
+    });
+    await TestBed.inject(AuthSession).signIn();
+    const fixture = TestBed.createComponent(App);
+    try {
+      await fixture.whenStable();
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/images');
+      await fixture.whenStable();
+      const root: HTMLElement = fixture.nativeElement;
+      const http = TestBed.inject(HttpTestingController);
+      const imagesUrl = `${config.apiBaseUrl}/images`;
+      http.expectOne({ method: 'GET', url: imagesUrl }).flush({ items: [] });
+      await fixture.whenStable();
+
+      const link = root.querySelector<HTMLAnchorElement>('app-images a[href="/images/generate"]')!;
+      expect(link.textContent).toContain('Generate image');
+      link.click();
+      await fixture.whenStable();
+      const templates = http.expectOne({ method: 'GET', url: `${config.apiBaseUrl}/templates` });
+      expect(templates.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      const templateId = '11111111-1111-1111-1111-111111111111';
+      templates.flush({ items: [{ id: templateId, name: 'Invitation' }] });
+      await fixture.whenStable();
+
+      const page = root.querySelector('app-image-generator')!;
+      const select = page.querySelector('select')!;
+      const generate = page.querySelector('button[type="submit"]') as HTMLButtonElement;
+      expect(page.querySelector('h1')?.textContent).toBe('Generate image');
+      expect(generate.textContent?.trim()).toBe('Generate image');
+      expect(generate.disabled).toBe(true);
+      expect(select.options[1].textContent).toBe('Invitation');
+      select.value = templateId;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await fixture.whenStable();
+      generate.click();
+      await fixture.whenStable();
+
+      const request = http.expectOne({ method: 'POST', url: imagesUrl });
+      expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      expect(request.request.body).toEqual({ templateId });
+      expect(generate.disabled).toBe(true);
+      request.flush(
+        {
+          id: '22222222-2222-2222-2222-222222222222',
+          filename: 'invitation.png',
+          createdUtc: '2026-12-04T20:00:00Z',
+          templateName: 'Invitation',
+        },
+        { status: 201, statusText: 'Created' },
+      );
+      await fixture.whenStable();
+
+      expect(router.url).toBe('/images/generate');
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('Image generated.');
+      expect(generate.disabled).toBe(false);
+      http.verify();
+    } finally {
+      fixture.destroy();
+    }
+  });
+
   it.each([
     {
       label: 'generated images',
@@ -158,9 +280,9 @@ describe('Images route', () => {
       const fixture = TestBed.createComponent(App);
       try {
         await fixture.whenStable();
-        await TestBed.inject(Router).navigateByUrl('/');
-        await fixture.whenStable();
         const root: HTMLElement = fixture.nativeElement;
+        await TestBed.inject(Router).navigateByUrl('/component-lab');
+        await fixture.whenStable();
         root.querySelector<HTMLAnchorElement>('nav a[href="/images"]')!.click();
         await fixture.whenStable();
 
@@ -243,7 +365,7 @@ describe('Templates route', () => {
     }
   });
 
-  it('reloads the list after creating a template through Add', async () => {
+  it('stays in the editor after creating a template through Add', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
@@ -275,25 +397,34 @@ describe('Templates route', () => {
       );
       save!.click();
       await fixture.whenStable();
-      const create = http.expectOne(`${config.apiBaseUrl}/templates`);
-      create.flush(
-        { id: '33333333-3333-3333-3333-333333333333', name: 'Launch invitation' },
-        { status: 201, statusText: 'Created' },
+      const id = '33333333-3333-3333-3333-333333333333';
+      const create = http.expectOne({ method: 'POST', url: `${config.apiBaseUrl}/templates` });
+      create.flush({ id, name: 'Launch invitation' }, { status: 201, statusText: 'Created' });
+      await fixture.whenStable();
+      expect(router.url).toBe('/templates/new');
+      expect(name.value).toBe('Launch invitation');
+      expect(save!.disabled).toBe(true);
+      expect(main.querySelector('app-alert[role="status"]')?.textContent).toContain(
+        'Template saved.',
       );
+
+      name.value = 'Updated invitation';
+      name.dispatchEvent(new Event('input', { bubbles: true }));
       await fixture.whenStable();
-      const list = http.expectOne(`${config.apiBaseUrl}/templates`);
-      list.flush({
-        items: [{ id: '33333333-3333-3333-3333-333333333333', name: 'Launch invitation' }],
-      });
+      save!.click();
       await fixture.whenStable();
-      expect(main.querySelector('app-templates')?.textContent).toContain('Launch invitation');
+      const update = http.expectOne({ method: 'PUT', url: `${config.apiBaseUrl}/templates/${id}` });
+      expect(update.request.body.name).toBe('Updated invitation');
+      update.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+      expect(router.url).toBe('/templates/new');
       http.verify();
     } finally {
       fixture.destroy();
     }
   });
 
-  it('loads and updates one template through Edit, then refreshes the list', async () => {
+  it('loads and updates one template through Edit and stays in the editor', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
@@ -309,7 +440,7 @@ describe('Templates route', () => {
       const http = TestBed.inject(HttpTestingController);
       const id = '22222222-2222-2222-2222-222222222222';
       http.expectOne(`${config.apiBaseUrl}/templates`).flush({
-        items: [{ id, name: 'Event invitation' }],
+        items: [{ id, name: 'Event invitation!' }],
       });
       await fixture.whenStable();
 
@@ -320,23 +451,25 @@ describe('Templates route', () => {
       const detail = http.expectOne(`${config.apiBaseUrl}/templates/${id}`);
       expect(detail.request.method).toBe('GET');
       expect(detail.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-      detail.flush({ id, name: 'Event invitation', template: '<Border />\n' });
+      detail.flush({ id, name: 'Event invitation!', template: '<Border />\n' });
       await fixture.whenStable();
 
       const name = root.querySelector<HTMLInputElement>('app-template-editor app-input input')!;
       const markup = root.querySelector<HTMLTextAreaElement>(
         'app-template-editor app-input textarea',
       )!;
-      expect(name.value).toBe('Event invitation');
+      expect(name.value).toBe('Event invitation!');
       expect(markup.value).toBe('<Border />\n');
-      name.value = '  Updated invitation  ';
-      name.dispatchEvent(new Event('input', { bubbles: true }));
       markup.value = '<Grid />\n  ';
       markup.dispatchEvent(new Event('input', { bubbles: true }));
       await fixture.whenStable();
       const save = Array.from(
         root.querySelectorAll<HTMLButtonElement>('app-template-editor button'),
       ).find((button) => button.textContent?.trim() === 'Save template');
+      expect(save?.disabled).toBe(true);
+      name.value = '  Updated invitation  ';
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
       save!.click();
       await fixture.whenStable();
 
@@ -350,11 +483,12 @@ describe('Templates route', () => {
       update.flush(null, { status: 204, statusText: 'No Content' });
       await fixture.whenStable();
 
-      const refreshed = http.expectOne(`${config.apiBaseUrl}/templates`);
-      expect(refreshed.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-      refreshed.flush({ items: [{ id, name: 'Updated invitation' }] });
-      await fixture.whenStable();
-      expect(root.querySelector('app-templates')?.textContent).toContain('Updated invitation');
+      expect(TestBed.inject(Router).url).toBe(`/templates/${id}/edit`);
+      expect(root.querySelector('app-alert[role="status"]')?.textContent).toContain(
+        'Template saved.',
+      );
+      expect(name.value).toBe('Updated invitation');
+      expect(save!.disabled).toBe(true);
       http.verify();
     } finally {
       fixture.destroy();
@@ -409,20 +543,26 @@ describe('Templates route', () => {
   });
 });
 
-describe('Home route', () => {
-  it.each(['/', '/image-generator', '/templates', '/templates/new', '/templates/one/edit'])(
-    'starts a fresh app at the sign-in page when opening %s',
-    async (url) => {
-      TestBed.configureTestingModule({
-        providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
-      });
-      const harness = await RouterTestingHarness.create(url);
-      expect(TestBed.inject(Router).url).toBe('/');
-      expect(harness.routeNativeElement?.querySelector('button')?.textContent?.trim()).toBe(
-        'Sign in',
-      );
-    },
-  );
+describe('Signed-out routing', () => {
+  it.each([
+    '/',
+    '/sign-in',
+    '/images',
+    '/images/generate',
+    '/images/preview?id=image',
+    '/templates',
+    '/templates/new',
+    '/templates/one/edit',
+  ])('starts a fresh app at the sign-in page when opening %s', async (url) => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const harness = await RouterTestingHarness.create(url);
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(harness.routeNativeElement?.querySelector('button')?.textContent?.trim()).toBe(
+      'Sign in',
+    );
+  });
 });
 
 describe('Application layout', () => {
@@ -450,32 +590,32 @@ describe('Application layout', () => {
   it('keeps the application shell when navigating between pages', async () => {
     const { root } = await openSignedInApp();
     const shell = root.querySelector('app-layout');
-    root.querySelector<HTMLAnchorElement>('nav a[href="/image-generator"]')!.click();
+    root.querySelector<HTMLAnchorElement>('nav a[href="/images"]')!.click();
     await fixture!.whenStable();
     expect(root.querySelector('app-layout')).toBe(shell);
   });
 
   it('marks the active navigation link after a route change', async () => {
     const { root, router } = await openSignedInApp();
-    await router.navigateByUrl('/image-generator');
+    await router.navigateByUrl('/images/generate');
     await fixture!.whenStable();
     expect(
       root
         .querySelector('nav[aria-label="Primary navigation"] [aria-current="page"]')
         ?.textContent?.trim(),
-    ).toBe('Image Generator');
+    ).toBe('Images');
   });
 
   it('updates the document title after a route change', async () => {
     const { router } = await openSignedInApp();
-    await router.navigateByUrl('/image-generator');
+    await router.navigateByUrl('/images/generate');
     await fixture!.whenStable();
-    expect(document.title).toBe('Image Generator | Tempics');
+    expect(document.title).toBe('Generate image | Tempics');
   });
 
   it('moves focus into the main landmark after a route change', async () => {
     const { root, router } = await openSignedInApp();
-    await router.navigateByUrl('/image-generator');
+    await router.navigateByUrl('/images/generate');
     await fixture!.whenStable();
     const main = root.querySelector('main')!;
     expect(document.activeElement).toBe(main);
@@ -491,11 +631,12 @@ describe('Application layout', () => {
   });
 
   it('returns to the sign-in view after sign-out', async () => {
-    const { root } = await openSignedInApp();
+    const { root, router } = await openSignedInApp();
     Array.from(root.querySelectorAll('button'))
       .find((entry) => entry.textContent?.trim() === 'Sign out')!
       .click();
     await fixture!.whenStable();
+    expect(router.url).toBe('/sign-in');
     expect(root.querySelector('button')?.textContent?.trim()).toBe('Sign in');
   });
 });

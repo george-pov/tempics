@@ -21,6 +21,21 @@ public static class ApiErrorResults
     public static ObjectResult NotFound(HttpRequest request) =>
         Create(request, StatusCodes.Status404NotFound, "Template not found", "template_not_found");
 
+    public static ObjectResult ImageRequestInvalid(HttpRequest request) =>
+        Create(request, StatusCodes.Status400BadRequest, "Invalid image request", "image_invalid");
+
+    public static ObjectResult ImageRequestTooLarge(HttpRequest request) =>
+        Create(request, StatusCodes.Status413PayloadTooLarge, "Image request is too large", "image_too_large");
+
+    public static ObjectResult ImageUnavailable(HttpRequest request) =>
+        Create(request, StatusCodes.Status503ServiceUnavailable, "Image creation is unavailable", "image_unavailable");
+
+    public static ObjectResult ImageReadUnavailable(HttpRequest request) =>
+        Create(request, StatusCodes.Status503ServiceUnavailable, "Image storage is unavailable", "image_unavailable");
+
+    public static ObjectResult ImageNotFound(HttpRequest request) =>
+        Create(request, StatusCodes.Status404NotFound, "Image not found", "image_not_found");
+
     public static ObjectResult PreviewInvalid(HttpRequest request) =>
         Create(request, StatusCodes.Status400BadRequest,
             "Invalid preview request", "preview_invalid");
@@ -36,13 +51,15 @@ public static class ApiErrorResults
 
         return (functionName, exception) switch
         {
-            (nameof(RenderSample), _) => Create(request, StatusCodes.Status500InternalServerError,
-                "Image rendering failed", "render_failed"),
             (nameof(RenderPreview), _) => FromPreviewException(request, exception),
             (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
             (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(ListTemplates) or
                 nameof(GetTemplate) or nameof(DeleteTemplate), _) => FromTemplateException(request, exception),
-            (nameof(ListImages), UnauthorizedAccessException) => Unauthorized(request),
+            (nameof(CreateImage) or nameof(GetImage) or nameof(ListImages), UnauthorizedAccessException) =>
+                Unauthorized(request),
+            (nameof(CreateImage), JsonException) => ImageRequestInvalid(request),
+            (nameof(CreateImage), TemplateNotFoundException) => NotFound(request),
+            (nameof(CreateImage), TemplateUnavailableException) => ImageUnavailable(request),
             _ => Create(request, StatusCodes.Status500InternalServerError,
                 "API request failed", "api_failed")
         };
@@ -74,9 +91,15 @@ public static class ApiErrorResults
 
     private static ObjectResult Create(HttpRequest request, int status, string title, string code)
     {
-        var problem = new ProblemDetails { Status = status, Title = title };
-        problem.Extensions["code"] = code;
-        problem.Extensions["correlationId"] = request.HttpContext.TraceIdentifier;
+        var problem = new ProblemDetails
+        {
+            Status = status, Title = title,
+            Extensions =
+            {
+                ["code"] = code,
+                ["correlationId"] = request.HttpContext.TraceIdentifier
+            }
+        };
         return new ObjectResult(problem)
         {
             StatusCode = status,

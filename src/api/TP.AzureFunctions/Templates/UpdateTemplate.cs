@@ -24,7 +24,7 @@ public sealed class UpdateTemplate(UpdateTemplateHandler handler)
             return ApiErrorResults.BadRequest(request);
         }
 
-        var (payload, tooLarge) = await TemplateRequestReader.ReadAsync<UpdateTemplateRequest>(
+        var (payload, tooLarge) = await JsonRequestReader.ReadAsync<UpdateTemplateRequest>(
             request, cancellationToken);
         if (tooLarge)
         {

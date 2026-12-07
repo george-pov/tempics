@@ -15,10 +15,16 @@
         <ul class="image-list app-grid app-gap-3">
           @for (image of current.items; track image.id) {
             <li>
-              <span>{{ image.filename }}</span>
-              <time [attr.datetime]="image.createdUtc">{{
-                image.createdUtc | date: 'medium'
-              }}</time>
+              <a
+                class="app-grid app-gap-0"
+                routerLink="/images/preview"
+                [queryParams]="{ id: image.id }"
+              >
+                <span>{{ image.filename }}</span>
+                <time [attr.datetime]="image.createdUtc">{{
+                  image.createdUtc | date: 'medium'
+                }}</time>
+              </a>
             </li>
           }
         </ul>
@@ -32,4 +38,12 @@
       </div>
     }
   }
+</div>
+
+<div class="app-grid app-mt-4">
+  <div class="app-actions app-actions-end">
+    <app-button-link route="/images/generate" appearance="filled" icon="add">
+      Generate image
+    </app-button-link>
+  </div>
 </div>

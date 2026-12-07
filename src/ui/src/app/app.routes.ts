@@ -1,12 +1,19 @@
 import { Routes } from '@angular/router';
 import { AppLayout } from './layout/app-layout/app-layout';
-import { signedInGuard } from './shared/auth/auth-guard';
+import { signedInGuard, signedOutGuard } from './shared/auth/auth-guard';
 
 export const routes: Routes = [
   {
     path: '',
     component: AppLayout,
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'images' },
+      {
+        path: 'sign-in',
+        title: 'Sign in | Tempics',
+        canActivate: [signedOutGuard],
+        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+      },
       {
         path: 'component-lab',
         title: 'Component Lab | Tempics',
@@ -14,17 +21,18 @@ export const routes: Routes = [
           import('./pages/component-lab/component-lab').then((m) => m.ComponentLab),
       },
       {
-        path: '',
-        pathMatch: 'full',
-        title: 'Home | Tempics',
-        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
-      },
-      {
-        path: 'image-generator',
-        title: 'Image Generator | Tempics',
+        path: 'images/generate',
+        title: 'Generate image | Tempics',
         canActivate: [signedInGuard],
         loadComponent: () =>
           import('./pages/image-generator/image-generator').then((m) => m.ImageGenerator),
+      },
+      {
+        path: 'images/preview',
+        title: 'Image preview | Tempics',
+        canActivate: [signedInGuard],
+        loadComponent: () =>
+          import('./pages/image-preview/image-preview').then((m) => m.ImagePreview),
       },
       {
         path: 'images',

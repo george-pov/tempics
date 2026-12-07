@@ -96,6 +96,25 @@ resource templatesTable 'Microsoft.Storage/storageAccounts/tableServices/tables@
   name: 'Templates'
 }
 
+resource imagesTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2025-08-01' = {
+  parent: templateTableService
+  name: 'Images'
+}
+
+resource appBlobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' = {
+  parent: templateStorage
+  name: 'default'
+  properties: {}
+}
+
+resource generatedImages 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
+  parent: appBlobService
+  name: 'generated-images'
+  properties: {
+    publicAccess: 'None'
+  }
+}
+
 resource workspace 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
   name: workspaceName
   location: location
@@ -179,6 +198,10 @@ resource functionApp 'Microsoft.Web/sites@2024-11-01' = {
           value: templateStorage.properties.primaryEndpoints.table
         }
         {
+          name: 'BlobStore__BlobServiceUri'
+          value: templateStorage.properties.primaryEndpoints.blob
+        }
+        {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
           value: insights.properties.ConnectionString
         }
@@ -220,6 +243,7 @@ module storageAccess './storage-access.bicep' = {
   params: {
     storageName: storage.name
     templateStorageName: templateStorage.name
+    imageContainerName: generatedImages.name
     principalId: functionApp.identity.principalId
   }
 }

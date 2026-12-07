@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { ImageRenderApi } from '../../shared/api/image-render/image-render-api';
 import { TemplateApi } from '../../shared/api/templates/template-api';
@@ -15,7 +15,6 @@ describe('TemplateEditor create mode', () => {
   let getTemplate: ReturnType<typeof vi.fn>;
   let updateTemplate: ReturnType<typeof vi.fn>;
   let renderPreview: ReturnType<typeof vi.fn>;
-  let navigateByUrl: ReturnType<typeof vi.spyOn>;
   let createUrl: ReturnType<typeof vi.fn>;
   let revokeUrl: ReturnType<typeof vi.fn>;
   const png = new Blob(['preview'], { type: 'image/png' });
@@ -55,7 +54,6 @@ describe('TemplateEditor create mode', () => {
         { provide: ImageRenderApi, useValue: { renderPreview } },
       ],
     });
-    navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(TemplateEditor);
     await fixture.whenStable();
   });
@@ -302,6 +300,15 @@ describe('TemplateEditor create mode', () => {
     expect(button(/save template/i).disabled).toBe(false);
   });
 
+  it('shows a name error and disables Save for unsupported characters', async () => {
+    await edit(nameField(), 'Event invitation!');
+    expect(button(/save template/i).disabled).toBe(true);
+    expect(nameField().getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Use only A-Z, a-z, 0-9, spaces, hyphens, and underscores.',
+    );
+  });
+
   it('shows a required-markup error', async () => {
     await edit(templateField(), '\n  ');
     expect(button(/save template/i).disabled).toBe(true);
@@ -336,7 +343,7 @@ describe('TemplateEditor create mode', () => {
 
   it('submits the trimmed name and exact AXAML once', async () => {
     const axaml = `${INITIAL_TEMPLATE_DRAFT.template}\n  `;
-    await edit(nameField(), '  Invitation updated  ');
+    await edit(nameField(), '  Invitation_updated-v2  ');
     await edit(templateField(), axaml);
     button(/save template/i).click();
     fixture.nativeElement
@@ -344,7 +351,7 @@ describe('TemplateEditor create mode', () => {
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     expect(createTemplate).toHaveBeenCalledExactlyOnceWith({
-      name: 'Invitation updated',
+      name: 'Invitation_updated-v2',
       template: axaml,
     });
     expect(updateTemplate).not.toHaveBeenCalled();
@@ -359,15 +366,6 @@ describe('TemplateEditor create mode', () => {
     expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
   });
 
-  it('navigates to the list after a confirmed save', async () => {
-    await edit(nameField(), 'Changed');
-    button(/save template/i).click();
-    response.next({ id: 'f72bb88f-1df2-48bc-b65b-1074d6e5d400', name: 'Invitation updated' });
-    response.complete();
-    await fixture.whenStable();
-    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/templates');
-  });
-
   it('retains the draft and gives a safe ambiguous-save warning on failure', async () => {
     await edit(nameField(), 'Changed');
     button(/save template/i).click();
@@ -378,55 +376,12 @@ describe('TemplateEditor create mode', () => {
       /check templates before retrying/i,
     );
     expect(fixture.nativeElement.textContent).not.toContain('private backend details');
-    expect(navigateByUrl).not.toHaveBeenCalled();
-  });
-
-  it('keeps the confirmed create locked through delayed or failed navigation', async () => {
-    let finishNavigation: (navigated: boolean) => void = () => {};
-    navigateByUrl.mockImplementation(
-      () => new Promise<boolean>((resolve) => (finishNavigation = resolve)),
-    );
-    await edit(nameField(), 'Changed');
-    button(/save template/i).click();
-    response.next({ id: 'f72bb88f-1df2-48bc-b65b-1074d6e5d400', name: 'Changed' });
-    response.complete();
-    await fixture.whenStable();
-    expect(button(/cancel/i).disabled).toBe(true);
-    expect(button(/saving/i).disabled).toBe(true);
-
-    finishNavigation(false);
-    await Promise.resolve();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toMatch(
-      /template was saved.*use the templates link/i,
-    );
-    expect(button(/cancel/i).disabled).toBe(true);
-    expect(button(/save template/i).disabled).toBe(true);
-    fixture.nativeElement
-      .querySelector('form')
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    expect(createTemplate).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the confirmed-save warning when navigation rejects', async () => {
-    navigateByUrl.mockRejectedValue(new Error('private router details'));
-    await edit(nameField(), 'Changed');
-    button(/save template/i).click();
-    response.next({ id: 'f72bb88f-1df2-48bc-b65b-1074d6e5d400', name: 'Changed' });
-    response.complete();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toMatch(
-      /template was saved.*use the templates link/i,
-    );
-    expect(fixture.nativeElement.textContent).not.toContain('private router details');
-    expect(button(/save template/i).disabled).toBe(true);
   });
 
   it('cancels the owned create subscription when leaving the page', async () => {
     await edit(nameField(), 'Changed');
     button(/save template/i).click();
     fixture.destroy();
-    response.next({ id: 'late', name: 'Changed' });
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(response.observed).toBe(false);
   });
 });

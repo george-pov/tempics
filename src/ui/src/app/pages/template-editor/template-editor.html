@@ -34,7 +34,7 @@
           <app-input
             [control]="nameControl"
             label="Template name"
-            hint="Max 100 characters."
+            hint="Use A-Z, a-z, 0-9, spaces, hyphens, and underscores. Max 100 characters."
             [error]="nameError()"
             [showCharacterCount]="true"
           />
@@ -53,6 +53,9 @@
           }
           @if (saveErrorMessage()) {
             <app-alert variant="error">{{ saveErrorMessage() }}</app-alert>
+          }
+          @if (saveConfirmed() && !hasChanges()) {
+            <app-alert variant="success">Template saved.</app-alert>
           }
 
           <div class="app-actions app-actions-end app-actions-stack-mobile app-mt-2">

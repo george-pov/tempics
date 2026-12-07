@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, startWith, Subscription, type Observable } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { finalize, map, startWith, Subscription } from 'rxjs';
 import { ImageRenderApi } from '../../shared/api/image-render/image-render-api';
 import { TemplateApi } from '../../shared/api/templates/template-api';
 import type { TemplateDetail } from '../../shared/api/templates/template-detail';
@@ -35,7 +35,6 @@ type TemplateEditorState =
 export class TemplateEditor {
   private readonly api = inject(TemplateApi);
   private readonly imageRenderApi = inject(ImageRenderApi);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly routeId = signal(this.route.snapshot.paramMap.get('id'));
@@ -43,16 +42,17 @@ export class TemplateEditor {
   private saveSubscription: Subscription | undefined;
   private previewSubscription: Subscription | undefined;
   private previewRequestId = 0;
-  private routeGeneration = 0;
 
-  protected readonly isEditing = computed(() => this.routeId() !== null);
   readonly openingDraft = INITIAL_TEMPLATE_DRAFT;
-  readonly nameControl = new FormControl(this.isEditing() ? '' : this.openingDraft.name, {
+  readonly nameControl = new FormControl(this.routeId() !== null ? '' : this.openingDraft.name, {
     nonNullable: true,
   });
-  readonly templateControl = new FormControl(this.isEditing() ? '' : this.openingDraft.template, {
-    nonNullable: true,
-  });
+  readonly templateControl = new FormControl(
+    this.routeId() !== null ? '' : this.openingDraft.template,
+    {
+      nonNullable: true,
+    },
+  );
 
   private readonly nameValue = toSignal(
     this.nameControl.valueChanges.pipe(startWith(this.nameControl.value)),
@@ -64,10 +64,14 @@ export class TemplateEditor {
   );
 
   protected readonly state = signal<TemplateEditorState>(
-    this.isEditing() ? { kind: 'loading' } : { kind: 'ready', detail: this.openingDraft },
+    this.routeId() !== null ? { kind: 'loading' } : { kind: 'ready', detail: this.openingDraft },
   );
+  protected readonly isEditing = computed(() => {
+    const current = this.state();
+    return current.kind === 'ready' ? current.detail.id !== null : this.routeId() !== null;
+  });
   protected readonly isSaving = signal(false);
-  private readonly saveConfirmed = signal(false);
+  protected readonly saveConfirmed = signal(false);
   protected readonly saveErrorMessage = signal('');
   protected readonly isPreviewing = signal(false);
   protected readonly previewErrorMessage = signal('');
@@ -76,6 +80,8 @@ export class TemplateEditor {
     const name = this.nameValue().trim();
     if (!name) return 'Enter a template name.';
     if (name.length > 100) return 'Max 100 characters.';
+    if (/[^A-Za-z0-9 _-]/.test(name))
+      return 'Use only A-Z, a-z, 0-9, spaces, hyphens, and underscores.';
     return '';
   });
   protected readonly templateError = computed(() => {
@@ -91,16 +97,9 @@ export class TemplateEditor {
       (this.nameValue() !== current.detail.name || this.templateValue() !== current.detail.template)
     );
   });
-  protected readonly canCancel = computed(
-    () => this.hasChanges() && !this.isSaving() && !this.saveConfirmed(),
-  );
+  protected readonly canCancel = computed(() => this.hasChanges() && !this.isSaving());
   protected readonly canSave = computed(
-    () =>
-      this.hasChanges() &&
-      !this.nameError() &&
-      !this.templateError() &&
-      !this.isSaving() &&
-      !this.saveConfirmed(),
+    () => this.hasChanges() && !this.nameError() && !this.templateError() && !this.isSaving(),
   );
   protected readonly canPreview = computed(() => {
     if (this.state().kind !== 'ready') return false;
@@ -146,7 +145,6 @@ export class TemplateEditor {
   }
 
   private resetForRoute(): void {
-    this.routeGeneration++;
     this.detailSubscription?.unsubscribe();
     this.saveSubscription?.unsubscribe();
     this.clearPreview();
@@ -207,42 +205,42 @@ export class TemplateEditor {
   }
 
   protected save(): void {
-    if (!this.canSave()) return;
+    const current = this.state();
+    if (current.kind !== 'ready' || !this.canSave()) return;
 
     this.isSaving.set(true);
+    this.saveConfirmed.set(false);
     this.saveErrorMessage.set('');
+    const submittedName = this.nameControl.value;
     const draft = {
-      name: this.nameControl.value.trim(),
+      name: submittedName.trim(),
       template: this.templateControl.value,
     };
-    const id = this.routeId();
-    const generation = this.routeGeneration;
-    const request: Observable<unknown> =
-      id === null ? this.api.createTemplate(draft) : this.api.updateTemplate(id, draft);
+    const { id } = current.detail;
+    const request =
+      id === null
+        ? this.api
+            .createTemplate(draft)
+            .pipe(map((summary) => ({ ...summary, template: draft.template })))
+        : this.api.updateTemplate(id, draft).pipe(map(() => ({ ...draft, id })));
     this.saveSubscription = request
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (!this.saveConfirmed()) this.isSaving.set(false);
-        }),
+        finalize(() => this.isSaving.set(false)),
       )
       .subscribe({
-        next: () => {
-          if (this.routeGeneration !== generation || this.routeId() !== id) return;
+        next: (detail) => {
+          this.state.set({ kind: 'ready', detail });
+          if (this.nameControl.value === submittedName) {
+            this.nameControl.setValue(detail.name);
+            this.nameControl.markAsPristine();
+          }
+          if (this.templateControl.value === detail.template) this.templateControl.markAsPristine();
           this.saveConfirmed.set(true);
-          void this.router.navigateByUrl('/templates').then(
-            (navigated) => {
-              if (!navigated && this.routeGeneration === generation) this.showNavigationError();
-            },
-            () => {
-              if (this.routeGeneration === generation) this.showNavigationError();
-            },
-          );
         },
         error: () => {
-          if (this.routeGeneration !== generation || this.routeId() !== id) return;
           this.saveErrorMessage.set(
-            this.isEditing()
+            id !== null
               ? 'Could not save this template. Your changes are still here.'
               : 'Could not confirm the template was saved. Check Templates before retrying; it may already be on the list.',
           );
@@ -262,13 +260,6 @@ export class TemplateEditor {
     this.templateControl.markAsPristine();
     this.templateControl.markAsUntouched();
     this.saveErrorMessage.set('');
-  }
-
-  private showNavigationError(): void {
-    this.isSaving.set(false);
-    this.saveErrorMessage.set(
-      'Template was saved, but Templates could not be opened. Use the Templates link to check the list.',
-    );
   }
 
   private showPreviewError(): void {

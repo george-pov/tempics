@@ -22,7 +22,7 @@ export class AppLayout {
     fragment: 'ignored',
   };
 
-  protected readonly templatesActiveMatch: IsActiveMatchOptions = {
+  protected readonly sectionActiveMatch: IsActiveMatchOptions = {
     ...this.activeMatch,
     paths: 'subset',
   };
@@ -32,10 +32,8 @@ export class AppLayout {
     readonly link: string;
     readonly activeMatch?: IsActiveMatchOptions;
   }> = [
-    { label: 'Image Generator', link: '/image-generator' },
-    { label: 'Images', link: '/images' },
-    { label: 'Templates', link: '/templates', activeMatch: this.templatesActiveMatch },
-    { label: 'Component Lab', link: '/component-lab' },
+    { label: 'Images', link: '/images', activeMatch: this.sectionActiveMatch },
+    { label: 'Templates', link: '/templates', activeMatch: this.sectionActiveMatch },
   ];
 
   protected skipToContent(event: Event): void {

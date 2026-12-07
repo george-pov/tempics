@@ -11,10 +11,13 @@ dotnet test --solution src/api/Tempics.slnx
 ```
 
 The root global.json selects Microsoft.Testing.Platform. If the runner reports
-zero tests, invoke the xUnit executable directly:
+zero tests, invoke each xUnit project directly:
 
 ```powershell
-dotnet run --project src/api/TP.Api.Tests/TP.Api.Tests.csproj -c Release -- -noLogo
+dotnet run --project src/api/Tests/TP.Application.Test -c Release -- -noLogo
+dotnet run --project src/api/Tests/TP.BlobStorage.Test -c Release -- -noLogo
+dotnet run --project src/api/Tests/TP.TableStorage.Test -c Release -- -noLogo
+dotnet run --project src/api/Tests/TP.AzureFunctions.Test -c Release -- -noLogo
 ```
 
 Release avoids files held by a running Debug host. A zero-test run is not test

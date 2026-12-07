@@ -51,7 +51,7 @@ public sealed class RenderPreview(RenderPreviewHandler handler)
 
         var result = await handler.HandleAsync(
             new RenderPreviewQuery(payload.Template), cancellationToken);
-        return new FileContentResult(result.PngBytes, "image/png");
+        return new FileContentResult(result.PngBytes, ImageContentTypes.Png);
     }
 
     private static async Task<RenderPreviewRequest?> ReadRequestAsync(

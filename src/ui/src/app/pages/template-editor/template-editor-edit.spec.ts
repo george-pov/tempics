@@ -1,12 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {
-  ActivatedRoute,
-  convertToParamMap,
-  type ParamMap,
-  provideRouter,
-  Router,
-} from '@angular/router';
+import { ActivatedRoute, convertToParamMap, type ParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { ImageRenderApi } from '../../shared/api/image-render/image-render-api';
 import { TemplateApi } from '../../shared/api/templates/template-api';
@@ -18,7 +12,7 @@ describe('TemplateEditor edit mode', () => {
   const nextId = '22222222-2222-2222-2222-222222222222';
   const saved: TemplateDetail = {
     id,
-    name: 'Event invitation',
+    name: 'Event-invitation',
     template: '<Border />\n  ',
   };
 
@@ -34,7 +28,6 @@ describe('TemplateEditor edit mode', () => {
   let updateTemplate: ReturnType<typeof vi.fn>;
   let createTemplate: ReturnType<typeof vi.fn>;
   let renderPreview: ReturnType<typeof vi.fn>;
-  let navigateByUrl: ReturnType<typeof vi.spyOn>;
   let createUrl: ReturnType<typeof vi.fn>;
   let revokeUrl: ReturnType<typeof vi.fn>;
   const png = new Blob(['preview'], { type: 'image/png' });
@@ -89,7 +82,6 @@ describe('TemplateEditor edit mode', () => {
         { provide: ImageRenderApi, useValue: { renderPreview } },
       ],
     });
-    navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(TemplateEditor);
     await fixture.whenStable();
   });
@@ -180,7 +172,7 @@ describe('TemplateEditor edit mode', () => {
 
     const nextDetail: TemplateDetail = {
       id: nextId,
-      name: 'Second template',
+      name: 'Second-template',
       template: '<Grid />',
     };
     detailResponses.get(nextId)!.next(nextDetail);
@@ -359,12 +351,11 @@ describe('TemplateEditor edit mode', () => {
     expect(button(/cancel/i).disabled).toBe(true);
     expect(button(/save template/i).disabled).toBe(true);
     expect(page().querySelector('[role="alert"]')).toBeNull();
-    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('enables Save for a name-only or AXAML-only change', async () => {
     await load();
-    await edit(nameField(), 'Updated invitation');
+    await edit(nameField(), 'Updated_invitation-v2');
     expect(button(/save template/i).disabled).toBe(false);
     await edit(nameField(), saved.name);
     expect(button(/save template/i).disabled).toBe(true);
@@ -397,7 +388,7 @@ describe('TemplateEditor edit mode', () => {
 
   it('PUTs the trimmed name and exact full AXAML only once while pending', async () => {
     await load();
-    await edit(nameField(), '  Updated invitation  ');
+    await edit(nameField(), '  Updated_invitation-v2  ');
     await edit(templateField(), '<Grid />\n  ');
     button(/save template/i).click();
     page()
@@ -406,7 +397,7 @@ describe('TemplateEditor edit mode', () => {
     await fixture.whenStable();
 
     expect(updateTemplate).toHaveBeenCalledExactlyOnceWith(id, {
-      name: 'Updated invitation',
+      name: 'Updated_invitation-v2',
       template: '<Grid />\n  ',
     });
     expect(createTemplate).not.toHaveBeenCalled();
@@ -415,91 +406,23 @@ describe('TemplateEditor edit mode', () => {
     expect(page().querySelector('[role="progressbar"]')).not.toBeNull();
   });
 
-  it('returns to Templates after a successful PUT', async () => {
+  it('keeps changes made during a save and cancels back to the saved version', async () => {
     await load();
-    await edit(nameField(), 'Updated');
+    await edit(nameField(), '  Updated  ');
     button(/save template/i).click();
-    updateResponse.next(undefined);
-    updateResponse.complete();
-    await fixture.whenStable();
-    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/templates');
-  });
-
-  it('locks Save through pending navigation and a failed route change after PUT', async () => {
-    let finishNavigation: (navigated: boolean) => void = () => {};
-    navigateByUrl.mockImplementation(
-      () => new Promise<boolean>((resolve) => (finishNavigation = resolve)),
-    );
-    await load();
-    await edit(nameField(), 'Updated');
-    button(/save template/i).click();
+    await edit(templateField(), '<Grid />');
     updateResponse.next(undefined);
     updateResponse.complete();
     await fixture.whenStable();
 
-    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/templates');
-    expect(button(/saving/i).disabled).toBe(true);
-    expect(button(/cancel/i).disabled).toBe(true);
-    page()
-      .querySelector('form')!
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    expect(updateTemplate).toHaveBeenCalledOnce();
-
-    finishNavigation(false);
-    await Promise.resolve();
+    expect(nameField().value).toBe('Updated');
+    expect(templateField().value).toBe('<Grid />');
+    expect(button(/save template/i).disabled).toBe(false);
+    button(/cancel/i).click();
     await fixture.whenStable();
-    expect(page().querySelector('[role="alert"]')?.textContent).toMatch(
-      /template was saved.*use the templates link/i,
-    );
+    expect(nameField().value).toBe('Updated');
+    expect(templateField().value).toBe(saved.template);
     expect(button(/save template/i).disabled).toBe(true);
-    expect(button(/cancel/i).disabled).toBe(true);
-  });
-
-  it('keeps Save locked and shows safe feedback when navigation rejects after PUT', async () => {
-    navigateByUrl.mockRejectedValue(new Error('private router details'));
-    await load();
-    await edit(nameField(), 'Updated');
-    button(/save template/i).click();
-    updateResponse.next(undefined);
-    updateResponse.complete();
-    await fixture.whenStable();
-
-    expect(page().querySelector('[role="alert"]')?.textContent).toMatch(
-      /template was saved.*use the templates link/i,
-    );
-    expect(page().textContent).not.toContain('private router details');
-    expect(button(/save template/i).disabled).toBe(true);
-    expect(updateTemplate).toHaveBeenCalledOnce();
-  });
-
-  it('ignores an old navigation rejection after the route changes A to B to A', async () => {
-    let rejectNavigation: (reason: unknown) => void = () => {};
-    navigateByUrl.mockImplementation(
-      () => new Promise<boolean>((_resolve, reject) => (rejectNavigation = reject)),
-    );
-    await load();
-    await edit(nameField(), 'Updated first');
-    button(/save template/i).click();
-    updateResponse.next(undefined);
-    updateResponse.complete();
-    await fixture.whenStable();
-    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/templates');
-
-    await changeRouteId(nextId);
-    const returningDetail = new Subject<TemplateDetail>();
-    detailResponses.set(id, returningDetail);
-    await changeRouteId(id);
-    returningDetail.next(saved);
-    returningDetail.complete();
-    await fixture.whenStable();
-    expect(nameField().value).toBe(saved.name);
-
-    rejectNavigation(new Error('stale router failure'));
-    await Promise.resolve();
-    await fixture.whenStable();
-    expect(page().querySelector('[role="alert"]')).toBeNull();
-    expect(button(/save template/i).disabled).toBe(true);
-    expect(page().textContent).not.toContain('stale router failure');
   });
 
   it('keeps the draft and safe feedback after a failed PUT without retrying', async () => {
@@ -518,15 +441,14 @@ describe('TemplateEditor edit mode', () => {
     expect(page().textContent).not.toContain('private backend details');
     expect(button(/save template/i).disabled).toBe(false);
     expect(updateTemplate).toHaveBeenCalledOnce();
-    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('cancels a pending PUT on route change and saves the new template ID', async () => {
     await load();
-    await edit(nameField(), 'Updated first');
+    await edit(nameField(), 'Updated-first');
     button(/save template/i).click();
     expect(updateTemplate).toHaveBeenCalledExactlyOnceWith(id, {
-      name: 'Updated first',
+      name: 'Updated-first',
       template: saved.template,
     });
     expect(updateResponse.observed).toBe(true);
@@ -535,16 +457,15 @@ describe('TemplateEditor edit mode', () => {
     expect(updateResponse.observed).toBe(false);
     expect(page().querySelector('form')).toBeNull();
     updateResponse.next(undefined);
-    expect(navigateByUrl).not.toHaveBeenCalled();
 
     detailResponses.get(nextId)!.next({ id: nextId, name: 'Second', template: '<Grid />' });
     detailResponses.get(nextId)!.complete();
     await fixture.whenStable();
-    await edit(nameField(), 'Updated second');
+    await edit(nameField(), 'Updated-second');
     button(/save template/i).click();
     expect(updateTemplate).toHaveBeenCalledTimes(2);
     expect(updateTemplate).toHaveBeenLastCalledWith(nextId, {
-      name: 'Updated second',
+      name: 'Updated-second',
       template: '<Grid />',
     });
     expect(updateResponses[1].observed).toBe(true);
@@ -557,13 +478,12 @@ describe('TemplateEditor edit mode', () => {
     expect(detailResponse.observed).toBe(false);
   });
 
-  it('does not navigate from a late save response after destruction', async () => {
+  it('cancels a pending save on destruction', async () => {
     await load();
     await edit(nameField(), 'Updated');
     button(/save template/i).click();
     fixture.destroy();
-    updateResponse.next(undefined);
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(updateResponse.observed).toBe(false);
   });
 
   it('cancels a pending edit preview on destruction', async () => {

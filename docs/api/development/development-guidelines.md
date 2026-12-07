@@ -23,9 +23,8 @@ and explicit resource ownership. Current boundaries are in
 
 ## Rendering And Errors
 
-- Keep the sample route limited to bundled AXAML. The preview route accepts
-  caller AXAML under its request-size limit and renders it in the Function
-  process; do not describe the renderer as a sandbox.
+- The preview route accepts caller AXAML under its request-size limit and
+  renders it in the Function process. The renderer is not a sandbox.
 - Clean up native rendering resources deterministically.
 - Honor queued cancellation without claiming synchronous render preemption.
 - Map failures safely and consistently; do not turn cancellation into an
@@ -41,4 +40,4 @@ and explicit resource ownership. Current boundaries are in
   packages at adapter/host boundaries.
 
 See [naming](naming-conventions.md), [testing](testing.md), and
-[product requirements](../../product.md) for capabilities beyond the current sample.
+[product requirements](../../product.md) for planned capabilities.

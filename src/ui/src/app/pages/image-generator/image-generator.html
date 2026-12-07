@@ -1,24 +1,51 @@
-<div class="app-grid">
-  <header>
-    <h1>Image Generator</h1>
-    <p class="app-mb-0">Create an image from a template. Try a sample to get started.</p>
-  </header>
+<h1 class="app-mt-0 app-mb-6">Generate image</h1>
 
-  <div class="app-actions">
-    <app-button [disabled]="isGenerating()" (click)="generateSample()">
-      {{ isGenerating() ? 'Generating...' : 'Generate sample image' }}
-    </app-button>
-  </div>
-
-  @if (isGenerating()) {
-    <app-progress-bar label="Generating your sample image..." />
-  } @else if (errorMessage()) {
-    <app-alert variant="error">{{ errorMessage() }}</app-alert>
-  } @else if (previewUrl()) {
-    <app-alert variant="success">Your sample image is ready.</app-alert>
+@let current = templates();
+@switch (current.kind) {
+  @case ('loading') {
+    <app-progress-bar label="Loading your templates..." />
   }
-
-  @if (previewUrl(); as url) {
-    <img class="preview" [src]="url" alt="Generated sample image" width="1200" height="630" />
+  @case ('error') {
+    <app-alert variant="error">Could not load your templates.</app-alert>
   }
-</div>
+  @case ('loaded') {
+    @if (current.items.length) {
+      <form class="app-grid app-gap-2" (submit)="$event.preventDefault(); generateImage()">
+        <label for="image-template">Template</label>
+        <select
+          id="image-template"
+          class="app-col-sm-6 app-p-2"
+          [formControl]="templateId"
+          required
+        >
+          <option value="" disabled>Select a template</option>
+          @for (template of current.items; track template.id) {
+            <option [value]="template.id">{{ template.name }}</option>
+          }
+        </select>
+
+        <div class="app-mt-2">
+          <app-button type="submit" [disabled]="!templateId.value || generation() === 'generating'">
+            Generate image
+          </app-button>
+        </div>
+
+        @switch (generation()) {
+          @case ('generating') {
+            <app-progress-bar label="Generating your image..." />
+          }
+          @case ('success') {
+            <app-alert variant="success">Image generated.</app-alert>
+          }
+          @case ('error') {
+            <app-alert variant="error">
+              Image generation could not be confirmed. Check Images before trying again.
+            </app-alert>
+          }
+        }
+      </form>
+    } @else {
+      <p class="app-m-0" role="status">Create a template before generating an image.</p>
+    }
+  }
+}

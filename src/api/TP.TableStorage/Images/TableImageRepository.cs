@@ -1,3 +1,4 @@
+using Azure;
 using Azure.Data.Tables;
 using TP.Application.Images;
 
@@ -14,6 +15,25 @@ public sealed class TableImageRepository(TableClient tableClient) : IImageReposi
         nameof(ImageEntity.CreatedUtc),
         nameof(ImageEntity.TemplateName)
     ];
+
+    private static readonly string[] FileColumns = [nameof(ImageEntity.Filename), nameof(ImageEntity.BlobName)];
+
+    public Task CreateAsync(
+        Guid userId, ImageSummary image, string blobName, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
+
+        var row = new ImageEntity
+        {
+            PartitionKey = userId.ToString("D"),
+            RowKey = image.Id.ToString("D"),
+            Filename = image.Filename,
+            CreatedUtc = image.CreatedUtc,
+            TemplateName = image.TemplateName,
+            BlobName = blobName
+        };
+        return tableClient.AddEntityAsync(row, cancellationToken);
+    }
 
     public async Task<IReadOnlyList<ImageSummary>> ListAsync(
         Guid userId, CancellationToken cancellationToken)
@@ -43,4 +63,21 @@ public sealed class TableImageRepository(TableClient tableClient) : IImageReposi
             row => row.PartitionKey == userId.ToString("D"),
             select: SummaryColumns,
             cancellationToken: cancellationToken);
+
+    public async Task<ImageFile?> FindFileAsync(Guid userId, Guid imageId, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(imageId, Guid.Empty);
+
+        try
+        {
+            var response = await tableClient.GetEntityAsync<ImageEntity>(
+                userId.ToString("D"), imageId.ToString("D"), FileColumns, cancellationToken);
+            return new ImageFile(response.Value.Filename, response.Value.BlobName);
+        }
+        catch (RequestFailedException exception) when (exception.Status == 404)
+        {
+            return null;
+        }
+    }
 }

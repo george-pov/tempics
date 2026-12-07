@@ -23,5 +23,5 @@ The backend solution is `src/api/Tempics.slnx`. Start with
 - [Operations](../operations/README.md): identity setup, infrastructure, deployment,
   and manual package recovery.
 - [UI documentation](../ui/README.md): browser routes, state, and API consumption.
-- [Product target](../product.md): intended capabilities beyond the sample flow.
+- [Product target](../product.md): intended capabilities.
 - [Documentation index](../README.md)

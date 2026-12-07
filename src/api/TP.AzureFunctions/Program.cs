@@ -5,11 +5,13 @@ using Microsoft.Azure.Functions.Worker.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenTelemetry;
+using TP.Application.Images;
 using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.Avalonia.Rendering;
 using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
+using TP.BlobStorage;
 using TP.TableStorage;
 
 var builder = FunctionsApplication.CreateBuilder(args);
@@ -19,13 +21,17 @@ builder.UseMiddleware<ApiExceptionMiddleware>();
 builder.UseMiddleware<BearerTokenMiddleware>();
 builder.Services.AddApiAuth(builder.Configuration);
 
-builder.Services.AddTransient<RenderSampleHandler>();
-builder.Services.AddSingleton<IBundledTemplateSource, BundledTemplateSource>();
 builder.Services.AddSingleton<AvaloniaRenderHost>();
 builder.Services.AddSingleton<IAxamlRenderer, AvaloniaAxamlRenderer>();
 builder.Services.AddTransient<RenderPreviewHandler>();
 
 builder.Services.AddTableStorage(builder.Configuration);
+if (builder.Services.TryAddBlobStorage(builder.Configuration, "generated-images"))
+{
+    builder.Services.AddTransient<ICreateImageHandler, CreateImageHandler>();
+    builder.Services.AddTransient<IGetImageHandler, GetImageHandler>();
+}
+
 builder.Services.AddTransient<CreateTemplateHandler>();
 builder.Services.AddTransient<ListTemplatesHandler>();
 builder.Services.AddTransient<FindTemplateHandler>();

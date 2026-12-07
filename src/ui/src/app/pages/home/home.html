@@ -1,9 +1,5 @@
-@if (session.isSignedIn()) {
-  <app-image-generator />
-} @else {
-  <div class="sign-in">
-    <app-button [disabled]="session.isBusy()" (click)="signIn()">
-      {{ session.isBusy() ? 'Signing in...' : 'Sign in' }}
-    </app-button>
-  </div>
-}
+<div class="app-actions app-py-12">
+  <app-button class="app-mx-auto" [disabled]="session.isBusy()" (click)="signIn()">
+    {{ session.isBusy() ? 'Signing in...' : 'Sign in' }}
+  </app-button>
+</div>

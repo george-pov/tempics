@@ -26,8 +26,8 @@ Use `{Verb}{Thing}Query/Command/Handler/Result` for use cases,
 `I{Thing}{Role}` for ports, `{Provider}{Thing}{Role}` for adapters, and
 `{Scenario}Options` for configuration. Domain types use domain nouns.
 
-Current examples: `RenderSampleQuery`, `RenderSampleHandler`,
-`RenderImageResult`, `IBundledTemplateSource`, and `AuthOptions`.
+Current examples: `CreateImageCommand`, `CreateImageHandler`,
+`RenderImageResult`, `IAxamlRenderer`, and `AuthOptions`.
 Reserve Payload for opaque bytes/text or provider-owned content.
 
 ## Verbs
@@ -42,6 +42,6 @@ Get, Find, List, and Validate must not mutate state.
 ## Test Names
 
 Use `MethodName_Scenario_ExpectedBehavior`, such as
-`HandleAsync_NoPng_Throws` or `Render_Sample_ReturnsPng`.
+`HandleAsync_NoPng_Throws` or `HandleAsync_ValidTemplate_ReturnsPng`.
 For generic entry points, the first segment may name the behavior.
 Do not prefix names with Test.
