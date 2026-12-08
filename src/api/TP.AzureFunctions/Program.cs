@@ -26,6 +26,7 @@ builder.Services.AddSingleton<IAxamlRenderer, AvaloniaAxamlRenderer>();
 builder.Services.AddTransient<RenderPreviewHandler>();
 
 builder.Services.AddTableStorage(builder.Configuration);
+builder.Services.AddTransient<IListImagesHandler, ListImagesHandler>();
 if (builder.Services.TryAddBlobStorage(builder.Configuration, "generated-images"))
 {
     builder.Services.AddTransient<ICreateImageHandler, CreateImageHandler>();

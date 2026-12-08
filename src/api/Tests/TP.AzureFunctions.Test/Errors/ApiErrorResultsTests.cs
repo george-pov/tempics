@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.AzureFunctions.Errors;
-using TP.TableStorage.Templates;
 using Xunit;
 
 namespace TP.AzureFunctions.Test.Errors;
@@ -43,6 +42,8 @@ public sealed class ApiErrorResultsTests
             "Authentication required"),
         Case("ListImages", new InvalidOperationException(PrivateText), 500, "api_failed",
             "API request failed"),
+        Case("CreateImage", new TemplateUnavailableException(), 503, "image_unavailable",
+            "Image creation is unavailable"),
         Case("FutureFunction", new TemplateUnavailableException(), 500, "api_failed",
             "API request failed"),
         Case("RenderPreview", new JsonException(PrivateText), 400, "preview_invalid",

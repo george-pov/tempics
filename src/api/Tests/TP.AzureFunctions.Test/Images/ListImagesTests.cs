@@ -18,14 +18,14 @@ public sealed class ListImagesTests
         var image = new ImageSummary(Guid.NewGuid(), "test.png",
             new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero), "Test");
         var context = HttpTestRequest.SignedIn(userId: owner);
-        using var cancellation = new CancellationTokenSource();
-        var repository = new Mock<IImageRepository>(MockBehavior.Strict);
-        repository.Setup(store => store.ListAsync(owner, cancellation.Token))
+        var token = TestContext.Current.CancellationToken;
+        var handler = new Mock<IListImagesHandler>(MockBehavior.Strict);
+        handler.Setup(value => value.HandleAsync(owner, token))
             .ReturnsAsync(hasImages ? [image] : []);
 
-        var result = await new ListImages(repository.Object).RunAsync(context.Request, cancellation.Token);
+        var result = await new ListImages(handler.Object).RunAsync(context.Request, token);
 
-        repository.Verify(store => store.ListAsync(owner, cancellation.Token), Times.Once);
+        handler.Verify(value => value.HandleAsync(owner, token), Times.Once);
         Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
         var response = JsonSerializer.SerializeToElement(
             Assert.IsType<OkObjectResult>(result).Value, JsonSerializerOptions.Web);
