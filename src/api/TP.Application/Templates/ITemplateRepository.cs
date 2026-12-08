@@ -1,3 +1,5 @@
+using TP.Domain.Templates;
+
 namespace TP.Application.Templates;
 
 public interface ITemplateRepository

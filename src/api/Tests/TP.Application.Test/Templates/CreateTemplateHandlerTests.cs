@@ -1,5 +1,6 @@
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Templates;
@@ -30,7 +31,7 @@ public sealed class CreateTemplateHandlerTests
         Assert.NotEqual(Guid.Empty, result.Id);
         Assert.Equal("Sales Invoice_2026-v2", result.Name);
         _repository.Verify(store => store.CreateAsync(
-            new ImageTemplate(userId, result.Id, "Sales Invoice_2026-v2", text), CancellationToken.None), Times.Once);
+            ImageTemplate.Restore(userId, result.Id, "Sales Invoice_2026-v2", text), CancellationToken.None), Times.Once);
     }
 
     [Fact]

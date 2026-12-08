@@ -1,4 +1,4 @@
-namespace TP.Application.Templates;
+namespace TP.Domain.Templates;
 
 internal sealed record TemplateFields(string Name, string Template)
 {
@@ -7,27 +7,27 @@ internal sealed record TemplateFields(string Name, string Template)
         var normalizedName = name?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedName))
         {
-            throw new TemplateInputException(TemplateInputError.EmptyName);
+            throw new TemplateFieldException(TemplateFieldError.EmptyName);
         }
 
         if (normalizedName.Length > 100)
         {
-            throw new TemplateInputException(TemplateInputError.NameTooLong);
+            throw new TemplateFieldException(TemplateFieldError.NameTooLong);
         }
 
         if (HasInvalidNameCharacters(normalizedName))
         {
-            throw new TemplateInputException(TemplateInputError.InvalidNameCharacters);
+            throw new TemplateFieldException(TemplateFieldError.InvalidNameCharacters);
         }
 
         if (template?.Length > 16_384)
         {
-            throw new TemplateInputException(TemplateInputError.TemplateTooLarge);
+            throw new TemplateFieldException(TemplateFieldError.TemplateTooLarge);
         }
 
         if (string.IsNullOrWhiteSpace(template))
         {
-            throw new TemplateInputException(TemplateInputError.EmptyTemplate);
+            throw new TemplateFieldException(TemplateFieldError.EmptyTemplate);
         }
 
         return new TemplateFields(normalizedName, template);

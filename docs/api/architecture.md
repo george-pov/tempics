@@ -5,6 +5,10 @@ worker. Keep HTTP, configuration, and authentication at the host. The applicatio
 owns use cases and ports. Adapters implement those ports and contain provider
 and rendering framework dependencies.
 
+Domain owns the template model and the rules for writing template fields.
+Application uses Domain to apply those rules. Storage restores saved templates
+using the fields as stored so older templates can still be read.
+
 Every user-data operation must derive ownership from the authenticated identity.
 Keep stored images private and serve them through owner-authorized API requests.
 See [HTTP source and write recovery](endpoints.md).

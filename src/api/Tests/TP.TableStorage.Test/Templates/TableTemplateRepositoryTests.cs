@@ -4,6 +4,7 @@ using Azure.Data.Tables;
 using Azure.Identity;
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using TP.TableStorage.Templates;
 using Xunit;
 
@@ -15,7 +16,7 @@ public sealed class TableTemplateRepositoryTests
     private static readonly Guid Id = Guid.Parse("20000000-0000-0000-0000-000000000001");
     private static readonly string Partition = UserId.ToString("D");
     private static readonly string RowKey = Id.ToString("D");
-    private static readonly ImageTemplate Template = new(UserId, Id, "Invoice", "  <Border />  ");
+    private static readonly ImageTemplate Template = ImageTemplate.Restore(UserId, Id, "Invoice", "  <Border />  ");
     private readonly Mock<TableClient> _table;
     private readonly TableTemplateRepository _repository;
 
@@ -132,14 +133,24 @@ public sealed class TableTemplateRepositoryTests
         Assert.Equal(cancellation.Token, failure.CancellationToken);
     }
 
-    [Fact]
-    public async Task FindAsync_Owner_ReturnsExactText()
+    [Theory]
+    [InlineData("Invoice")]
+    [InlineData("  Old invoice.png  ")]
+    public async Task FindAsync_Owner_ReturnsExactStoredFields(string name)
     {
         using var cancellation = new CancellationTokenSource();
+        var row = Row();
+        row.Name = name;
         _table.Setup(client => client.GetEntityAsync<TemplateEntity>(Partition, RowKey, null, cancellation.Token))
-            .ReturnsAsync(Response.FromValue(Row(), Mock.Of<Response>()));
+            .ReturnsAsync(Response.FromValue(row, Mock.Of<Response>()));
 
-        Assert.Equal(Template, await _repository.FindAsync(UserId, Id, cancellation.Token));
+        var result = await _repository.FindAsync(UserId, Id, cancellation.Token);
+
+        Assert.NotNull(result);
+        Assert.Equal(UserId, result.UserId);
+        Assert.Equal(Id, result.Id);
+        Assert.Equal(name, result.Name);
+        Assert.Equal(Template.Template, result.Template);
     }
 
     [Theory]
@@ -192,7 +203,7 @@ public sealed class TableTemplateRepositoryTests
     {
         using var cancellation = new CancellationTokenSource();
         GivenOwnedRow(cancellation.Token);
-        var updated = Template with { Name = "Edited", Template = "  New text  " };
+        var updated = ImageTemplate.Restore(UserId, Id, "Edited", "  New text  ");
         _table.Setup(client => client.UpdateEntityAsync(
                 It.IsAny<TemplateEntity>(), ETag.All, TableUpdateMode.Replace, cancellation.Token))
             .ReturnsAsync(Mock.Of<Response>());

@@ -14,13 +14,8 @@ public sealed class CreateTemplateHandler(ITemplateRepository repository)
             throw new TemplateInputException(TemplateInputError.InvalidUserId);
         }
 
-        var fields = TemplateFields.Parse(command.Name, command.Template);
-
-        var template = new ImageTemplate(
-            command.UserId,
-            Guid.NewGuid(),
-            fields.Name,
-            fields.Template);
+        var template = TemplateFactory.Create(
+            command.UserId, Guid.NewGuid(), command.Name, command.Template);
 
         await repository.CreateAsync(template, cancellationToken);
         return new CreateTemplateResult(template.Id, template.Name);

@@ -2,6 +2,7 @@ using Azure;
 using Azure.Data.Tables;
 using Azure.Identity;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 
@@ -204,7 +205,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
             throw new TemplateUnavailableException();
         }
 
-        return new ImageTemplate(userId, id, entity.Name, entity.Template);
+        return ImageTemplate.Restore(userId, id, entity.Name, entity.Template);
     }
 
     private static Guid ReadId(TemplateEntity entity, string partition)

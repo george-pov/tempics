@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="TP.Domain/TP.Domain.csproj" />
   <Project Path="TP.Application/TP.Application.csproj" />
   <Project Path="TP.Avalonia/TP.Avalonia.csproj" />
   <Project Path="TP.BlobStorage/TP.BlobStorage.csproj" />

@@ -19,12 +19,8 @@ public sealed class UpdateTemplateHandler(ITemplateRepository repository)
             throw new TemplateInputException(TemplateInputError.InvalidId);
         }
 
-        var fields = TemplateFields.Parse(command.Name, command.Template);
-        var replacement = new ImageTemplate(
-            command.UserId,
-            command.Id,
-            fields.Name,
-            fields.Template);
+        var replacement = TemplateFactory.Create(
+            command.UserId, command.Id, command.Name, command.Template);
 
         return repository.UpdateAsync(replacement, cancellationToken);
     }

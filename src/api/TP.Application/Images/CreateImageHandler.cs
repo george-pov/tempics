@@ -2,6 +2,7 @@ using System.Text;
 using TP.Application.Rendering;
 using TP.Application.Storage;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 
 namespace TP.Application.Images;
 

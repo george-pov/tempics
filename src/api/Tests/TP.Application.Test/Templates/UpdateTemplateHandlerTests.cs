@@ -1,5 +1,6 @@
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Templates;
@@ -45,7 +46,7 @@ public sealed class UpdateTemplateHandlerTests
             cancellation.Token);
 
         _repository.Verify(store => store.UpdateAsync(
-            new ImageTemplate(userId, id, "Sales Invoice_2026-v2", text), cancellation.Token), Times.Once);
+            ImageTemplate.Restore(userId, id, "Sales Invoice_2026-v2", text), cancellation.Token), Times.Once);
     }
 
     [Fact]

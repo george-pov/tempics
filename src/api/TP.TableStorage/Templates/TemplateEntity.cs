@@ -1,6 +1,6 @@
 using Azure;
 using Azure.Data.Tables;
-using TP.Application.Templates;
+using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 

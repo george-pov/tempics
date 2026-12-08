@@ -1,5 +1,6 @@
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Templates;
@@ -21,7 +22,7 @@ public sealed class FindTemplateHandlerTests
         var userId = Guid.NewGuid();
         var id = Guid.NewGuid();
         const string text = "<Border>\r\n  own text \r\n</Border>";
-        var template = new ImageTemplate(userId, id, "Name", text);
+        var template = ImageTemplate.Restore(userId, id, "Name", text);
         _repository.Setup(store => store.FindAsync(userId, id, CancellationToken.None)).ReturnsAsync(template);
 
         var result = await _handler.HandleAsync(
@@ -86,7 +87,7 @@ public sealed class FindTemplateHandlerTests
         var requestedUserId = Guid.NewGuid();
         var id = Guid.NewGuid();
         _repository.Setup(store => store.FindAsync(requestedUserId, id, CancellationToken.None))
-            .ReturnsAsync(new ImageTemplate(Guid.NewGuid(), id, "Other", "private text"));
+            .ReturnsAsync(ImageTemplate.Restore(Guid.NewGuid(), id, "Other", "private text"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _handler.HandleAsync(
