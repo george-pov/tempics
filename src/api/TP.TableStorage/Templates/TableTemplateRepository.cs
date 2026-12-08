@@ -15,10 +15,6 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
     public async Task CreateAsync(Template template, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(template);
-        if (template.UserId == Guid.Empty || template.Id == Guid.Empty)
-        {
-            throw new ArgumentException("Template keys must be nonempty GUIDs.", nameof(template));
-        }
 
         try
         {
@@ -96,10 +92,6 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
     public async Task<bool> UpdateAsync(Template template, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(template);
-        if (template.UserId == Guid.Empty || template.Id == Guid.Empty)
-        {
-            throw new ArgumentException("Template keys must be nonempty GUIDs.", nameof(template));
-        }
 
         var partition = template.UserId.ToString("D");
         var row = template.Id.ToString("D");

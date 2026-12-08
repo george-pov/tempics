@@ -5,7 +5,7 @@ worker. Keep HTTP, configuration, and authentication at the host. The applicatio
 owns use cases and ports. Adapters implement those ports and contain provider
 and rendering framework dependencies.
 
-Domain owns the template model and the rules for writing template fields.
+Domain owns template field validation and generated image naming.
 Application uses Domain to apply those rules. Storage restores saved templates
 using the fields as stored so older templates can still be read.
 

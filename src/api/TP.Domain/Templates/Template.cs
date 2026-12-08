@@ -4,6 +4,9 @@ public sealed record Template
 {
     private Template(Guid userId, Guid id, string name, string axaml)
     {
+        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(id, Guid.Empty);
+
         UserId = userId;
         Id = id;
         Name = name;

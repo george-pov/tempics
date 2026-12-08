@@ -2,6 +2,7 @@ using System.Text;
 using TP.Application.Rendering;
 using TP.Application.Storage;
 using TP.Application.Templates;
+using TP.Domain.Images;
 using TP.Domain.Templates;
 
 namespace TP.Application.Images;
@@ -23,11 +24,12 @@ public sealed class CreateImageHandler(
         var template = await GetTemplateAsync(command, cancellationToken);
         var axaml = Encoding.UTF8.GetBytes(template.Axaml);
         var rendered = await renderer.RenderAsync(axaml, cancellationToken);
-        var summary = CreateSummary(template.Name);
+        var image = GeneratedImage.Create(template, Guid.NewGuid(), timeProvider.GetUtcNow());
+        var summary = new ImageSummary(image.Id, image.Filename, image.CreatedUtc, image.TemplateName);
 
-        var blobName = $"{command.UserId:D}/{summary.Id:D}.png";
+        var blobName = $"{image.UserId:D}/{image.Id:D}.png";
         await blobStore.UploadAsync(blobName, rendered.PngBytes, ImageContentTypes.Png, cancellationToken);
-        await repository.CreateAsync(command.UserId, summary, blobName, cancellationToken);
+        await repository.CreateAsync(image.UserId, summary, blobName, cancellationToken);
         return summary;
     }
 
@@ -37,19 +39,5 @@ public sealed class CreateImageHandler(
         var query = new FindTemplateQuery(command.UserId, command.TemplateId);
         return await findTemplate.HandleAsync(query, cancellationToken)
             ?? throw new TemplateNotFoundException();
-    }
-
-    private ImageSummary CreateSummary(string templateName)
-    {
-        var id = Guid.NewGuid();
-        var createdUtc = timeProvider.GetUtcNow();
-        var filename = CreateFilename(templateName, id, createdUtc);
-        return new ImageSummary(id, filename, createdUtc, templateName);
-    }
-
-    private static string CreateFilename(string templateName, Guid id, DateTimeOffset createdUtc)
-    {
-        var prefix = templateName.Replace(' ', '-');
-        return FormattableString.Invariant($"{prefix}-{id:D}-{createdUtc:yyyyMMdd'T'HHmmssfff'Z'}.png");
     }
 }
