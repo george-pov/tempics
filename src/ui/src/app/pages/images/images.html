@@ -1,6 +1,14 @@
-<header class="page-title app-mb-6">
-  <h1>Images</h1>
-</header>
+<div class="app-grid app-mb-6">
+  <header class="page-title app-col-sm-8">
+    <h1>Images</h1>
+  </header>
+
+  <div class="generate-action app-col-sm-4">
+    <app-button-link route="/images/generate" appearance="filled" icon="add">
+      Generate image
+    </app-button-link>
+  </div>
+</div>
 
 @let current = state();
 <div class="images-panel">
@@ -32,18 +40,5 @@
         <p class="status" role="status">You have no generated images yet.</p>
       }
     }
-    @case ('error') {
-      <div class="status">
-        <app-alert variant="error">Could not load your images.</app-alert>
-      </div>
-    }
   }
-</div>
-
-<div class="app-grid app-mt-4">
-  <div class="app-actions app-actions-end">
-    <app-button-link route="/images/generate" appearance="filled" icon="add">
-      Generate image
-    </app-button-link>
-  </div>
 </div>

@@ -2,8 +2,8 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { CONFIG } from '../config/config-token';
-import { CONFIG_FIXTURE } from '../config/config-fixture';
+import { CONFIG } from '@app/shared/config/config-token';
+import { CONFIG_FIXTURE } from '@app/shared/config/config-fixture';
 import { AuthSession } from './auth-session';
 import { bearerInterceptor } from './bearer-interceptor';
 

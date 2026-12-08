@@ -2,9 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, type ParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { ImageRenderApi } from '../../shared/api/image-render/image-render-api';
-import { TemplateApi } from '../../shared/api/templates/template-api';
-import type { TemplateDetail } from '../../shared/api/templates/template-detail';
+import { ImageRenderApi } from '@app/shared/api/image-render/image-render-api';
+import { TemplateApi } from '@app/shared/api/templates/template-api';
+import type { TemplateDetail } from '@app/shared/api/templates/template-detail';
 import { TemplateEditor } from './template-editor';
 
 describe('TemplateEditor edit mode', () => {
@@ -188,7 +188,7 @@ describe('TemplateEditor edit mode', () => {
       detailResponse.error(new HttpErrorResponse({ status, error: 'private backend details' }));
       await fixture.whenStable();
       expect(page().querySelector('form')).toBeNull();
-      expect(page().querySelector('[role="alert"]')?.textContent).toContain(
+      expect(document.querySelector('app-snackbar')?.textContent).toContain(
         'Could not load this template.',
       );
       expect(page().querySelector('a[href="/templates"]')).not.toBeNull();
@@ -246,7 +246,7 @@ describe('TemplateEditor edit mode', () => {
       await fixture.whenStable();
       expect(createUrl).not.toHaveBeenCalled();
       expect(page().querySelector('img')).toBeNull();
-      expect(page().querySelector('[role="alert"]')?.textContent).toMatch(
+      expect(document.querySelector('app-snackbar')?.textContent).toMatch(
         /could not preview.*try again/i,
       );
     },
@@ -260,7 +260,7 @@ describe('TemplateEditor edit mode', () => {
     await fixture.whenStable();
     expect(templateField().value).toBe('<Unsupported />');
     expect(button(/save template/i).disabled).toBe(false);
-    expect(page().querySelector('[role="alert"]')?.textContent).toMatch(
+    expect(document.querySelector('app-snackbar')?.textContent).toMatch(
       /could not preview.*try again/i,
     );
     expect(page().textContent).not.toContain('private renderer details');
@@ -335,14 +335,14 @@ describe('TemplateEditor edit mode', () => {
     expect(revokeUrl).toHaveBeenCalledWith('blob:third');
   });
 
-  it('restores both loaded values and clears a save error on Cancel', async () => {
+  it('restores both loaded values after a failed save', async () => {
     await load();
     await edit(nameField(), 'Changed');
     await edit(templateField(), '<Grid />');
     button(/save template/i).click();
     updateResponse.error(new Error('private backend details'));
     await fixture.whenStable();
-    expect(page().querySelector('[role="alert"]')).not.toBeNull();
+    expect(document.querySelector('app-snackbar')).not.toBeNull();
 
     button(/cancel/i).click();
     await fixture.whenStable();
@@ -350,7 +350,6 @@ describe('TemplateEditor edit mode', () => {
     expect(templateField().value).toBe(saved.template);
     expect(button(/cancel/i).disabled).toBe(true);
     expect(button(/save template/i).disabled).toBe(true);
-    expect(page().querySelector('[role="alert"]')).toBeNull();
   });
 
   it('enables Save for a name-only or AXAML-only change', async () => {
@@ -435,7 +434,7 @@ describe('TemplateEditor edit mode', () => {
 
     expect(nameField().value).toBe('Changed');
     expect(templateField().value).toBe('<Grid />\n');
-    expect(page().querySelector('[role="alert"]')?.textContent).toContain(
+    expect(document.querySelector('app-snackbar')?.textContent).toContain(
       'Could not save this template.',
     );
     expect(page().textContent).not.toContain('private backend details');

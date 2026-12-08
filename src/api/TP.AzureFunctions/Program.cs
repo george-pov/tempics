@@ -30,6 +30,7 @@ if (builder.Services.TryAddBlobStorage(builder.Configuration, "generated-images"
 {
     builder.Services.AddTransient<ICreateImageHandler, CreateImageHandler>();
     builder.Services.AddTransient<IGetImageHandler, GetImageHandler>();
+    builder.Services.AddTransient<DeleteImageHandler>();
 }
 
 builder.Services.AddTransient<CreateTemplateHandler>();

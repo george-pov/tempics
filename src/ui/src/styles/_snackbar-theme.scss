@@ -1,0 +1,21 @@
+@use '@angular/material' as mat;
+@use './variables' as *;
+
+@mixin snackbar-colors($background, $text) {
+  @include mat.snack-bar-overrides((
+    container-color: $background,
+    supporting-text-color: $text,
+  ));
+}
+
+.app-snackbar-info {
+  @include snackbar-colors($app-color-info-surface, $app-color-info-text);
+}
+
+.app-snackbar-warning {
+  @include snackbar-colors($app-color-warning-surface, $app-color-warning-text);
+}
+
+.app-snackbar-error {
+  @include snackbar-colors($app-color-error-surface, $app-color-error-text);
+}

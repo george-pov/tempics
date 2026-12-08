@@ -1,0 +1,15 @@
+<app-lab-page titleId="dialog-lab-title" title="Dialog">
+  <app-lab-example titleId="dialog-info-title" title="Info">
+    <app-button (click)="open(info)">Open info dialog</app-button>
+  </app-lab-example>
+
+  <app-lab-example titleId="dialog-warning-title" title="Warning">
+    <app-button (click)="open(warning)">Open warning dialog</app-button>
+  </app-lab-example>
+
+  <app-lab-example titleId="dialog-error-title" title="Error">
+    <app-button (click)="open(error)">Open error dialog</app-button>
+  </app-lab-example>
+
+  <p role="status">{{ result() }}</p>
+</app-lab-page>

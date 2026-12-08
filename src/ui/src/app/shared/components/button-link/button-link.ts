@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink, type UrlTree } from '@angular/router';
-import { type ButtonAppearance } from '../button/button';
-import { Icon, type IconName } from '../icon/icon';
+import { type ButtonAppearance } from '@app/shared/components/button/button';
+import { Icon, type IconName } from '@app/shared/components/icon/icon';
 
 export type ButtonLinkTarget = string | readonly unknown[] | UrlTree;
 

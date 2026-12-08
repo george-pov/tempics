@@ -1,9 +1,3 @@
-<div class="app-mb-4">
-  <app-button-link route="/templates" appearance="text">
-    <span aria-hidden="true">&larr;&nbsp;</span>Templates
-  </app-button-link>
-</div>
-
 <header class="page-heading app-mb-8">
   <h1>{{ isEditing() ? 'Edit template' : 'Create template' }}</h1>
   <p>
@@ -21,7 +15,6 @@
   }
   @case ('error') {
     <section class="details">
-      <app-alert variant="error">Could not load this template.</app-alert>
       <app-button-link route="/templates" appearance="text">Templates</app-button-link>
     </section>
   }
@@ -51,14 +44,20 @@
           @if (isSaving()) {
             <app-progress-bar label="Saving your template..." />
           }
-          @if (saveErrorMessage()) {
-            <app-alert variant="error">{{ saveErrorMessage() }}</app-alert>
-          }
-          @if (saveConfirmed() && !hasChanges()) {
-            <app-alert variant="success">Template saved.</app-alert>
+          @if (deletePhase() === 'deleting') {
+            <app-progress-bar label="Deleting your template..." />
           }
 
           <div class="app-actions app-actions-end app-actions-stack-mobile app-mt-2">
+            @if (routeId() !== null) {
+              <app-button
+                intent="destructive"
+                [disabled]="isSaving() || deletePhase() === 'deleting'"
+                (click)="deleteTemplate()"
+              >
+                Delete template
+              </app-button>
+            }
             <app-button appearance="text" [disabled]="!canCancel()" (click)="cancel()"
               >Cancel</app-button
             >
@@ -76,9 +75,6 @@
         <h2 id="preview-title">Image preview</h2>
         @if (isPreviewing()) {
           <app-progress-bar label="Rendering your preview..." />
-        }
-        @if (previewErrorMessage()) {
-          <app-alert variant="error">{{ previewErrorMessage() }}</app-alert>
         }
         <p class="preview-status" role="status">{{ previewUrl() ? 'Preview is ready.' : '' }}</p>
         <div class="preview-frame">

@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
-import { ImageRenderApi } from '../../shared/api/image-render/image-render-api';
-import { TemplateApi } from '../../shared/api/templates/template-api';
-import type { TemplateSummary } from '../../shared/api/templates/template-summary';
+import { ImageRenderApi } from '@app/shared/api/image-render/image-render-api';
+import { TemplateApi } from '@app/shared/api/templates/template-api';
+import type { TemplateSummary } from '@app/shared/api/templates/template-summary';
 import { INITIAL_TEMPLATE_DRAFT } from './template-editor-draft';
 import { TemplateEditor } from './template-editor';
 
@@ -91,6 +91,7 @@ describe('TemplateEditor create mode', () => {
   it('opens with the default draft', () => {
     expect(nameField().value).toBe('Event invitation');
     expect(templateField().value).toBe(INITIAL_TEMPLATE_DRAFT.template);
+    expect(fixture.nativeElement.textContent).not.toContain('Delete template');
     expect(getTemplate).not.toHaveBeenCalled();
     expect(updateTemplate).not.toHaveBeenCalled();
   });
@@ -167,7 +168,7 @@ describe('TemplateEditor create mode', () => {
     await fixture.whenStable();
     expect(templateField().value).toBe('<Unsupported />');
     expect(button(/save template/i).disabled).toBe(false);
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toMatch(
+    expect(document.querySelector('app-snackbar')?.textContent).toMatch(
       /could not preview.*try again/i,
     );
     expect(fixture.nativeElement.textContent).not.toContain('private API problem details');
@@ -179,7 +180,7 @@ describe('TemplateEditor create mode', () => {
     previewResponse.complete();
     await fixture.whenStable();
     expect(createUrl).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toMatch(
+    expect(document.querySelector('app-snackbar')?.textContent).toMatch(
       /could not preview.*try again/i,
     );
   });
@@ -336,7 +337,7 @@ describe('TemplateEditor create mode', () => {
     await fixture.whenStable();
     expect(nameField().value).toBe(INITIAL_TEMPLATE_DRAFT.name);
     expect(templateField().value).toBe(INITIAL_TEMPLATE_DRAFT.template);
-    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(document.querySelector('app-snackbar')).toBeNull();
     expect(button(/cancel/i).disabled).toBe(true);
     expect(button(/save template/i).disabled).toBe(true);
   });
@@ -372,7 +373,7 @@ describe('TemplateEditor create mode', () => {
     response.error(new Error('private backend details'));
     await fixture.whenStable();
     expect(nameField().value).toBe('Changed');
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toMatch(
+    expect(document.querySelector('app-snackbar')?.textContent).toMatch(
       /check templates before retrying/i,
     );
     expect(fixture.nativeElement.textContent).not.toContain('private backend details');

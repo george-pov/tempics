@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
-import { CONFIG } from '../../config/config-token';
+import { CONFIG } from '@app/shared/config/config-token';
 import type { ImageListResponse } from './image-list-response';
 import type { ImageContent } from './image-content';
+import type { ImageSummary } from './image-summary';
 
 @Injectable({ providedIn: 'root' })
 export class ImageApi {
@@ -33,14 +34,23 @@ export class ImageApi {
       );
   }
 
-  createImage(templateId: string): Observable<void> {
+  deleteImage(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.config.apiBaseUrl}/images/${encodeURIComponent(id)}`);
+  }
+
+  createImage(templateId: string): Observable<ImageSummary> {
     return this.http
-      .post(`${this.config.apiBaseUrl}/images`, { templateId }, { observe: 'response' })
+      .post<ImageSummary>(
+        `${this.config.apiBaseUrl}/images`,
+        { templateId },
+        { observe: 'response' },
+      )
       .pipe(
-        map(({ status }) => {
-          if (status !== 201) {
+        map(({ status, body }) => {
+          if (status !== 201 || typeof body?.id !== 'string' || !body.id.trim()) {
             throw new Error('Image creation was not confirmed.');
           }
+          return body;
         }),
       );
   }

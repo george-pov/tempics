@@ -1,7 +1,7 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { CONFIG } from './shared/config/config-token';
+import { CONFIG } from '@app/shared/config/config-token';
 import { startApp } from './start-app';
-import { CONFIG_FIXTURE } from './shared/config/config-fixture';
+import { CONFIG_FIXTURE } from '@app/shared/config/config-fixture';
 
 vi.mock('@angular/platform-browser', async (original) => ({
   ...(await original<typeof import('@angular/platform-browser')>()),

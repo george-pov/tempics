@@ -16,7 +16,7 @@ public sealed class ListTemplates(ListTemplatesHandler handler)
     {
         request.HttpContext.Response.Headers.CacheControl = "no-store";
 
-        var userId = TemplateCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request.HttpContext.User);
         var result = await handler.HandleAsync(
             new ListTemplatesQuery(userId),
             cancellationToken);

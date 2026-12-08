@@ -17,7 +17,7 @@ public sealed class CreateTemplate(CreateTemplateHandler handler)
     {
         request.HttpContext.Response.Headers.CacheControl = "no-store";
 
-        var userId = TemplateCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request.HttpContext.User);
         var (payload, tooLarge) = await JsonRequestReader.ReadAsync<CreateTemplateRequest>(
             request, cancellationToken);
         if (tooLarge)

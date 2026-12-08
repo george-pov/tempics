@@ -20,7 +20,7 @@ public sealed class GetImage(IGetImageHandler? handler = null)
         var headers = request.HttpContext.Response.Headers;
         headers.CacheControl = "no-store";
 
-        var userId = TemplateCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request.HttpContext.User);
         if (!Guid.TryParse(id, out var imageId) || imageId == Guid.Empty)
         {
             return ApiErrorResults.ImageRequestInvalid(request);
@@ -28,7 +28,7 @@ public sealed class GetImage(IGetImageHandler? handler = null)
 
         if (handler is null)
         {
-            return ApiErrorResults.ImageReadUnavailable(request);
+            return ApiErrorResults.ImageStoreUnavailable(request);
         }
 
         var image = await handler.HandleAsync(userId, imageId, cancellationToken);

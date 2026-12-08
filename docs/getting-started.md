@@ -45,9 +45,9 @@ if (-not (Test-Path public/config.json)) {
 }
 ```
 
-Fill in the SPA auth values using the [configuration reference](ui/development/configuration.md).
-Keep the local API at `http://localhost:7159/api` and both registered redirects
-at `http://localhost:4200/`. Both settings files stay local; fixture IDs cannot sign in.
+Replace the SPA registration fixtures using [Entra setup](operations/entra-setup.md).
+Keep both settings files local. If you change ports, update the API URL, CORS
+origin, and registered redirects together.
 
 ## Start
 
@@ -88,13 +88,8 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Open `http://localhost:4200/` and sign in. Save a template under Templates,
-then open Images, choose **Generate image**, and select the saved template.
-After confirmation, reopen Images to see the generated filename.
-Stop processes with Ctrl+C in their own terminals.
-
-If ports change, align the API URL, exact CORS origin, and registered redirects.
-There is no API proxy.
+Open the UI address printed by the dev server. Sign in, save a template, and
+generate an image to verify the setup. Stop each process with Ctrl+C.
 
 ## If It Fails
 
@@ -102,7 +97,7 @@ There is no API proxy.
 - API startup: check auth settings, the template storage setting, and Azurite.
 - Sign-in: check registration, redirect, user-flow link, and account access.
 - Browser request: check the API port and CORS.
-- 401/403/500: see [API responses](api/endpoints.md#responses).
+- 401 or 403: see [API responses](api/endpoints.md#responses).
 
 Build/test references: [API](api/development/build-and-test.md),
 [UI](ui/development/build-and-test.md).

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AuthSession } from '../../shared/auth/auth-session';
-import { Button } from '../../shared/components/button/button';
+import { AuthSession } from '@app/shared/auth/auth-session';
+import { Button } from '@app/shared/components/button/button';
 
 @Component({
   selector: 'app-home',

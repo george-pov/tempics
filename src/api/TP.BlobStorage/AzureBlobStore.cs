@@ -33,4 +33,7 @@ public sealed class AzureBlobStore(BlobContainerClient container) : IBlobStore
             return null;
         }
     }
+
+    public Task DeleteIfExistsAsync(string blobName, CancellationToken cancellationToken) =>
+        container.GetBlobClient(blobName).DeleteIfExistsAsync(cancellationToken: cancellationToken);
 }

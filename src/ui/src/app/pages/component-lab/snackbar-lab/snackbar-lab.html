@@ -1,0 +1,19 @@
+<app-lab-page titleId="snackbar-lab-title" title="Snackbar">
+  <app-lab-example titleId="snackbar-info-title" title="Info (auto-dismiss)">
+    <app-button (click)="snackbar.openInfo('Your image is ready to download.')">
+      Show info snackbar
+    </app-button>
+  </app-lab-example>
+
+  <app-lab-example titleId="snackbar-warning-title" title="Warning">
+    <app-button (click)="snackbar.openWarning('Your template has unsaved changes.')">
+      Show warning snackbar
+    </app-button>
+  </app-lab-example>
+
+  <app-lab-example titleId="snackbar-error-title" title="Error">
+    <app-button (click)="snackbar.openError('Could not generate the image. Please try again.')">
+      Show error snackbar
+    </app-button>
+  </app-lab-example>
+</app-lab-page>

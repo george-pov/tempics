@@ -1,23 +1,20 @@
-<app-button-link route="/images" appearance="text">
-  <span aria-hidden="true">&larr;&nbsp;</span>Images
-</app-button-link>
-
-<section class="app-grid app-mt-4" aria-labelledby="preview-title">
+<section class="app-grid" aria-labelledby="preview-title">
   <h1 id="preview-title" class="app-m-0">Image preview</h1>
   @let current = state();
   @switch (current.kind) {
     @case ('loading') {
       <app-progress-bar label="Loading your image..." />
     }
-    @case ('error') {
-      <app-alert variant="error">Could not load this image.</app-alert>
-    }
     @case ('ready') {
+      @let deleting = deletePhase() === 'deleting';
       <img [src]="current.url" [alt]="current.filename" width="1200" height="630" />
       <div class="app-actions app-actions-end">
         <app-button (click)="downloadImage(current.url, current.filename)"
           >Download image</app-button
         >
+        <app-button intent="destructive" [disabled]="deleting" (click)="deleteImage()">
+          {{ deleting ? 'Deleting image...' : 'Delete image' }}
+        </app-button>
       </div>
     }
   }

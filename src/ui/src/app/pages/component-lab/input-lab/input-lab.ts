@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { startWith } from 'rxjs';
-import { Input } from '../../../shared/components/input/input';
-import { LabExample } from '../shared/lab-example/lab-example';
-import { LabPage } from '../shared/lab-page/lab-page';
+import { Input } from '@app/shared/components/input/input';
+import { LabExample } from '@app/pages/component-lab/shared/lab-example/lab-example';
+import { LabPage } from '@app/pages/component-lab/shared/lab-page/lab-page';
 
 const sampleMarkup = `<Grid>
 ${Array.from({ length: 30 }, (_, index) => `  <TextBlock Text="Example line ${index + 1}" />`).join('\n')}

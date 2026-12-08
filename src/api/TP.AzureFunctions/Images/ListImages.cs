@@ -16,7 +16,7 @@ public sealed class ListImages(IImageRepository repository)
     {
         request.HttpContext.Response.Headers.CacheControl = "no-store";
 
-        var userId = TemplateCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request.HttpContext.User);
         var images = await repository.ListAsync(userId, cancellationToken);
         var items = images.Select(image => new ImageSummaryResponse(
             image.Id, image.Filename, image.CreatedUtc, image.TemplateName)).ToList();

@@ -5,9 +5,6 @@
   @case ('loading') {
     <app-progress-bar label="Loading your templates..." />
   }
-  @case ('error') {
-    <app-alert variant="error">Could not load your templates.</app-alert>
-  }
   @case ('loaded') {
     @if (current.items.length) {
       <form class="app-grid app-gap-2" (submit)="$event.preventDefault(); generateImage()">
@@ -25,23 +22,13 @@
         </select>
 
         <div class="app-mt-2">
-          <app-button type="submit" [disabled]="!templateId.value || generation() === 'generating'">
+          <app-button type="submit" [disabled]="!templateId.value || isGenerating()">
             Generate image
           </app-button>
         </div>
 
-        @switch (generation()) {
-          @case ('generating') {
-            <app-progress-bar label="Generating your image..." />
-          }
-          @case ('success') {
-            <app-alert variant="success">Image generated.</app-alert>
-          }
-          @case ('error') {
-            <app-alert variant="error">
-              Image generation could not be confirmed. Check Images before trying again.
-            </app-alert>
-          }
+        @if (isGenerating()) {
+          <app-progress-bar label="Generating your image..." />
         }
       </form>
     } @else {

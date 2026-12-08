@@ -2,7 +2,7 @@ using System.Security.Claims;
 
 namespace TP.AzureFunctions.Auth;
 
-public static class TemplateCaller
+public static class ApiCaller
 {
     public static Guid GetUserId(ClaimsPrincipal caller)
     {

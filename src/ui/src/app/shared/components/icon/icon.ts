@@ -1,7 +1,16 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 
-export type IconName = 'add' | 'check_circle' | 'delete' | 'edit' | 'error' | 'image';
+export type IconName =
+  | 'add'
+  | 'check_circle'
+  | 'close'
+  | 'delete'
+  | 'edit'
+  | 'error'
+  | 'image'
+  | 'info'
+  | 'warning';
 
 @Component({
   selector: 'app-icon',

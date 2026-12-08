@@ -23,17 +23,8 @@ and Environment. Current Bicep parameter files cover dev only.
 
 ## Publication Behavior
 
-Each workflow runs from main, uses its Environment's federated identity, and has
-a five-minute job limit. Concurrency is per app/environment without cancelling
-an active deployment.
-
-The API publishes Linux x64 with remote build disabled. The UI production build
-excludes local config; publication writes `UI_APP_CONFIG_JSON`, stripping a
-legacy Function key, and uploads the [static entry/assets](ui-storage.md).
-The workflow parses JSON; the browser validates its contract.
-
-Neither workflow runs tests or hosted checks, or retains deployment artifacts.
-Use workflow source for exact tool versions and build/upload commands.
+The UI workflow supplies [public runtime configuration](../ui/development/configuration.md)
+from the selected GitHub Environment. Run the checks below after publication.
 
 ## Verify The Applications
 
@@ -45,7 +36,7 @@ Check the intended GitHub Actions run, then:
    configuration responses against the [hosting contract](ui-storage.md).
 3. Configure the Function's exact UI CORS origin manually; confirm browser
    preflight permits Authorization. Bicep/workflows do not set CORS.
-4. Sign in, generate the preview, sign out, and check direct-route reloads.
+4. Sign in, render a preview, sign out, and check direct-route reloads.
 
 Publication success alone does not prove application behavior.
 

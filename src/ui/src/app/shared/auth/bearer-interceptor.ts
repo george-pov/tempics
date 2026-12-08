@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { from, switchMap } from 'rxjs';
-import { CONFIG } from '../config/config-token';
+import { CONFIG } from '@app/shared/config/config-token';
 import { AuthSession } from './auth-session';
 
 export const bearerInterceptor: HttpInterceptorFn = (request, next) => {

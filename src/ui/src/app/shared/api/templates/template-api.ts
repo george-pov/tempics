@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { CONFIG } from '../../config/config-token';
+import { CONFIG } from '@app/shared/config/config-token';
 import type { TemplateDetail } from './template-detail';
 import type { TemplateListResponse } from './template-list-response';
 import type { TemplateSummary } from './template-summary';

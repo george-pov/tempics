@@ -30,7 +30,7 @@ public static class ApiErrorResults
     public static ObjectResult ImageUnavailable(HttpRequest request) =>
         Create(request, StatusCodes.Status503ServiceUnavailable, "Image creation is unavailable", "image_unavailable");
 
-    public static ObjectResult ImageReadUnavailable(HttpRequest request) =>
+    public static ObjectResult ImageStoreUnavailable(HttpRequest request) =>
         Create(request, StatusCodes.Status503ServiceUnavailable, "Image storage is unavailable", "image_unavailable");
 
     public static ObjectResult ImageNotFound(HttpRequest request) =>
@@ -55,8 +55,8 @@ public static class ApiErrorResults
             (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
             (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(ListTemplates) or
                 nameof(GetTemplate) or nameof(DeleteTemplate), _) => FromTemplateException(request, exception),
-            (nameof(CreateImage) or nameof(GetImage) or nameof(ListImages), UnauthorizedAccessException) =>
-                Unauthorized(request),
+            (nameof(CreateImage) or nameof(GetImage) or nameof(ListImages) or nameof(DeleteImage),
+                UnauthorizedAccessException) => Unauthorized(request),
             (nameof(CreateImage), JsonException) => ImageRequestInvalid(request),
             (nameof(CreateImage), TemplateNotFoundException) => NotFound(request),
             (nameof(CreateImage), TemplateUnavailableException) => ImageUnavailable(request),

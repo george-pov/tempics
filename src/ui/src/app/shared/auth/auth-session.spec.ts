@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AccountInfo, InteractionRequiredAuthError } from '@azure/msal-browser';
-import { CONFIG } from '../config/config-token';
-import { CONFIG_FIXTURE } from '../config/config-fixture';
+import { CONFIG } from '@app/shared/config/config-token';
+import { CONFIG_FIXTURE } from '@app/shared/config/config-fixture';
 import { AUTH_CLIENT } from './auth-client';
 import { AuthSession } from './auth-session';
 

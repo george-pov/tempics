@@ -7,8 +7,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { App } from './app';
 import { createAppConfig } from './app.config';
-import { AuthSession } from './shared/auth/auth-session';
-import { CONFIG_FIXTURE } from './shared/config/config-fixture';
+import { AuthSession } from '@app/shared/auth/auth-session';
+import { CONFIG_FIXTURE } from '@app/shared/config/config-fixture';
 
 beforeEach(() => {
   const isSignedIn = signal(false);
@@ -69,6 +69,7 @@ describe('Component Lab route', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const harness = await RouterTestingHarness.create('/component-lab');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Component Lab');
+    expect(harness.routeNativeElement?.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
   });
 
   it('shows the Button example on first load', async () => {
@@ -79,11 +80,12 @@ describe('Component Lab route', () => {
 
   it.each([
     ['Button Link', 'app-button-link a'],
+    ['Breadcrumbs', 'app-breadcrumbs nav[aria-label="Breadcrumb"] [aria-current="page"]'],
     ['Icon', 'app-icon'],
     ['Input', 'app-input input'],
-    ['Alert', 'app-alert[role="status"]'],
     ['Progress Bar', 'app-progress-bar [role="progressbar"]'],
-    ['Confirm Dialog', 'app-confirm-dialog-lab app-button button'],
+    ['Dialog', 'app-dialog-lab app-button button'],
+    ['Snackbar', 'app-snackbar-lab app-button button'],
   ] as const)('selects the %s example', async (label, selector) => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const harness = await RouterTestingHarness.create('/component-lab');
@@ -100,7 +102,7 @@ describe('Component Lab route', () => {
 });
 
 describe('Images route', () => {
-  it('opens the selected image and downloads the same authenticated PNG', async () => {
+  it('previews, downloads, and deletes the selected image after confirmation', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
@@ -157,6 +159,63 @@ describe('Images route', () => {
       } finally {
         anchorClick.mockRestore();
       }
+
+      const buttons = root.querySelectorAll<HTMLButtonElement>('app-image-preview button');
+      const deleteImage = Array.from(buttons).find(
+        (button) => button.textContent?.trim() === 'Delete image',
+      )!;
+      const deleteUrl = `${config.apiBaseUrl}/images/${id}`;
+      const deleteRequest = { method: 'DELETE', url: deleteUrl };
+      const chooseAction = (label: string) => {
+        const action = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+        ).find((button) => button.textContent?.trim() === label);
+        expect(action).toBeDefined();
+        action!.click();
+      };
+
+      deleteImage.click();
+      await fixture.whenStable();
+      expect(document.querySelector('[role="dialog"] p')?.textContent).toContain(filename);
+      http.expectNone(deleteRequest);
+      chooseAction('Cancel');
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+      http.expectNone(deleteRequest);
+      expect(router.url).toBe(`/images/preview?id=${id}`);
+
+      deleteImage.click();
+      await fixture.whenStable();
+      chooseAction('Delete image');
+      const failedDeletion = await vi.waitFor(() => http.expectOne(deleteRequest));
+      await fixture.whenStable();
+      expect(deleteImage.disabled).toBe(true);
+      failedDeletion.flush(null, {
+        status: 500,
+        statusText: 'Internal Server Error',
+      });
+      await fixture.whenStable();
+      expect(document.querySelector('app-snackbar')?.textContent).toContain(
+        'Could not delete this image.',
+      );
+      expect(
+        document.querySelector('app-snackbar button[aria-label="Close snackbar"]'),
+      ).not.toBeNull();
+      expect(deleteImage.disabled).toBe(false);
+      deleteImage.click();
+      await fixture.whenStable();
+
+      http.expectNone(deleteRequest);
+      chooseAction('Delete image');
+      const deletion = await vi.waitFor(() => http.expectOne(deleteRequest));
+      expect(deletion.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      deletion.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+      expect(router.url).toBe('/images');
+      http.expectOne({ method: 'GET', url: `${config.apiBaseUrl}/images` }).flush({ items: [] });
+      await vi.waitFor(() =>
+        expect(document.querySelector('app-snackbar')?.textContent).toContain('Image deleted.'),
+      );
+      expect(document.querySelector('app-snackbar button[aria-label="Close snackbar"]')).toBeNull();
       http.verify();
     } finally {
       fixture.destroy();
@@ -168,7 +227,7 @@ describe('Images route', () => {
     expect(revokeUrl).toHaveBeenCalledExactlyOnceWith('blob:preview');
   });
 
-  it('generates an image from the selected saved template and stays on the form', async () => {
+  it('opens the generated image preview after creation succeeds', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
@@ -214,9 +273,10 @@ describe('Images route', () => {
       expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
       expect(request.request.body).toEqual({ templateId });
       expect(generate.disabled).toBe(true);
+      const imageId = '22222222-2222-2222-2222-222222222222';
       request.flush(
         {
-          id: '22222222-2222-2222-2222-222222222222',
+          id: imageId,
           filename: 'invitation.png',
           createdUtc: '2026-12-04T20:00:00Z',
           templateName: 'Invitation',
@@ -225,9 +285,11 @@ describe('Images route', () => {
       );
       await fixture.whenStable();
 
-      expect(router.url).toBe('/images/generate');
-      expect(page.querySelector('[role="status"]')?.textContent).toContain('Image generated.');
-      expect(generate.disabled).toBe(false);
+      expect(router.url).toBe(`/images/preview?id=${imageId}`);
+      expect(root.querySelector('app-image-preview h1')?.textContent).toBe('Image preview');
+      http.expectOne({ method: 'GET', url: `${imagesUrl}/${imageId}/content` });
+      expect(document.querySelector('app-snackbar')?.textContent).toContain('Image generated.');
+      expect(document.querySelector('app-snackbar button[aria-label="Close snackbar"]')).toBeNull();
       http.verify();
     } finally {
       fixture.destroy();
@@ -249,7 +311,7 @@ describe('Images route', () => {
       },
       status: 200,
       statusText: 'OK',
-      selector: 'li',
+      selector: 'app-images li',
       text: 'invitation.png',
     },
     {
@@ -257,7 +319,7 @@ describe('Images route', () => {
       body: { items: [] },
       status: 200,
       statusText: 'OK',
-      selector: '[role="status"]',
+      selector: 'app-images [role="status"]',
       text: 'You have no generated images yet.',
     },
     {
@@ -265,7 +327,7 @@ describe('Images route', () => {
       body: null,
       status: 500,
       statusText: 'Internal Server Error',
-      selector: '[role="alert"]',
+      selector: 'app-snackbar',
       text: 'Could not load your images.',
     },
   ])(
@@ -293,7 +355,7 @@ describe('Images route', () => {
 
         request.flush(body, { status, statusText });
         await fixture.whenStable();
-        expect(root.querySelector(`app-images ${selector}`)?.textContent).toContain(text);
+        expect(document.querySelector(selector)?.textContent).toContain(text);
         http.verify();
       } finally {
         fixture.destroy();
@@ -404,7 +466,7 @@ describe('Templates route', () => {
       expect(router.url).toBe('/templates/new');
       expect(name.value).toBe('Launch invitation');
       expect(save!.disabled).toBe(true);
-      expect(main.querySelector('app-alert[role="status"]')?.textContent).toContain(
+      expect(document.querySelector('app-snackbar')?.textContent).toContain(
         'Template saved.',
       );
 
@@ -484,7 +546,7 @@ describe('Templates route', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe(`/templates/${id}/edit`);
-      expect(root.querySelector('app-alert[role="status"]')?.textContent).toContain(
+      expect(document.querySelector('app-snackbar')?.textContent).toContain(
         'Template saved.',
       );
       expect(name.value).toBe('Updated invitation');
@@ -495,7 +557,7 @@ describe('Templates route', () => {
     }
   });
 
-  it('sends an authenticated delete for the selected row only after confirmation', async () => {
+  it('deletes the saved template from its editor after confirmation and returns to the list', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
@@ -519,23 +581,48 @@ describe('Templates route', () => {
       });
       await fixture.whenStable();
 
-      const actions = root.querySelectorAll<HTMLButtonElement>(
-        'app-templates li button[aria-label="Delete Same name"]',
-      );
-      actions[1].click();
+      root.querySelectorAll<HTMLAnchorElement>('app-templates li > a')[1].click();
+      const templateUrl = `${config.apiBaseUrl}/templates/${selectedId}`;
+      const detail = await vi.waitFor(() => http.expectOne({ method: 'GET', url: templateUrl }));
+      detail.flush({ id: selectedId, name: 'Same name', template: '<Panel />' });
       await fixture.whenStable();
-      http.expectNone((request) => request.method === 'DELETE');
 
-      const confirm = Array.from(
-        document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button'),
-      ).find((button) => button.textContent?.trim() === 'Delete template');
-      confirm!.click();
+      const button = (parent: ParentNode, label: string) =>
+        Array.from(parent.querySelectorAll<HTMLButtonElement>('button')).find(
+          (candidate) => candidate.textContent?.trim() === label,
+        )!;
+      const dialog = () => document.querySelector('mat-dialog-container')!;
+      const deleteButton = button(root, 'Delete template');
+      const deleteRequest = { method: 'DELETE', url: templateUrl };
+
+      deleteButton.click();
       await fixture.whenStable();
-      const deletion = await vi.waitFor(() =>
-        http.expectOne(`${config.apiBaseUrl}/templates/${selectedId}`),
-      );
+      http.expectNone(deleteRequest);
+      button(dialog(), 'Cancel').click();
+      await vi.waitFor(() => expect(deleteButton.disabled).toBe(false));
+      http.expectNone(deleteRequest);
+
+      deleteButton.click();
+      await fixture.whenStable();
+      button(dialog(), 'Delete template').click();
+      const failedDeletion = await vi.waitFor(() => http.expectOne(deleteRequest));
+      expect(deleteButton.disabled).toBe(true);
+      failedDeletion.flush(null, { status: 404, statusText: 'Not Found' });
+      await fixture.whenStable();
+      expect(document.querySelector('app-snackbar')?.textContent).toContain('Could not delete');
+      expect(TestBed.inject(Router).url).toBe(`/templates/${selectedId}/edit`);
+
+      deleteButton.click();
+      await fixture.whenStable();
+      button(dialog(), 'Delete template').click();
+      const deletion = await vi.waitFor(() => http.expectOne(deleteRequest));
       expect(deletion.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
       deletion.flush(null, { status: 204, statusText: 'No Content' });
+      const list = await vi.waitFor(() => http.expectOne(`${config.apiBaseUrl}/templates`));
+      list.flush({ items: [{ id: firstId, name: 'Same name' }] });
+      await fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/templates');
+      expect(root.querySelectorAll('app-templates li')).toHaveLength(1);
       http.verify();
     } finally {
       fixture.destroy();
@@ -562,6 +649,11 @@ describe('Signed-out routing', () => {
     expect(harness.routeNativeElement?.querySelector('button')?.textContent?.trim()).toBe(
       'Sign in',
     );
+    expect(
+      harness.routeNativeElement
+        ?.querySelector('nav[aria-label="Breadcrumb"] [aria-current="page"]')
+        ?.textContent?.trim(),
+    ).toBe('Sign in');
   });
 });
 
@@ -604,6 +696,30 @@ describe('Application layout', () => {
         .querySelector('nav[aria-label="Primary navigation"] [aria-current="page"]')
         ?.textContent?.trim(),
     ).toBe('Images');
+  });
+
+  it.each([
+    ['/images/generate', 'Generate image', 'Images', '/images'],
+    ['/images/preview?id=image', 'Image preview', 'Images', '/images'],
+    ['/templates/new', 'Create template', 'Templates', '/templates'],
+    ['/templates/template-id/edit', 'Edit template', 'Templates', '/templates'],
+  ])('shows the breadcrumb for %s and links to its parent', async (url, page, section, path) => {
+    const { root, router } = await openSignedInApp();
+    await router.navigateByUrl(url);
+    await fixture!.whenStable();
+
+    const breadcrumb = root.querySelector('nav[aria-label="Breadcrumb"]')!;
+    expect(breadcrumb.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe(page);
+    const parent = breadcrumb.querySelector<HTMLAnchorElement>('a')!;
+    expect(parent.textContent?.trim()).toBe(section);
+    expect(parent.getAttribute('href')).toBe(path);
+
+    parent.click();
+    await fixture!.whenStable();
+
+    expect(router.url).toBe(path);
+    expect(breadcrumb.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe(section);
+    expect(breadcrumb.querySelector('a')).toBeNull();
   });
 
   it('updates the document title after a route change', async () => {

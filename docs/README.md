@@ -29,7 +29,7 @@ supported procedures, or applicable engineering standards except
 
 - [API index](api/README.md)
 - [Architecture](api/architecture.md)
-- [HTTP endpoints](api/endpoints.md)
+- [HTTP source and retries](api/endpoints.md)
 - [Authentication and settings](api/authentication.md)
 - [Development standards](api/development/development-guidelines.md)
 - [Naming conventions](api/development/naming-conventions.md)

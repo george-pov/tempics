@@ -1,7 +1,7 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { App } from './app';
 import { createAppConfig } from './app.config';
-import { loadConfig } from './shared/config/load-config';
+import { loadConfig } from '@app/shared/config/load-config';
 
 export async function startApp(reload = () => window.location.reload()): Promise<void> {
   try {

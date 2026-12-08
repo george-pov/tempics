@@ -6,4 +6,6 @@ public interface IBlobStore
         string blobName, ReadOnlyMemory<byte> content, string contentType, CancellationToken cancellationToken);
 
     Task<byte[]?> DownloadAsync(string blobName, CancellationToken cancellationToken);
+
+    Task DeleteIfExistsAsync(string blobName, CancellationToken cancellationToken);
 }

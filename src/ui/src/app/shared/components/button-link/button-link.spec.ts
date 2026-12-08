@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ButtonLink, type ButtonLinkTarget } from './button-link';
-import { type IconName } from '../icon/icon';
+import { type IconName } from '@app/shared/components/icon/icon';
 
 @Component({ template: '' })
 class DemoPage {}

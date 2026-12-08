@@ -16,118 +16,32 @@
   @include app.panel(0, $app-color-surface);
 }
 
-.panel-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: $app-space-2 $app-space-4;
-  padding: $app-space-6;
-  border-bottom: $app-border-default;
-
-  h2,
-  p {
-    margin: 0;
-  }
-
-  h2:focus {
-    outline: 3px solid $app-color-action-primary;
-    outline-offset: 3px;
-  }
-}
-
-.count {
-  color: $app-color-muted;
-}
-
 .template-list {
   margin: 0;
   padding: 0;
   list-style: none;
 
-  li {
-    display: flex;
-    align-items: center;
-    gap: $app-space-6;
-    padding: $app-space-6;
-
-    + li {
-      border-top: $app-border-default;
-    }
+  li + li {
+    border-top: $app-border-default;
   }
 }
 
-.image-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  inline-size: 3rem;
-  block-size: 3rem;
-  border-radius: $app-radius-md;
-  background: $app-color-surface-hover;
-  color: $app-color-action-primary;
-}
-
-.template-name {
-  min-inline-size: 0;
-  flex: 1 1 auto;
+.template-row {
+  display: block;
+  padding: $app-space-6;
   overflow-wrap: anywhere;
-}
-
-.delete-progress {
-  color: $app-color-muted;
-  white-space: nowrap;
-}
-
-.edit-action,
-.delete-action {
-  display: inline-grid;
-  flex: 0 0 auto;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border: 0;
-  border-radius: $app-radius-md;
-  background: transparent;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 3px solid $app-color-action-primary;
-    outline-offset: 2px;
-  }
-}
-
-.edit-action {
-  color: $app-color-action-primary;
 
   &:hover {
     background: $app-color-surface-hover;
   }
-}
 
-.delete-action {
-  color: $app-color-error-text;
-
-  &:hover:not(:disabled) {
-    background: $app-color-error-surface;
+  &:focus-visible {
+    outline: 3px solid $app-color-action-primary;
+    outline-offset: -3px;
   }
-
-  &:disabled {
-    color: $app-color-muted;
-    cursor: default;
-  }
-}
-
-.feedback {
-  display: flex;
-  padding: $app-space-4 $app-space-6 0;
 }
 
 .status {
   margin: 0;
   padding: $app-space-6;
-}
-
-.error {
-  display: flex;
 }

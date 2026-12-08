@@ -1,25 +1,10 @@
 # Component Lab
 
-After [local setup](../../getting-started.md), open
-`http://localhost:4200/component-lab`. The route is public, included in production,
-and needs valid startup configuration. Examples use local state without API calls
-or user data.
+After [local setup](../../getting-started.md), open the Component Lab route
+listed in [application routes](../../../src/ui/src/app/app.routes.ts).
+Use it to check shared controls with the keyboard, at different widths, and at
+increased zoom. Keep automated behavior checks in the component tests.
 
-Select a component from the navigation. Reload resets its examples. Use the lab
-to inspect supported states, narrow/wide layouts, zoom, focus, and keyboard
-activation. Automated behavior checks stay in component tests.
-
-## Add Or Update A Lab
-
-1. Create an OnPush example component under
-   `src/ui/src/app/pages/component-lab/`.
-2. Render the real shared control with representative inputs and local fixtures.
-3. Use the local `LabPage` and `LabExample` helpers; each example needs a unique
-   `titleId`. Use `itemsLayout="inline"` for wrapping rows.
-4. Register the example in
-   [lab-registry.ts](../../../src/ui/src/app/pages/component-lab/lab-registry.ts).
-5. Check keyboard behavior and appearance after changing the shared control.
-
-Keep lab helpers local. Fix control styling in the control/theme, and do not
-add control APIs solely for a demonstration. Follow [styling](styling.md) and
-[testing](testing.md).
+Use the real control with local fixtures and register examples in the
+[lab registry](../../../src/ui/src/app/pages/component-lab/lab-registry.ts).
+Keep demo-specific code in the lab and fix shared styling in the control or theme.

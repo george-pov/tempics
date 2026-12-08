@@ -1,0 +1,20 @@
+<h2 mat-dialog-title [id]="data.titleId">
+  <app-icon class="app-mr-2" [name]="kind" [class]="kind" />
+  <span class="title">{{ data.options.title }}</span>
+</h2>
+<mat-dialog-content>
+  <p [id]="data.messageId">{{ data.options.message }}</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end" class="app-gap-2">
+  @for (action of data.options.actions; track action.id) {
+    <app-button
+      [appearance]="action.primary ? 'filled' : 'outlined'"
+      [intent]="action.variant ?? 'normal'"
+      [class.safe-action]="action.variant !== 'destructive'"
+      fullWidth
+      (click)="select(action.id)"
+    >
+      {{ action.label }}
+    </app-button>
+  }
+</mat-dialog-actions>

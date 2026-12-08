@@ -1,0 +1,11 @@
+<nav aria-label="Breadcrumb">
+  <ol class="app-actions app-gap-2 app-m-0 app-p-0" role="list">
+    @for (link of links(); track link.route) {
+      <li>
+        <a [routerLink]="link.route">{{ link.label }}</a>
+        <span class="separator" aria-hidden="true">&rsaquo;</span>
+      </li>
+    }
+    <li aria-current="page">{{ current() }}</li>
+  </ol>
+</nav>

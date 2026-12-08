@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { Button } from '../../../shared/components/button/button';
-import { LabExample } from '../shared/lab-example/lab-example';
-import { LabPage } from '../shared/lab-page/lab-page';
+import { Button } from '@app/shared/components/button/button';
+import { LabExample } from '@app/pages/component-lab/shared/lab-example/lab-example';
+import { LabPage } from '@app/pages/component-lab/shared/lab-page/lab-page';
 
 @Component({
   selector: 'app-button-lab',

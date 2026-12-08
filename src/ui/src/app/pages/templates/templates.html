@@ -1,7 +1,12 @@
+@let current = state();
 <div class="app-grid app-mb-6">
   <header class="page-title app-col-sm-8">
-    <h1>Templates</h1>
-    <p>View your saved image templates.</p>
+    <h1 id="templates-title">Templates</h1>
+    @if (current.kind === 'loaded') {
+      <p class="count">
+        {{ current.items.length }} {{ current.items.length === 1 ? 'template' : 'templates' }}
+      </p>
+    }
   </header>
 
   <div class="add-action app-col-sm-4">
@@ -11,24 +16,7 @@
   </div>
 </div>
 
-@let current = state();
-@let deletion = deleteState();
 <section class="templates-panel" aria-labelledby="templates-title">
-  <header class="panel-heading">
-    <h2 #listHeading id="templates-title" tabindex="-1">Your templates</h2>
-    @if (current.kind === 'loaded') {
-      <p class="count">
-        {{ current.items.length }} {{ current.items.length === 1 ? 'template' : 'templates' }}
-      </p>
-    }
-  </header>
-
-  @if (feedback(); as notice) {
-    <div class="feedback">
-      <app-alert [variant]="notice.variant">{{ notice.message }}</app-alert>
-    </div>
-  }
-
   @switch (current.kind) {
     @case ('loading') {
       <div class="status">
@@ -42,36 +30,17 @@
         <ul class="template-list">
           @for (template of current.items; track template.id) {
             <li>
-              <span class="image-icon"><app-icon name="image" /></span>
-              <span class="template-name">{{ template.name }}</span>
               <a
-                class="edit-action"
+                class="template-row"
                 [routerLink]="['/templates', template.id, 'edit']"
                 [attr.aria-label]="'Edit ' + template.name + ', ID ' + template.id"
               >
-                <app-icon name="edit" />
+                {{ template.name }}
               </a>
-              @if (deletion?.kind === 'deleting' && deletion.id === template.id) {
-                <span class="delete-progress" role="status">Deleting...</span>
-              }
-              <button
-                class="delete-action"
-                type="button"
-                [attr.aria-label]="'Delete ' + template.name"
-                [disabled]="deletion !== null"
-                (click)="confirmDelete(template)"
-              >
-                <app-icon name="delete" />
-              </button>
             </li>
           }
         </ul>
       }
-    }
-    @case ('error') {
-      <div class="status error">
-        <app-alert variant="error">Could not load your templates.</app-alert>
-      </div>
     }
   }
 </section>

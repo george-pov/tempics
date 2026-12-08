@@ -1,19 +1,39 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
-import { IsActiveMatchOptions, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Button } from '../../shared/components/button/button';
-import { AuthSession } from '../../shared/auth/auth-session';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+import { Breadcrumbs } from '@app/shared/components/breadcrumbs/breadcrumbs';
+import { Button } from '@app/shared/components/button/button';
+import { AuthSession } from '@app/shared/auth/auth-session';
+import { readBreadcrumbs } from './read-breadcrumbs';
 
 @Component({
   selector: 'app-layout',
-  imports: [Button, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Breadcrumbs, Button, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppLayout {
+  private readonly router = inject(Router);
   protected readonly session = inject(AuthSession);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   private hasPage = false;
+
+  protected readonly breadcrumbs = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => readBreadcrumbs(this.router.routerState.snapshot.root)),
+    ),
+  );
 
   protected readonly activeMatch: IsActiveMatchOptions = {
     paths: 'exact',

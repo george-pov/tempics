@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { InteractionRequiredAuthError } from '@azure/msal-browser';
-import { CONFIG } from '../config/config-token';
+import { CONFIG } from '@app/shared/config/config-token';
 import { AUTH_CLIENT } from './auth-client';
 
 @Injectable({ providedIn: 'root' })

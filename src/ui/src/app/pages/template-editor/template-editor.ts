@@ -8,16 +8,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { finalize, map, startWith, Subscription } from 'rxjs';
-import { ImageRenderApi } from '../../shared/api/image-render/image-render-api';
-import { TemplateApi } from '../../shared/api/templates/template-api';
-import type { TemplateDetail } from '../../shared/api/templates/template-detail';
-import { Alert } from '../../shared/components/alert/alert';
-import { Button } from '../../shared/components/button/button';
-import { ButtonLink } from '../../shared/components/button-link/button-link';
-import { Input } from '../../shared/components/input/input';
-import { ProgressBar } from '../../shared/components/progress-bar/progress-bar';
+import { ActivatedRoute, Router } from '@angular/router';
+import { EMPTY, finalize, map, startWith, Subscription, switchMap } from 'rxjs';
+import { ImageRenderApi } from '@app/shared/api/image-render/image-render-api';
+import { TemplateApi } from '@app/shared/api/templates/template-api';
+import type { TemplateDetail } from '@app/shared/api/templates/template-detail';
+import { Button } from '@app/shared/components/button/button';
+import { ButtonLink } from '@app/shared/components/button-link/button-link';
+import { DialogService } from '@app/shared/components/dialog/dialog-service';
+import { Input } from '@app/shared/components/input/input';
+import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
+import { SnackbarService } from '@app/shared/components/snackbar/snackbar-service';
 import { INITIAL_TEMPLATE_DRAFT } from './template-editor-draft';
 
 type TemplateEditorState =
@@ -27,7 +28,7 @@ type TemplateEditorState =
 
 @Component({
   selector: 'app-template-editor',
-  imports: [Alert, Button, ButtonLink, Input, ProgressBar],
+  imports: [Button, ButtonLink, Input, ProgressBar],
   templateUrl: './template-editor.html',
   styleUrl: './template-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +38,10 @@ export class TemplateEditor {
   private readonly imageRenderApi = inject(ImageRenderApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
-  private readonly routeId = signal(this.route.snapshot.paramMap.get('id'));
+  private readonly router = inject(Router);
+  private readonly dialog = inject(DialogService);
+  private readonly snackbar = inject(SnackbarService);
+  protected readonly routeId = signal(this.route.snapshot.paramMap.get('id'));
   private detailSubscription: Subscription | undefined;
   private saveSubscription: Subscription | undefined;
   private previewSubscription: Subscription | undefined;
@@ -71,10 +75,8 @@ export class TemplateEditor {
     return current.kind === 'ready' ? current.detail.id !== null : this.routeId() !== null;
   });
   protected readonly isSaving = signal(false);
-  protected readonly saveConfirmed = signal(false);
-  protected readonly saveErrorMessage = signal('');
+  protected readonly deletePhase = signal<'confirming' | 'deleting' | null>(null);
   protected readonly isPreviewing = signal(false);
-  protected readonly previewErrorMessage = signal('');
   protected readonly previewUrl = signal<string | null>(null);
   protected readonly nameError = computed(() => {
     const name = this.nameValue().trim();
@@ -99,7 +101,12 @@ export class TemplateEditor {
   });
   protected readonly canCancel = computed(() => this.hasChanges() && !this.isSaving());
   protected readonly canSave = computed(
-    () => this.hasChanges() && !this.nameError() && !this.templateError() && !this.isSaving(),
+    () =>
+      this.hasChanges() &&
+      !this.nameError() &&
+      !this.templateError() &&
+      !this.isSaving() &&
+      this.deletePhase() === null,
   );
   protected readonly canPreview = computed(() => {
     if (this.state().kind !== 'ready') return false;
@@ -140,7 +147,10 @@ export class TemplateEditor {
           this.templateControl.markAsPristine();
           this.state.set({ kind: 'ready', detail });
         },
-        error: () => this.state.set({ kind: 'error' }),
+        error: () => {
+          this.state.set({ kind: 'error' });
+          this.snackbar.openError('Could not load this template.');
+        },
       });
   }
 
@@ -148,9 +158,7 @@ export class TemplateEditor {
     this.detailSubscription?.unsubscribe();
     this.saveSubscription?.unsubscribe();
     this.clearPreview();
-    this.saveConfirmed.set(false);
     this.isSaving.set(false);
-    this.saveErrorMessage.set('');
     const id = this.routeId();
     const detail = id === null ? this.openingDraft : null;
     this.state.set(detail ? { kind: 'ready', detail } : { kind: 'loading' });
@@ -209,8 +217,6 @@ export class TemplateEditor {
     if (current.kind !== 'ready' || !this.canSave()) return;
 
     this.isSaving.set(true);
-    this.saveConfirmed.set(false);
-    this.saveErrorMessage.set('');
     const submittedName = this.nameControl.value;
     const draft = {
       name: submittedName.trim(),
@@ -236,14 +242,55 @@ export class TemplateEditor {
             this.nameControl.markAsPristine();
           }
           if (this.templateControl.value === detail.template) this.templateControl.markAsPristine();
-          this.saveConfirmed.set(true);
+          this.snackbar.openInfo('Template saved.');
         },
         error: () => {
-          this.saveErrorMessage.set(
+          this.snackbar.openError(
             id !== null
               ? 'Could not save this template. Your changes are still here.'
               : 'Could not confirm the template was saved. Check Templates before retrying; it may already be on the list.',
           );
+        },
+      });
+  }
+
+  protected deleteTemplate(): void {
+    const current = this.state();
+    const id = this.routeId();
+    if (id === null || current.kind !== 'ready' || this.isSaving() || this.deletePhase() !== null)
+      return;
+
+    this.deletePhase.set('confirming');
+    this.dialog
+      .open({
+        title: 'Delete template?',
+        message: `Delete "${current.detail.name}" permanently? This cannot be undone.`,
+        kind: 'warning',
+        actions: [
+          { id: 'cancel', label: 'Cancel' },
+          { id: 'delete', label: 'Delete template', primary: true, variant: 'destructive' },
+        ],
+      })
+      .pipe(
+        switchMap((action) => {
+          if (action !== 'delete' || this.state() !== current) return EMPTY;
+
+          this.deletePhase.set('deleting');
+          return this.api.deleteTemplate(id);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.deletePhase.set(null)),
+      )
+      .subscribe({
+        next: () => {
+          if (this.state() === current) {
+            void this.router.navigateByUrl('/templates', { replaceUrl: true });
+          }
+        },
+        error: () => {
+          if (this.state() === current) {
+            this.snackbar.openError('Could not delete the template.');
+          }
         },
       });
   }
@@ -259,11 +306,10 @@ export class TemplateEditor {
     this.nameControl.markAsUntouched();
     this.templateControl.markAsPristine();
     this.templateControl.markAsUntouched();
-    this.saveErrorMessage.set('');
   }
 
   private showPreviewError(): void {
-    this.previewErrorMessage.set('Could not preview this markup. Check it and try again.');
+    this.snackbar.openError('Could not preview this markup. Check it and try again.');
   }
 
   private clearPreview(): void {
@@ -271,7 +317,6 @@ export class TemplateEditor {
     this.previewSubscription?.unsubscribe();
     this.previewSubscription = undefined;
     this.isPreviewing.set(false);
-    this.previewErrorMessage.set('');
     const url = this.previewUrl();
     this.previewUrl.set(null);
     if (url) URL.revokeObjectURL(url);

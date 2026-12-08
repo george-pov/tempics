@@ -1,6 +1,6 @@
 import { inject, InjectionToken } from '@angular/core';
 import { IPublicClientApplication, PublicClientApplication } from '@azure/msal-browser';
-import { CONFIG } from '../config/config-token';
+import { CONFIG } from '@app/shared/config/config-token';
 
 export const AUTH_CLIENT = new InjectionToken<IPublicClientApplication>('AUTH_CLIENT', {
   providedIn: 'root',

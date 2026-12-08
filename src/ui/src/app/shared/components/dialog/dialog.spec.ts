@@ -2,28 +2,31 @@ import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
-import { ConfirmDialogService } from './confirm-dialog-service';
-import type { ConfirmDialogOptions } from './confirm-dialog-options';
+import { DialogService } from './dialog-service';
+import type { DialogOptions } from './dialog-options';
 
-const options: ConfirmDialogOptions = {
+const options: DialogOptions = {
   title: 'Remove this draft?',
   message: 'This action permanently removes the selected draft.',
-  confirmLabel: 'Remove draft',
-  cancelLabel: 'Keep draft',
-  intent: 'destructive',
+  kind: 'warning',
+  actions: [
+    { id: 'keep', label: 'Keep draft' },
+    { id: 'details', label: 'View details' },
+    { id: 'remove', label: 'Remove draft', primary: true, variant: 'destructive' },
+  ],
 };
 
 @Component({ template: '<button type="button" (click)="open()">Open dialog</button>' })
 class DialogHost {
-  private readonly confirmation = inject(ConfirmDialogService);
-  result: boolean | undefined;
+  private readonly confirmation = inject(DialogService);
+  result: string | undefined;
 
   open(): void {
-    this.confirmation.confirm(options).subscribe((result) => (this.result = result));
+    this.confirmation.open(options).subscribe((result) => (this.result = result));
   }
 }
 
-describe('ConfirmDialog', () => {
+describe('Dialog', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
 
   afterEach(() => TestBed.inject(MatDialog).closeAll());
@@ -47,15 +50,15 @@ describe('ConfirmDialog', () => {
 
   it('renders supplied title, message, and action labels', async () => {
     const { dialog } = await open();
-    const title = dialog.querySelector('h2')!;
+    const title = dialog.querySelector('.title')!;
     const message = dialog.querySelector('p')!;
     const buttons = dialog.querySelectorAll<HTMLButtonElement>('button');
     expect(title.textContent?.trim()).toBe(options.title);
     expect(message.textContent?.trim()).toBe(options.message);
-    expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual([
-      options.cancelLabel,
-      options.confirmLabel,
-    ]);
+    expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual(
+      options.actions.map((action) => action.label),
+    );
+    expect(dialog.querySelector('app-icon')?.textContent).toBe('warning');
   });
 
   it('associates the title and message with the dialog', async () => {
@@ -64,34 +67,33 @@ describe('ConfirmDialog', () => {
     expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('p')?.id);
   });
 
-  it('confirms through the visible action button', async () => {
+  it('returns the selected ID through the visible action button', async () => {
     const { fixture, dialog } = await open();
     dialog.querySelectorAll<HTMLButtonElement>('button')[1].click();
     await settle(fixture);
-    expect(fixture.componentInstance.result).toBe(true);
+    expect(fixture.componentInstance.result).toBe('details');
   });
 
   it('never interprets untrusted text as HTML', async () => {
-    const malicious: ConfirmDialogOptions = {
+    const malicious: DialogOptions = {
       ...options,
       title: '<img src=x onerror=alert(1)>',
       message: '<script>alert(1)</script>',
-      intent: 'normal',
     };
     const fixture = TestBed.createComponent(DialogHost);
     await fixture.whenStable();
-    TestBed.inject(ConfirmDialogService).confirm(malicious).subscribe();
+    TestBed.inject(DialogService).open(malicious).subscribe();
     await settle(fixture);
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.querySelector('img, script')).toBeNull();
-    expect(dialog.querySelector('h2')?.textContent).toBe(malicious.title);
+    expect(dialog.querySelector('.title')?.textContent).toBe(malicious.title);
     expect(dialog.querySelector('p')?.textContent).toBe(malicious.message);
   });
 
-  it('closes with cancellation through the visible Cancel button', async () => {
+  it('returns the explicit keep action', async () => {
     const { fixture, dialog } = await open();
-    dialog.querySelector<HTMLButtonElement>('.cancel button')!.click();
+    dialog.querySelector<HTMLButtonElement>('.safe-action button')!.click();
     await settle(fixture);
-    expect(fixture.componentInstance.result).toBe(false);
+    expect(fixture.componentInstance.result).toBe('keep');
   });
 });

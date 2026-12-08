@@ -1,0 +1,27 @@
+@use 'src/styles/variables' as *;
+
+:host {
+  overflow-wrap: anywhere;
+}
+
+.info {
+  color: $app-color-info-text;
+}
+
+.warning {
+  color: $app-color-warning-text;
+}
+
+.error {
+  color: $app-color-error-text;
+}
+
+mat-dialog-content p {
+  white-space: pre-line;
+}
+
+mat-dialog-actions > app-button {
+  inline-size: auto;
+  min-inline-size: 80px;
+  max-inline-size: 100%;
+}

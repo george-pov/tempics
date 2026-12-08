@@ -36,5 +36,10 @@
   @if (session.errorMessage()) {
     <p role="alert">{{ session.errorMessage() }}</p>
   }
+  @if (breadcrumbs(); as trail) {
+    <div class="app-mb-4">
+      <app-breadcrumbs [links]="trail.links" [current]="trail.current" />
+    </div>
+  }
   <router-outlet (activate)="pageActivated()" />
 </main>

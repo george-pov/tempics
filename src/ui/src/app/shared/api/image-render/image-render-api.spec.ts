@@ -2,8 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ImageRenderApi } from './image-render-api';
-import { CONFIG } from '../../config/config-token';
-import { CONFIG_FIXTURE } from '../../config/config-fixture';
+import { CONFIG } from '@app/shared/config/config-token';
+import { CONFIG_FIXTURE } from '@app/shared/config/config-fixture';
 
 describe('ImageRenderApi', () => {
   const apiBaseUrl = 'https://api.example.test/prefix/api';

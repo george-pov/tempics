@@ -80,4 +80,13 @@ public sealed class TableImageRepository(TableClient tableClient) : IImageReposi
             return null;
         }
     }
+
+    public Task DeleteAsync(Guid userId, Guid imageId, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(imageId, Guid.Empty);
+
+        return tableClient.DeleteEntityAsync(
+            userId.ToString("D"), imageId.ToString("D"), cancellationToken: cancellationToken);
+    }
 }

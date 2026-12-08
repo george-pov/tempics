@@ -3,8 +3,13 @@
 
 @include app.page-host;
 
-.page-title h1 {
-  margin: 0;
+.page-title {
+  @include app.page-title-header;
+}
+
+.generate-action {
+  justify-self: end;
+  align-self: end;
 }
 
 .images-panel {

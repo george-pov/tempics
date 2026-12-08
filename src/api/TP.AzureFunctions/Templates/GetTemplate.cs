@@ -18,7 +18,7 @@ public sealed class GetTemplate(FindTemplateHandler handler)
     {
         request.HttpContext.Response.Headers.CacheControl = "no-store";
 
-        var userId = TemplateCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request.HttpContext.User);
         if (!Guid.TryParse(id, out var templateId) || templateId == Guid.Empty)
         {
             return ApiErrorResults.BadRequest(request);

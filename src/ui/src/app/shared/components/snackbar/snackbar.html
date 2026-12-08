@@ -1,0 +1,17 @@
+<div matSnackBarLabel class="message app-gap-2">
+  <app-icon [name]="options.kind ?? 'info'" />
+  <span>{{ options.message }}</span>
+</div>
+@if (!autoDismiss) {
+  <div matSnackBarActions>
+    <button
+      matIconButton
+      class="close"
+      type="button"
+      aria-label="Close snackbar"
+      (click)="close($event)"
+    >
+      <app-icon name="close" />
+    </button>
+  </div>
+}

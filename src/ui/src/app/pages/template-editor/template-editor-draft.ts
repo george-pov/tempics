@@ -1,4 +1,4 @@
-import type { TemplateDetail } from '../../shared/api/templates/template-detail';
+import type { TemplateDetail } from '@app/shared/api/templates/template-detail';
 
 export const INITIAL_TEMPLATE_DRAFT: TemplateDetail = Object.freeze({
   id: null,
