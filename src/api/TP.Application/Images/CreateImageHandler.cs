@@ -21,7 +21,7 @@ public sealed class CreateImageHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         var template = await GetTemplateAsync(command, cancellationToken);
-        var axaml = Encoding.UTF8.GetBytes(template.Template);
+        var axaml = Encoding.UTF8.GetBytes(template.Axaml);
         var rendered = await renderer.RenderAsync(axaml, cancellationToken);
         var summary = CreateSummary(template.Name);
 
@@ -31,7 +31,7 @@ public sealed class CreateImageHandler(
         return summary;
     }
 
-    private async Task<ImageTemplate> GetTemplateAsync(
+    private async Task<Template> GetTemplateAsync(
         CreateImageCommand command, CancellationToken cancellationToken)
     {
         var query = new FindTemplateQuery(command.UserId, command.TemplateId);

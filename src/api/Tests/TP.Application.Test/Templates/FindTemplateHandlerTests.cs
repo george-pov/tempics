@@ -22,7 +22,7 @@ public sealed class FindTemplateHandlerTests
         var userId = Guid.NewGuid();
         var id = Guid.NewGuid();
         const string text = "<Border>\r\n  own text \r\n</Border>";
-        var template = ImageTemplate.Restore(userId, id, "Name", text);
+        var template = Template.Restore(userId, id, "Name", text);
         _repository.Setup(store => store.FindAsync(userId, id, CancellationToken.None)).ReturnsAsync(template);
 
         var result = await _handler.HandleAsync(
@@ -38,7 +38,7 @@ public sealed class FindTemplateHandlerTests
         var id = Guid.NewGuid();
         using var cancellation = new CancellationTokenSource();
         _repository.Setup(store => store.FindAsync(userId, id, cancellation.Token))
-            .ReturnsAsync((ImageTemplate?)null);
+            .ReturnsAsync((Template?)null);
 
         await _handler.HandleAsync(
             new FindTemplateQuery(userId, id), cancellation.Token);
@@ -53,9 +53,9 @@ public sealed class FindTemplateHandlerTests
         var storedId = Guid.NewGuid();
         var absentId = Guid.NewGuid();
         _repository.Setup(store => store.FindAsync(otherId, storedId, CancellationToken.None))
-            .ReturnsAsync((ImageTemplate?)null);
+            .ReturnsAsync((Template?)null);
         _repository.Setup(store => store.FindAsync(otherId, absentId, CancellationToken.None))
-            .ReturnsAsync((ImageTemplate?)null);
+            .ReturnsAsync((Template?)null);
 
         var otherResult = await _handler.HandleAsync(
             new FindTemplateQuery(otherId, storedId), CancellationToken.None);
@@ -87,7 +87,7 @@ public sealed class FindTemplateHandlerTests
         var requestedUserId = Guid.NewGuid();
         var id = Guid.NewGuid();
         _repository.Setup(store => store.FindAsync(requestedUserId, id, CancellationToken.None))
-            .ReturnsAsync(ImageTemplate.Restore(Guid.NewGuid(), id, "Other", "private text"));
+            .ReturnsAsync(Template.Restore(Guid.NewGuid(), id, "Other", "private text"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _handler.HandleAsync(

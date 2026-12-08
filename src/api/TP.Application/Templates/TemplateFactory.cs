@@ -4,11 +4,11 @@ namespace TP.Application.Templates;
 
 internal static class TemplateFactory
 {
-    public static ImageTemplate Create(Guid userId, Guid id, string? name, string? template)
+    public static Template Create(Guid userId, Guid id, string? name, string? template)
     {
         try
         {
-            return ImageTemplate.Create(userId, id, name, template);
+            return Template.Create(userId, id, name, template);
         }
         catch (TemplateFieldException exception)
         {

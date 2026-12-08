@@ -4,7 +4,7 @@ namespace TP.Application.Templates;
 
 public sealed class FindTemplateHandler(ITemplateRepository repository)
 {
-    public async Task<ImageTemplate?> HandleAsync(
+    public async Task<Template?> HandleAsync(
         FindTemplateQuery query,
         CancellationToken cancellationToken)
     {

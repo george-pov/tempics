@@ -21,7 +21,7 @@ public sealed class CreateTemplateHandlerTests
     {
         var userId = Guid.NewGuid();
         const string text = "  <Border>\r\n  text  \r\n</Border>  ";
-        _repository.Setup(store => store.CreateAsync(It.IsAny<ImageTemplate>(), It.IsAny<CancellationToken>()))
+        _repository.Setup(store => store.CreateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         var result = await _handler.HandleAsync(
@@ -31,13 +31,13 @@ public sealed class CreateTemplateHandlerTests
         Assert.NotEqual(Guid.Empty, result.Id);
         Assert.Equal("Sales Invoice_2026-v2", result.Name);
         _repository.Verify(store => store.CreateAsync(
-            ImageTemplate.Restore(userId, result.Id, "Sales Invoice_2026-v2", text), CancellationToken.None), Times.Once);
+            Template.Restore(userId, result.Id, "Sales Invoice_2026-v2", text), CancellationToken.None), Times.Once);
     }
 
     [Fact]
     public async Task HandleAsync_ValidInput_PassesCancellationToRepository()
     {
-        _repository.Setup(store => store.CreateAsync(It.IsAny<ImageTemplate>(), It.IsAny<CancellationToken>()))
+        _repository.Setup(store => store.CreateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         using var cancellation = new CancellationTokenSource();
 
@@ -45,13 +45,13 @@ public sealed class CreateTemplateHandlerTests
             new CreateTemplateCommand(Guid.NewGuid(), "Name", "<Border/>"),
             cancellation.Token);
 
-        _repository.Verify(store => store.CreateAsync(It.IsAny<ImageTemplate>(), cancellation.Token), Times.Once);
+        _repository.Verify(store => store.CreateAsync(It.IsAny<Template>(), cancellation.Token), Times.Once);
     }
 
     [Fact]
     public async Task HandleAsync_MaximumLengths_AcceptsInput()
     {
-        _repository.Setup(store => store.CreateAsync(It.IsAny<ImageTemplate>(), It.IsAny<CancellationToken>()))
+        _repository.Setup(store => store.CreateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         var name = new string('n', 100);
         var text = new string('x', 16_384);
@@ -62,7 +62,7 @@ public sealed class CreateTemplateHandlerTests
 
         Assert.Equal(name, result.Name);
         _repository.Verify(store => store.CreateAsync(
-            It.Is<ImageTemplate>(template => template.Template == text), CancellationToken.None), Times.Once);
+            It.Is<Template>(template => template.Axaml == text), CancellationToken.None), Times.Once);
     }
 
     [Theory]
