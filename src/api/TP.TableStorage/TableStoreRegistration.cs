@@ -26,10 +26,12 @@ public static class TableStoreRegistration
                 provider.GetRequiredService<IOptions<TableStoreOptions>>().Value));
         services.AddSingleton(provider =>
             provider.GetRequiredService<TableServiceClient>()
-                .GetTableClient(TableTemplateRepository.TableName));
-        services.AddSingleton<ITemplateRepository, TableTemplateRepository>();
-        services.AddSingleton<IImageRepository>(provider => new TableImageRepository(
-            provider.GetRequiredService<TableServiceClient>().GetTableClient(TableImageRepository.TableName)));
+                .GetTableClient(TableRepository.TableName));
+        services.AddSingleton<ITemplateRepository, TableRepository>();
+        services.AddSingleton(provider => new TemplateParameterRepository(
+            provider.GetRequiredService<TableServiceClient>().GetTableClient(TemplateParameterRepository.TableName)));
+        services.AddSingleton<IImageRepository>(provider => new ImageRepository(
+            provider.GetRequiredService<TableServiceClient>().GetTableClient(ImageRepository.TableName)));
         services.AddHostedService<TableStoreInitializer>();
 
         return services;

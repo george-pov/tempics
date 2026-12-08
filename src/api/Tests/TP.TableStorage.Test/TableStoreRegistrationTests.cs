@@ -35,8 +35,9 @@ public sealed class TableStoreRegistrationTests
         services.AddTableStorage(Configuration(connectionString: "UseDevelopmentStorage=true"));
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<TableTemplateRepository>(provider.GetRequiredService<ITemplateRepository>());
-        Assert.IsType<TableImageRepository>(provider.GetRequiredService<IImageRepository>());
+        Assert.IsType<TableRepository>(provider.GetRequiredService<ITemplateRepository>());
+        Assert.IsType<TemplateParameterRepository>(provider.GetRequiredService<TemplateParameterRepository>());
+        Assert.IsType<ImageRepository>(provider.GetRequiredService<IImageRepository>());
     }
 
     [Fact]

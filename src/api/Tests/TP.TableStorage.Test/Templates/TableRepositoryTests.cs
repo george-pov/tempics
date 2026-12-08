@@ -10,7 +10,7 @@ using Xunit;
 
 namespace TP.TableStorage.Test.Templates;
 
-public sealed class TableTemplateRepositoryTests
+public sealed class TableRepositoryTests
 {
     private static readonly Guid UserId = Guid.Parse("10000000-0000-0000-0000-000000000001");
     private static readonly Guid Id = Guid.Parse("20000000-0000-0000-0000-000000000001");
@@ -18,12 +18,12 @@ public sealed class TableTemplateRepositoryTests
     private static readonly string RowKey = Id.ToString("D");
     private static readonly Template StoredTemplate = Template.Restore(UserId, Id, "Invoice", "  <Border />  ");
     private readonly Mock<TableClient> _table;
-    private readonly TableTemplateRepository _repository;
+    private readonly TableRepository _repository;
 
-    public TableTemplateRepositoryTests()
+    public TableRepositoryTests()
     {
         _table = new Mock<TableClient>(MockBehavior.Strict);
-        _repository = new TableTemplateRepository(_table.Object);
+        _repository = new TableRepository(_table.Object);
     }
 
     [Fact]
