@@ -35,7 +35,7 @@ Use the ignored API settings configured for this deployment environment
 $subscriptionId = Read-Host 'Target Azure subscription ID'
 $location = 'westus2'
 $deploymentName = 'tempics-dev'
-$apiSettings = (Get-Content src/api/TP.AzureFunctions/local.settings.json -Raw | ConvertFrom-Json).Values
+$apiSettings = (Get-Content src/api/TP.Host/local.settings.json -Raw | ConvertFrom-Json).Values
 $env:TP_API_AUTH_JSON = @{
     instance = $apiSettings.Auth__Instance
     tenantId = $apiSettings.Auth__TenantId

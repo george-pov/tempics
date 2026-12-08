@@ -29,7 +29,7 @@ proof. See [testing guidance](testing.md) and
 Complete [local configuration and emulator setup](../../getting-started.md), then:
 
 ```powershell
-Set-Location src/api/TP.AzureFunctions
+Set-Location src/api/TP.Host
 func start --port 7159 --cors http://localhost:4200
 ```
 

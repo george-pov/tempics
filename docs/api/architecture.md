@@ -1,9 +1,10 @@
 # API Architecture
 
 The [solution](../../src/api/Tempics.slnx) uses an Azure Functions isolated
-worker. Keep HTTP, configuration, and authentication at the host. The application
-owns use cases and ports. Adapters implement those ports and contain provider
-and rendering framework dependencies.
+worker. Publish and run `TP.Host`, which owns startup, configuration, and
+dependency registration. `TP.AzureFunctions` contains the HTTP triggers and
+authentication. The application owns use cases and ports. Adapters implement
+those ports and contain provider and rendering framework dependencies.
 
 Domain owns template field validation and generated image naming.
 Application uses Domain to apply those rules. Storage restores saved templates

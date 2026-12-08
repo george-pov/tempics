@@ -7,7 +7,7 @@ account. Local requests require real API access tokens; there is no auth bypass.
 
 ## Configure
 
-Create `src/api/TP.AzureFunctions/local.settings.json` only if absent:
+Create `src/api/TP.Host/local.settings.json` only if absent:
 
 ```json
 {
@@ -52,7 +52,7 @@ origin, and registered redirects together.
 ## Start
 
 Visual Studio 2026 starts Azurite for the API debug session through
-`src/api/TP.AzureFunctions/Properties/serviceDependencies.local.json`. For
+`src/api/TP.Host/Properties/serviceDependencies.local.json`. For
 `func start`, check ports 10000-10002 and their owning process. Start Azurite
 with the command below if it is not running. Run the API and UI from the
 repository root in separate terminals.
@@ -76,7 +76,7 @@ API:
 
 ```powershell
 dotnet restore src/api/Tempics.slnx
-Set-Location src/api/TP.AzureFunctions
+Set-Location src/api/TP.Host
 func start --port 7159 --cors http://localhost:4200
 ```
 
