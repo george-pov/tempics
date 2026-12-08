@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "TP.AzureFunctions": {
+    "TP.Host": {
       "commandName": "Project",
       "commandLineArgs": "--port 7159 --cors http://localhost:4200",
       "launchBrowser": false

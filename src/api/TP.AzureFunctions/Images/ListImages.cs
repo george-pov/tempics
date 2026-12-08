@@ -6,7 +6,7 @@ using TP.AzureFunctions.Auth;
 
 namespace TP.AzureFunctions.Images;
 
-public sealed class ListImages(IImageRepository repository)
+public sealed class ListImages(IListImagesHandler handler)
 {
     [Function(nameof(ListImages))]
     public async Task<IActionResult> RunAsync(
@@ -17,7 +17,7 @@ public sealed class ListImages(IImageRepository repository)
         request.HttpContext.Response.Headers.CacheControl = "no-store";
 
         var userId = ApiCaller.GetUserId(request.HttpContext.User);
-        var images = await repository.ListAsync(userId, cancellationToken);
+        var images = await handler.HandleAsync(userId, cancellationToken);
         var items = images.Select(image => new ImageSummaryResponse(
             image.Id, image.Filename, image.CreatedUtc, image.TemplateName)).ToList();
 

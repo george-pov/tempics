@@ -29,6 +29,6 @@ public sealed class GetTemplate(FindTemplateHandler handler)
         return template is null
             ? ApiErrorResults.NotFound(request)
             : new OkObjectResult(new GetTemplateResponse(
-                template.Id, template.Name, template.Template));
+                template.Id, template.Name, template.Axaml));
     }
 }

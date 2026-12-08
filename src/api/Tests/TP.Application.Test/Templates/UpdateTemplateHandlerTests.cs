@@ -1,5 +1,6 @@
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Templates;
@@ -20,7 +21,7 @@ public sealed class UpdateTemplateHandlerTests
     [InlineData(false)]
     public async Task HandleAsync_RepositoryResult_ReturnsResult(bool exists)
     {
-        _repository.Setup(store => store.UpdateAsync(It.IsAny<ImageTemplate>(), It.IsAny<CancellationToken>()))
+        _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(exists);
 
         var result = await _handler.HandleAsync(
@@ -36,7 +37,7 @@ public sealed class UpdateTemplateHandlerTests
         var userId = Guid.NewGuid();
         var id = Guid.NewGuid();
         const string text = "  <Border>\r\n exact text </Border>  ";
-        _repository.Setup(store => store.UpdateAsync(It.IsAny<ImageTemplate>(), It.IsAny<CancellationToken>()))
+        _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         using var cancellation = new CancellationTokenSource();
 
@@ -45,13 +46,13 @@ public sealed class UpdateTemplateHandlerTests
             cancellation.Token);
 
         _repository.Verify(store => store.UpdateAsync(
-            new ImageTemplate(userId, id, "Sales Invoice_2026-v2", text), cancellation.Token), Times.Once);
+            Template.Restore(userId, id, "Sales Invoice_2026-v2", text), cancellation.Token), Times.Once);
     }
 
     [Fact]
     public async Task HandleAsync_MaximumLengths_AcceptsUtf16Boundaries()
     {
-        _repository.Setup(store => store.UpdateAsync(It.IsAny<ImageTemplate>(), It.IsAny<CancellationToken>()))
+        _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         var name = new string('n', 100);
         var text = string.Concat(Enumerable.Repeat("\U0001F642", 8_192));
@@ -62,7 +63,7 @@ public sealed class UpdateTemplateHandlerTests
 
         Assert.True(result);
         _repository.Verify(store => store.UpdateAsync(
-            It.Is<ImageTemplate>(template => template.Name == name && template.Template == text),
+            It.Is<Template>(template => template.Name == name && template.Axaml == text),
             CancellationToken.None), Times.Once);
     }
 

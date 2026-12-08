@@ -2,6 +2,7 @@ using Azure;
 using Azure.Data.Tables;
 using Azure.Identity;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 
@@ -11,13 +12,9 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
 
     private readonly TableClient _tableClient = tableClient;
 
-    public async Task CreateAsync(ImageTemplate template, CancellationToken cancellationToken)
+    public async Task CreateAsync(Template template, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(template);
-        if (template.UserId == Guid.Empty || template.Id == Guid.Empty)
-        {
-            throw new ArgumentException("Template keys must be nonempty GUIDs.", nameof(template));
-        }
 
         try
         {
@@ -65,7 +62,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         }
     }
 
-    public async Task<ImageTemplate?> FindAsync(
+    public async Task<Template?> FindAsync(
         Guid userId, Guid id, CancellationToken cancellationToken)
     {
         if (userId == Guid.Empty || id == Guid.Empty)
@@ -92,13 +89,9 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         }
     }
 
-    public async Task<bool> UpdateAsync(ImageTemplate template, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(Template template, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(template);
-        if (template.UserId == Guid.Empty || template.Id == Guid.Empty)
-        {
-            throw new ArgumentException("Template keys must be nonempty GUIDs.", nameof(template));
-        }
 
         var partition = template.UserId.ToString("D");
         var row = template.Id.ToString("D");
@@ -195,7 +188,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         exception.Status == 404 &&
         (exception.ErrorCode is "EntityNotFound" or "ResourceNotFound");
 
-    private static ImageTemplate MapTemplate(TemplateEntity entity, Guid userId, Guid id)
+    private static Template MapTemplate(TemplateEntity entity, Guid userId, Guid id)
     {
         ValidateOwnedEntity(entity, userId.ToString("D"), id.ToString("D"));
         if (string.IsNullOrWhiteSpace(entity.Name) ||
@@ -204,7 +197,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
             throw new TemplateUnavailableException();
         }
 
-        return new ImageTemplate(userId, id, entity.Name, entity.Template);
+        return Template.Restore(userId, id, entity.Name, entity.Template);
     }
 
     private static Guid ReadId(TemplateEntity entity, string partition)

@@ -6,7 +6,6 @@ using TP.Application.Templates;
 using TP.AzureFunctions.Images;
 using TP.AzureFunctions.Rendering;
 using TP.AzureFunctions.Templates;
-using TP.TableStorage.Templates;
 
 namespace TP.AzureFunctions.Errors;
 

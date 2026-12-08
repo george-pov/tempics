@@ -4,6 +4,7 @@ using Azure.Data.Tables;
 using Azure.Identity;
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using TP.TableStorage.Templates;
 using Xunit;
 
@@ -15,7 +16,7 @@ public sealed class TableTemplateRepositoryTests
     private static readonly Guid Id = Guid.Parse("20000000-0000-0000-0000-000000000001");
     private static readonly string Partition = UserId.ToString("D");
     private static readonly string RowKey = Id.ToString("D");
-    private static readonly ImageTemplate Template = new(UserId, Id, "Invoice", "  <Border />  ");
+    private static readonly Template StoredTemplate = Template.Restore(UserId, Id, "Invoice", "  <Border />  ");
     private readonly Mock<TableClient> _table;
     private readonly TableTemplateRepository _repository;
 
@@ -32,12 +33,12 @@ public sealed class TableTemplateRepositoryTests
         _table.Setup(client => client.AddEntityAsync(It.IsAny<TemplateEntity>(), cancellation.Token))
             .ReturnsAsync(Mock.Of<Response>());
 
-        await _repository.CreateAsync(Template, cancellation.Token);
+        await _repository.CreateAsync(StoredTemplate, cancellation.Token);
 
         _table.Verify(client => client.AddEntityAsync(
             It.Is<TemplateEntity>(entity => entity.PartitionKey == Partition &&
                 entity.RowKey == RowKey && entity.UserId == Partition &&
-                entity.Name == Template.Name && entity.Template == Template.Template),
+                entity.Name == StoredTemplate.Name && entity.Template == StoredTemplate.Axaml),
             cancellation.Token), Times.Once);
     }
 
@@ -48,7 +49,7 @@ public sealed class TableTemplateRepositoryTests
             .ThrowsAsync(ProviderError(503));
 
         await Assert.ThrowsAsync<TemplateUnavailableException>(() =>
-            _repository.CreateAsync(Template, CancellationToken.None));
+            _repository.CreateAsync(StoredTemplate, CancellationToken.None));
     }
 
     [Fact]
@@ -71,7 +72,7 @@ public sealed class TableTemplateRepositoryTests
 
         var result = await _repository.ListAsync(UserId, cancellation.Token);
 
-        Assert.Equal([new TemplateSummary(Id, Template.Name),
+        Assert.Equal([new TemplateSummary(Id, StoredTemplate.Name),
             new TemplateSummary(Guid.Parse(second.RowKey), second.Name)], result);
         _table.Verify(client => client.QueryAsync(
             It.Is<Expression<Func<TemplateEntity, bool>>>(filter =>
@@ -132,14 +133,24 @@ public sealed class TableTemplateRepositoryTests
         Assert.Equal(cancellation.Token, failure.CancellationToken);
     }
 
-    [Fact]
-    public async Task FindAsync_Owner_ReturnsExactText()
+    [Theory]
+    [InlineData("Invoice")]
+    [InlineData("  Old invoice.png  ")]
+    public async Task FindAsync_Owner_ReturnsExactStoredFields(string name)
     {
         using var cancellation = new CancellationTokenSource();
+        var row = Row();
+        row.Name = name;
         _table.Setup(client => client.GetEntityAsync<TemplateEntity>(Partition, RowKey, null, cancellation.Token))
-            .ReturnsAsync(Response.FromValue(Row(), Mock.Of<Response>()));
+            .ReturnsAsync(Response.FromValue(row, Mock.Of<Response>()));
 
-        Assert.Equal(Template, await _repository.FindAsync(UserId, Id, cancellation.Token));
+        var result = await _repository.FindAsync(UserId, Id, cancellation.Token);
+
+        Assert.NotNull(result);
+        Assert.Equal(UserId, result.UserId);
+        Assert.Equal(Id, result.Id);
+        Assert.Equal(name, result.Name);
+        Assert.Equal(StoredTemplate.Axaml, result.Axaml);
     }
 
     [Theory]
@@ -192,7 +203,7 @@ public sealed class TableTemplateRepositoryTests
     {
         using var cancellation = new CancellationTokenSource();
         GivenOwnedRow(cancellation.Token);
-        var updated = Template with { Name = "Edited", Template = "  New text  " };
+        var updated = Template.Restore(UserId, Id, "Edited", "  New text  ");
         _table.Setup(client => client.UpdateEntityAsync(
                 It.IsAny<TemplateEntity>(), ETag.All, TableUpdateMode.Replace, cancellation.Token))
             .ReturnsAsync(Mock.Of<Response>());
@@ -202,7 +213,7 @@ public sealed class TableTemplateRepositoryTests
         _table.Verify(client => client.UpdateEntityAsync(
             It.Is<TemplateEntity>(entity => entity.PartitionKey == Partition &&
                 entity.RowKey == RowKey && entity.UserId == Partition &&
-                entity.Name == updated.Name && entity.Template == updated.Template),
+                entity.Name == updated.Name && entity.Template == updated.Axaml),
             ETag.All, TableUpdateMode.Replace, cancellation.Token), Times.Once);
     }
 
@@ -269,7 +280,7 @@ public sealed class TableTemplateRepositoryTests
                 It.IsAny<TemplateEntity>(), ETag.All, TableUpdateMode.Replace, token))
             .ThrowsAsync(ProviderError(404, code));
 
-        Assert.False(await _repository.UpdateAsync(Template, token));
+        Assert.False(await _repository.UpdateAsync(StoredTemplate, token));
     }
 
     [Theory]
@@ -329,7 +340,7 @@ public sealed class TableTemplateRepositoryTests
             : _table.Setup(client => client.DeleteEntityAsync(Partition, RowKey, default, token));
 
     private Task<bool> MutateAsync(bool update, CancellationToken token) =>
-        update ? _repository.UpdateAsync(Template, token) : _repository.DeleteAsync(UserId, Id, token);
+        update ? _repository.UpdateAsync(StoredTemplate, token) : _repository.DeleteAsync(UserId, Id, token);
 
     private static bool SelectsOwnerPartition(Expression<Func<TemplateEntity, bool>> filter)
     {
@@ -346,7 +357,7 @@ public sealed class TableTemplateRepositoryTests
     private static RequestFailedException ProviderError(int status, string code = "Unavailable") =>
         new(status, "Private provider details", code, null);
 
-    private static TemplateEntity Row() => TemplateEntity.FromTemplate(Template);
+    private static TemplateEntity Row() => TemplateEntity.FromTemplate(StoredTemplate);
 
     private static TemplateEntity CorruptRow(string field)
     {

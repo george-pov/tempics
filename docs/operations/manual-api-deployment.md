@@ -15,7 +15,7 @@ $publishDir = Join-Path $packageDir 'publish'
 $zipPath = Join-Path $packageDir 'function.zip'
 New-Item -ItemType Directory -Path $packageDir | Out-Null
 
-dotnet publish src/api/TP.AzureFunctions/TP.AzureFunctions.csproj -c Release --runtime linux-x64 --self-contained false --output $publishDir
+dotnet publish src/api/TP.Host/TP.Host.csproj -c Release --runtime linux-x64 --self-contained false --output $publishDir
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 if (Test-Path (Join-Path $publishDir 'local.settings.json')) { throw 'Local settings must not be packaged.' }
 foreach ($file in @('host.json', 'functions.metadata', 'worker.config.json', 'libSkiaSharp.so', 'libHarfBuzzSharp.so')) {

@@ -4,6 +4,7 @@ using TP.Application.Images;
 using TP.Application.Rendering;
 using TP.Application.Storage;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Images;
@@ -34,7 +35,7 @@ public sealed class CreateImageHandlerTests
     {
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid());
         _templates.Setup(store => store.FindAsync(command.UserId, command.TemplateId, CancellationToken.None))
-            .ReturnsAsync((ImageTemplate?)null);
+            .ReturnsAsync((Template?)null);
 
         await Assert.ThrowsAsync<TemplateNotFoundException>(() => _handler.HandleAsync(command, CancellationToken.None));
 
@@ -50,7 +51,7 @@ public sealed class CreateImageHandlerTests
     public async Task HandleAsync_OwnedTemplate_UploadsPngAndSavesMetadata(string name, string prefix)
     {
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid());
-        var template = new ImageTemplate(command.UserId, command.TemplateId, name, "<Border />");
+        var template = Template.Restore(command.UserId, command.TemplateId, name, "<Border />");
         var createdUtc = new DateTimeOffset(2026, 12, 4, 12, 30, 0, TimeSpan.Zero);
         byte[] png = [1, 2, 3];
         using var cancellation = new CancellationTokenSource();
@@ -59,7 +60,7 @@ public sealed class CreateImageHandlerTests
         _templates.Setup(store => store.FindAsync(command.UserId, command.TemplateId, token))
             .ReturnsAsync(template);
         _renderer.Setup(value => value.RenderAsync(
-                It.Is<ReadOnlyMemory<byte>>(axaml => Encoding.UTF8.GetString(axaml.ToArray()) == template.Template),
+                It.Is<ReadOnlyMemory<byte>>(axaml => Encoding.UTF8.GetString(axaml.ToArray()) == template.Axaml),
                 token))
             .ReturnsAsync(new RenderImageResult(png));
         _blobStore.Setup(store => store.UploadAsync(
@@ -86,7 +87,7 @@ public sealed class CreateImageHandlerTests
     public async Task HandleAsync_MetadataWriteFails_PropagatesFailure()
     {
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid());
-        var template = new ImageTemplate(command.UserId, command.TemplateId, "Event", "<Border />");
+        var template = Template.Restore(command.UserId, command.TemplateId, "Event", "<Border />");
         var token = TestContext.Current.CancellationToken;
         var failure = new IOException();
 

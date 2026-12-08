@@ -1,6 +1,6 @@
 using Azure;
 using Azure.Data.Tables;
-using TP.Application.Templates;
+using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 
@@ -20,7 +20,7 @@ public sealed class TemplateEntity : ITableEntity
 
     public string Template { get; set; } = string.Empty;
 
-    public static TemplateEntity FromTemplate(ImageTemplate template)
+    public static TemplateEntity FromTemplate(Template template)
     {
         var userId = template.UserId.ToString("D");
         return new TemplateEntity
@@ -29,7 +29,7 @@ public sealed class TemplateEntity : ITableEntity
             RowKey = template.Id.ToString("D"),
             UserId = userId,
             Name = template.Name,
-            Template = template.Template
+            Template = template.Axaml
         };
     }
 }

@@ -37,7 +37,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Publish Linux app
-        run: dotnet publish src/api/TP.AzureFunctions/TP.AzureFunctions.csproj -c Release --runtime linux-x64 --self-contained false --output "${{ runner.temp }}/api"
+        run: dotnet publish src/api/TP.Host/TP.Host.csproj -c Release --runtime linux-x64 --self-contained false --output "${{ runner.temp }}/api"
       - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
