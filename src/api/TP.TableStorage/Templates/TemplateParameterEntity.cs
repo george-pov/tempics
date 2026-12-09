@@ -1,5 +1,6 @@
 using Azure;
 using Azure.Data.Tables;
+using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 
@@ -10,4 +11,11 @@ public sealed class TemplateParameterEntity : ITableEntity
     public DateTimeOffset? Timestamp { get; set; }
     public ETag ETag { get; set; }
     public required string Name { get; set; }
+
+    internal static TemplateParameterEntity FromParameter(string partition, TemplateParameter parameter) => new()
+    {
+        PartitionKey = partition,
+        RowKey = parameter.Id.ToString("D"),
+        Name = parameter.Name
+    };
 }

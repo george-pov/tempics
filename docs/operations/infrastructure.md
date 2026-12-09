@@ -18,8 +18,8 @@ Use the intended Azure login/subscription and completed [Entra setup](entra-setu
 These definitions support dev only. They own the Function app-settings collection,
 including auth settings and `TemplateStore__TableServiceUri` and
 `BlobStore__BlobServiceUri` from the application-data account. Shared Key is
-disabled. Bicep provisions the `Templates` and `Images` tables and the private
-`generated-images` container. Keep both startup creation switches off when
+disabled. Bicep provisions the `Templates`, `TemplateParameters`, and `Images`
+tables and the private `generated-images` container. Keep both startup creation switches off when
 hosted. Publication, manual CORS,
 GitHub access, operator grants, and undeclared alerts are separate. Recreating
 infrastructure does not restore application packages, UI files, template rows,

@@ -1,88 +1,138 @@
 using Azure;
 using Azure.Data.Tables;
+using Azure.Identity;
+using TP.Application.Parameters;
+using TP.Application.Templates;
+using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 
-public sealed class TemplateParameterRepository(TableClient tableClient)
+public sealed class TemplateParameterRepository(TableClient tableClient) : IParameterRepository
 {
     internal const string TableName = "TemplateParameters";
 
+    public async Task<IReadOnlyList<TemplateParameter>> ListAsync(
+        Guid userId, Guid templateId, CancellationToken cancellationToken)
+    {
+        var rows = await ReadRowsAsync(GetPartition(userId, templateId), cancellationToken);
+        return rows.Select(row => TemplateParameter.Restore(Guid.Parse(row.RowKey), row.Name)).ToArray();
+    }
+
     public async Task CreateAsync(
-        Guid userId, Guid templateId, Guid setId, IReadOnlyList<string> names,
-        CancellationToken cancellationToken)
+        Guid userId, Guid templateId, TemplateParameter parameter, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(names);
         var partition = GetPartition(userId, templateId);
-        var prefix = GetSetPrefix(setId);
-        if (names.Count == 0)
+        var rows = await ReadRowsAsync(partition, cancellationToken);
+        if (rows.Any(row => row.Name == parameter.Name))
         {
-            return;
+            throw new ParameterExistsException();
         }
 
-        var actions = new List<TableTransactionAction>(names.Count);
-        foreach (var name in names)
+        try
         {
-            var row = new TemplateParameterEntity
+            await tableClient.AddEntityAsync(TemplateParameterEntity.FromParameter(partition, parameter), cancellationToken);
+        }
+        catch (Exception exception) when (IsStorageFailure(exception))
+        {
+            throw new TemplateUnavailableException();
+        }
+    }
+
+    public async Task<bool> RenameAsync(
+        Guid userId, Guid templateId, TemplateParameter parameter, CancellationToken cancellationToken)
+    {
+        var rows = await ReadRowsAsync(GetPartition(userId, templateId), cancellationToken);
+        var rowKey = parameter.Id.ToString("D");
+        var row = rows.Find(item => item.RowKey == rowKey);
+        if (row is null)
+        {
+            return false;
+        }
+
+        if (rows.Any(item => item.RowKey != rowKey && item.Name == parameter.Name))
+        {
+            throw new ParameterExistsException();
+        }
+
+        row.Name = parameter.Name;
+        try
+        {
+            await tableClient.UpdateEntityAsync(row, ETag.All, TableUpdateMode.Merge, cancellationToken);
+            return true;
+        }
+        catch (RequestFailedException exception) when (IsMissingEntity(exception))
+        {
+            return false;
+        }
+        catch (Exception exception) when (IsStorageFailure(exception))
+        {
+            throw new TemplateUnavailableException();
+        }
+    }
+
+    public async Task<bool> DeleteAsync(
+        Guid userId, Guid templateId, Guid parameterId, CancellationToken cancellationToken)
+    {
+        var partition = GetPartition(userId, templateId);
+        var rows = await ReadRowsAsync(partition, cancellationToken);
+        var rowKey = parameterId.ToString("D");
+        var row = rows.Find(item => item.RowKey == rowKey);
+        if (row is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            await tableClient.DeleteEntityAsync(partition, row.RowKey, cancellationToken: cancellationToken);
+            return true;
+        }
+        catch (RequestFailedException exception) when (IsMissingEntity(exception))
+        {
+            return true;
+        }
+        catch (Exception exception) when (IsStorageFailure(exception))
+        {
+            throw new TemplateUnavailableException();
+        }
+    }
+
+    private async Task<List<TemplateParameterEntity>> ReadRowsAsync(
+        string partition, CancellationToken cancellationToken)
+    {
+        string[] select =
+        [
+            nameof(TemplateParameterEntity.PartitionKey),
+            nameof(TemplateParameterEntity.RowKey),
+            nameof(TemplateParameterEntity.Name)
+        ];
+        var rows = new List<TemplateParameterEntity>();
+        try
+        {
+            var query = tableClient.QueryPartition<TemplateParameterEntity>(partition, select, cancellationToken);
+            await foreach (var row in query.WithCancellation(cancellationToken))
             {
-                PartitionKey = partition,
-                RowKey = prefix + name,
-                Name = name
-            };
-            actions.Add(new TableTransactionAction(TableTransactionActionType.Add, row));
+                rows.Add(row);
+            }
         }
-
-        await tableClient.SubmitTransactionAsync(actions, cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<string>> ListAsync(
-        Guid userId, Guid templateId, Guid setId, CancellationToken cancellationToken)
-    {
-        var names = new List<string>();
-        await foreach (var row in GetRows(userId, templateId, setId, cancellationToken))
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
-            names.Add(row.Name);
+            throw new TemplateUnavailableException();
         }
 
-        return names;
+        return rows;
     }
 
-    public async Task DeleteAsync(
-        Guid userId, Guid templateId, Guid setId, CancellationToken cancellationToken)
-    {
-        var actions = new List<TableTransactionAction>();
-        await foreach (var row in GetRows(userId, templateId, setId, cancellationToken))
-        {
-            actions.Add(new TableTransactionAction(TableTransactionActionType.Delete, row, ETag.All));
-        }
+    private static bool IsMissingEntity(RequestFailedException exception) =>
+        exception.Status == 404 && exception.ErrorCode is "EntityNotFound" or "ResourceNotFound";
 
-        if (actions.Count > 0)
-        {
-            await tableClient.SubmitTransactionAsync(actions, cancellationToken);
-        }
-    }
-
-    private AsyncPageable<TemplateParameterEntity> GetRows(
-        Guid userId, Guid templateId, Guid setId, CancellationToken cancellationToken)
-    {
-        var partition = GetPartition(userId, templateId);
-        var prefix = GetSetPrefix(setId);
-        // The period sorts directly after the hyphen, bounding all rows in this set.
-        var end = $"{setId:D}.";
-        var filter = TableClient.CreateQueryFilter(
-            $"PartitionKey eq {partition} and RowKey ge {prefix} and RowKey lt {end}");
-        return tableClient.QueryAsync<TemplateParameterEntity>(filter, cancellationToken: cancellationToken);
-    }
+    private static bool IsStorageFailure(Exception exception) =>
+        exception is RequestFailedException or AuthenticationFailedException or HttpRequestException;
 
     private static string GetPartition(Guid userId, Guid templateId)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(templateId, Guid.Empty);
         return $"{userId:D}-{templateId:D}";
-    }
-
-    private static string GetSetPrefix(Guid setId)
-    {
-        ArgumentOutOfRangeException.ThrowIfEqual(setId, Guid.Empty);
-        return $"{setId:D}-";
     }
 }

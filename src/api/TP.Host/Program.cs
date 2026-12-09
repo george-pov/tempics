@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenTelemetry;
 using TP.Application.Images;
+using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.Avalonia.Rendering;
@@ -39,6 +40,10 @@ builder.Services.AddTransient<ListTemplatesHandler>();
 builder.Services.AddTransient<FindTemplateHandler>();
 builder.Services.AddTransient<UpdateTemplateHandler>();
 builder.Services.AddTransient<DeleteTemplateHandler>();
+builder.Services.AddTransient<ListParametersHandler>();
+builder.Services.AddTransient<CreateParameterHandler>();
+builder.Services.AddTransient<RenameParameterHandler>();
+builder.Services.AddTransient<DeleteParameterHandler>();
 
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
 {

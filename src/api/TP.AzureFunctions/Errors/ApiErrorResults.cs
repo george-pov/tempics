@@ -1,9 +1,12 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TP.Application.Parameters;
+using TP.Domain.Templates;
 using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.AzureFunctions.Images;
+using TP.AzureFunctions.Parameters;
 using TP.AzureFunctions.Rendering;
 using TP.AzureFunctions.Templates;
 
@@ -19,6 +22,18 @@ public static class ApiErrorResults
 
     public static ObjectResult NotFound(HttpRequest request) =>
         Create(request, StatusCodes.Status404NotFound, "Template not found", "template_not_found");
+
+    public static ObjectResult ParameterInvalid(HttpRequest request) =>
+        Create(request, StatusCodes.Status400BadRequest,
+            "Invalid template parameter request", "parameter_invalid");
+
+    public static ObjectResult ParameterTooLarge(HttpRequest request) =>
+        Create(request, StatusCodes.Status413PayloadTooLarge,
+            "Template parameter request is too large", "parameter_too_large");
+
+    public static ObjectResult ParameterNotFound(HttpRequest request) =>
+        Create(request, StatusCodes.Status404NotFound,
+            "Template parameter not found", "parameter_not_found");
 
     public static ObjectResult ImageRequestInvalid(HttpRequest request) =>
         Create(request, StatusCodes.Status400BadRequest, "Invalid image request", "image_invalid");
@@ -54,6 +69,8 @@ public static class ApiErrorResults
             (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
             (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(ListTemplates) or
                 nameof(GetTemplate) or nameof(DeleteTemplate), _) => FromTemplateException(request, exception),
+            (nameof(ListParameters) or nameof(CreateParameter) or nameof(RenameParameter) or
+                nameof(DeleteParameter), _) => FromParameterException(request, exception),
             (nameof(CreateImage) or nameof(GetImage) or nameof(ListImages) or nameof(DeleteImage),
                 UnauthorizedAccessException) => Unauthorized(request),
             (nameof(CreateImage), JsonException) => ImageRequestInvalid(request),
@@ -83,6 +100,16 @@ public static class ApiErrorResults
                 "Template storage is unavailable", "template_unavailable"),
             _ => Create(request, StatusCodes.Status500InternalServerError,
                 "Template operation failed", "template_failed")
+        };
+
+    private static ObjectResult FromParameterException(HttpRequest request, Exception exception) =>
+        exception switch
+        {
+            JsonException or ParameterInputException or TemplateInputException => ParameterInvalid(request),
+            TemplateNotFoundException => NotFound(request),
+            ParameterExistsException => Create(request, StatusCodes.Status409Conflict,
+                "Template parameter already exists", "parameter_exists"),
+            _ => FromTemplateException(request, exception)
         };
 
     private static ObjectResult Unauthorized(HttpRequest request) =>

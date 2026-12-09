@@ -2,6 +2,7 @@ using Azure.Data.Tables;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TP.Application.Images;
+using TP.Application.Parameters;
 using TP.Application.Templates;
 using TP.TableStorage;
 using TP.TableStorage.Images;
@@ -36,7 +37,8 @@ public sealed class TableStoreRegistrationTests
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<TableRepository>(provider.GetRequiredService<ITemplateRepository>());
-        Assert.IsType<TemplateParameterRepository>(provider.GetRequiredService<TemplateParameterRepository>());
+        Assert.Same(provider.GetRequiredService<TemplateParameterRepository>(),
+            provider.GetRequiredService<IParameterRepository>());
         Assert.IsType<ImageRepository>(provider.GetRequiredService<IImageRepository>());
     }
 

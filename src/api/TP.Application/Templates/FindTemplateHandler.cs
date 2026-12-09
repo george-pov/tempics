@@ -4,6 +4,13 @@ namespace TP.Application.Templates;
 
 public sealed class FindTemplateHandler(ITemplateRepository repository)
 {
+    public async Task<Template> RequireAsync(
+        Guid userId, Guid templateId, CancellationToken cancellationToken)
+    {
+        return await HandleAsync(new FindTemplateQuery(userId, templateId), cancellationToken)
+            ?? throw new TemplateNotFoundException();
+    }
+
     public async Task<Template?> HandleAsync(
         FindTemplateQuery query,
         CancellationToken cancellationToken)

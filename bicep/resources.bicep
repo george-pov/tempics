@@ -96,6 +96,11 @@ resource templatesTable 'Microsoft.Storage/storageAccounts/tableServices/tables@
   name: 'Templates'
 }
 
+resource templateParametersTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2025-08-01' = {
+  parent: templateTableService
+  name: 'TemplateParameters'
+}
+
 resource imagesTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2025-08-01' = {
   parent: templateTableService
   name: 'Images'

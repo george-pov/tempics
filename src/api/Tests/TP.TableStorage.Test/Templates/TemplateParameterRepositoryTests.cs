@@ -1,6 +1,9 @@
+using System.Linq.Expressions;
 using Azure;
 using Azure.Data.Tables;
 using Moq;
+using TP.Application.Parameters;
+using TP.Domain.Templates;
 using TP.TableStorage.Templates;
 using Xunit;
 
@@ -12,7 +15,7 @@ public sealed class TemplateParameterRepositoryTests
     private readonly TemplateParameterRepository _repository;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _templateId = Guid.NewGuid();
-    private readonly Guid _setId = Guid.NewGuid();
+    private string Partition => $"{_userId:D}-{_templateId:D}";
 
     public TemplateParameterRepositoryTests()
     {
@@ -20,84 +23,114 @@ public sealed class TemplateParameterRepositoryTests
     }
 
     [Fact]
-    public async Task CreateAsync_WithNames_StagesOneBatch()
+    public async Task CreateAsync_DifferentCase_StoresGuidKey()
     {
-        List<TableTransactionAction> submitted = [];
-        _table.Setup(table => table.SubmitTransactionAsync(
-                It.IsAny<IEnumerable<TableTransactionAction>>(), CancellationToken.None))
-            .Callback<IEnumerable<TableTransactionAction>, CancellationToken>(
-                (actions, _) => submitted.AddRange(actions))
-            .ReturnsAsync(Mock.Of<Response<IReadOnlyList<Response>>>());
-
-        await _repository.CreateAsync(_userId, _templateId, _setId, ["Greeting", "Guest"], CancellationToken.None);
-
-        Assert.Equal(2, submitted.Count);
-        AssertRow(Assert.Single(submitted, action => action.Entity.RowKey == $"{_setId:D}-Greeting"), "Greeting");
-        AssertRow(Assert.Single(submitted, action => action.Entity.RowKey == $"{_setId:D}-Guest"), "Guest");
-        _table.Verify(table => table.SubmitTransactionAsync(
-            It.IsAny<IEnumerable<TableTransactionAction>>(), CancellationToken.None), Times.Once);
-    }
-
-    [Fact]
-    public async Task ListAsync_WithRows_ReturnsNames()
-    {
-        SetUpRows([Row("Guest"), Row("Greeting")]);
-
-        var names = await _repository.ListAsync(_userId, _templateId, _setId, CancellationToken.None);
-
-        Assert.Equal(2, names.Count);
-        Assert.Contains("Greeting", names);
-        Assert.Contains("Guest", names);
-    }
-
-    [Fact]
-    public async Task DeleteAsync_MissingSet_CompletesWithoutWriting()
-    {
-        SetUpRows([]);
-
-        await _repository.DeleteAsync(_userId, _templateId, _setId, CancellationToken.None);
-    }
-
-    [Fact]
-    public async Task DeleteAsync_ExistingSet_DeletesItsRowsInOneBatch()
-    {
-        var row = Row("Guest");
-        SetUpRows([row]);
-        _table.Setup(table => table.SubmitTransactionAsync(
-                It.Is<IEnumerable<TableTransactionAction>>(actions =>
-                    actions.Count() == 1 &&
-                    actions.First().ActionType == TableTransactionActionType.Delete &&
-                    actions.First().Entity == row),
+        SetUpRows(Row(Guid.NewGuid(), "guest"));
+        var parameter = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        _table.Setup(table => table.AddEntityAsync(
+                It.Is<TemplateParameterEntity>(row => row.PartitionKey == Partition &&
+                    row.RowKey == parameter.Id.ToString("D") && row.Name == parameter.Name),
                 CancellationToken.None))
-            .ReturnsAsync(Mock.Of<Response<IReadOnlyList<Response>>>())
+            .ReturnsAsync(Mock.Of<Response>())
             .Verifiable(Times.Once());
 
-        await _repository.DeleteAsync(_userId, _templateId, _setId, CancellationToken.None);
+        await _repository.CreateAsync(_userId, _templateId, parameter, CancellationToken.None);
 
         _table.Verify();
     }
 
-    private void SetUpRows(TemplateParameterEntity[] rows)
+    [Fact]
+    public async Task CreateAsync_DuplicateLegacyName_ThrowsConflict()
     {
-        var filter = $"PartitionKey eq '{_userId:D}-{_templateId:D}' and RowKey ge '{_setId:D}-' and RowKey lt '{_setId:D}.'";
-        _table.Setup(table => table.QueryAsync<TemplateParameterEntity>(
-                filter, null, null, CancellationToken.None))
+        SetUpRows(Row($"{_templateId:D}-Guest", "Guest"));
+        var parameter = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+
+        await Assert.ThrowsAsync<ParameterExistsException>(() =>
+            _repository.CreateAsync(_userId, _templateId, parameter, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ListAsync_WithRows_ReturnsIdAndName()
+    {
+        var id = Guid.NewGuid();
+        SetUpRows(Row(id, "Guest"));
+
+        var parameter = Assert.Single(await _repository.ListAsync(_userId, _templateId, CancellationToken.None));
+
+        Assert.Equal(id, parameter.Id);
+        Assert.Equal("Guest", parameter.Name);
+    }
+
+    [Fact]
+    public async Task RenameAsync_ExistingParameter_KeepsIdAndRowKey()
+    {
+        var key = Guid.NewGuid().ToString("D");
+        var row = Row(key, "Guest");
+        SetUpRows(row);
+        var original = Assert.Single(await _repository.ListAsync(_userId, _templateId, CancellationToken.None));
+        _table.Setup(table => table.UpdateEntityAsync(
+                It.Is<TemplateParameterEntity>(item => item.PartitionKey == Partition &&
+                    item.RowKey == key && item.Name == "Recipient"),
+                ETag.All, TableUpdateMode.Merge, CancellationToken.None))
+            .ReturnsAsync(Mock.Of<Response>())
+            .Verifiable(Times.Once());
+
+        var renamed = await _repository.RenameAsync(
+            _userId, _templateId, TemplateParameter.Create(original.Id, "Recipient"), CancellationToken.None);
+
+        Assert.True(renamed);
+        _table.Verify();
+        var result = Assert.Single(await _repository.ListAsync(_userId, _templateId, CancellationToken.None));
+        Assert.Equal(original.Id, result.Id);
+        Assert.Equal("Recipient", result.Name);
+    }
+
+    [Fact]
+    public async Task RenameAsync_DuplicateNewName_ThrowsConflict()
+    {
+        var id = Guid.NewGuid();
+        SetUpRows(Row(id, "Guest"), Row(Guid.NewGuid(), "Recipient"));
+        var parameter = TemplateParameter.Create(id, "Recipient");
+
+        await Assert.ThrowsAsync<ParameterExistsException>(() =>
+            _repository.RenameAsync(_userId, _templateId, parameter, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ExistingId_DeletesMatchingRow()
+    {
+        var id = Guid.NewGuid();
+        SetUpRows(Row(id, "Guest"), Row(Guid.NewGuid(), "Recipient"));
+        _table.Setup(table => table.DeleteEntityAsync(Partition, id.ToString("D"), default, CancellationToken.None))
+            .ReturnsAsync(Mock.Of<Response>())
+            .Verifiable(Times.Once());
+
+        Assert.True(await _repository.DeleteAsync(_userId, _templateId, id, CancellationToken.None));
+        _table.Verify();
+    }
+
+    private void SetUpRows(params TemplateParameterEntity[] rows)
+    {
+        _table.Setup(table => table.QueryAsync(
+                It.Is<Expression<Func<TemplateParameterEntity, bool>>>(filter => SelectsPartition(filter)),
+                null, It.IsAny<IEnumerable<string>>(), CancellationToken.None))
             .Returns(AsyncPageable<TemplateParameterEntity>.FromPages(
                 [Page<TemplateParameterEntity>.FromValues(rows, null, Mock.Of<Response>())]));
     }
 
-    private void AssertRow(TableTransactionAction action, string name)
+    private bool SelectsPartition(Expression<Func<TemplateParameterEntity, bool>> filter)
     {
-        Assert.Equal(TableTransactionActionType.Add, action.ActionType);
-        var row = Assert.IsType<TemplateParameterEntity>(action.Entity);
-        Assert.Equal($"{_userId:D}-{_templateId:D}", row.PartitionKey);
-        Assert.Equal(name, row.Name);
+        var matches = filter.Compile();
+        return matches(Row(Guid.Empty, "Guest")) &&
+            !matches(new TemplateParameterEntity { PartitionKey = "other", RowKey = "other", Name = "Guest" });
     }
 
-    private TemplateParameterEntity Row(string name) => new()
+    private TemplateParameterEntity Row(Guid id, string name) => Row(id.ToString("D"), name);
+
+    private TemplateParameterEntity Row(string key, string name) => new()
     {
-        PartitionKey = $"{_userId:D}-{_templateId:D}",
-        RowKey = $"{_setId:D}-{name}",
+        PartitionKey = Partition,
+        RowKey = key,
         Name = name
     };
 }
