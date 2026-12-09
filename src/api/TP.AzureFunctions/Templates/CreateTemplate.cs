@@ -15,9 +15,7 @@ public sealed class CreateTemplate(CreateTemplateHandler handler)
         HttpRequest request,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request);
         var (payload, tooLarge) = await JsonRequestReader.ReadAsync<CreateTemplateRequest>(
             request, cancellationToken);
         if (tooLarge)

@@ -21,17 +21,6 @@ public sealed class GetTemplateTests
     }
 
     [Fact]
-    public async Task RunAsync_InvalidId_DisablesCaching()
-    {
-        var context = HttpTestRequest.SignedIn();
-
-        await new GetTemplate(null!)
-            .RunAsync(context.Request, "bad-id", CancellationToken.None);
-
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
-    }
-
-    [Fact]
     public void RunAsync_Trigger_UsesGetDetailRouteAndWorkerAuth() =>
         HttpTriggerAssert.Matches<GetTemplate>(nameof(GetTemplate.RunAsync), "get", "templates/{id}");
 }

@@ -17,11 +17,9 @@ public sealed class RenameParameter(RenameParameterHandler handler)
         string parameterId,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
-        if (!Guid.TryParse(templateId, out var id) || id == Guid.Empty ||
-            !Guid.TryParse(parameterId, out var parameter) || parameter == Guid.Empty)
+        var userId = ApiCaller.GetUserId(request);
+        if (!RouteId.TryParse(templateId, out var id) ||
+            !RouteId.TryParse(parameterId, out var parameter))
         {
             return ApiErrorResults.ParameterInvalid(request);
         }

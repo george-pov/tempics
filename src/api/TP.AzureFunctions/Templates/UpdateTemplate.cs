@@ -16,10 +16,8 @@ public sealed class UpdateTemplate(UpdateTemplateHandler handler)
         string id,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
-        if (!Guid.TryParse(id, out var templateId) || templateId == Guid.Empty)
+        var userId = ApiCaller.GetUserId(request);
+        if (!RouteId.TryParse(id, out var templateId))
         {
             return ApiErrorResults.BadRequest(request);
         }

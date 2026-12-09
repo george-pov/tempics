@@ -18,7 +18,6 @@ public sealed class RenderPreview(RenderPreviewHandler handler)
         HttpRequest request,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
         if (request.ContentLength > MaxBodyBytes)
         {
             return ApiErrorResults.PreviewTooLarge(request);

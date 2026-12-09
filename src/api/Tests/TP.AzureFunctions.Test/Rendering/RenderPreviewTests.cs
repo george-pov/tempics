@@ -35,18 +35,6 @@ public sealed class RenderPreviewTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task RunAsync_RejectedBody_DisablesCaching(bool oversized)
-    {
-        var context = HttpTestRequest.Create(oversized ? new string('x', 2_049) : "null");
-
-        await new RenderPreview(null!).RunAsync(context.Request, CancellationToken.None);
-
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
-    }
-
-    [Theory]
     [InlineData(null)]
     [InlineData(2_049L)]
     public async Task RunAsync_OversizedBody_RejectsWhileReadingOrFromLength(long? contentLength)

@@ -21,17 +21,6 @@ public sealed class UpdateTemplateTests
         Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
-    [Fact]
-    public async Task RunAsync_InvalidId_DisablesCaching()
-    {
-        var context = HttpTestRequest.SignedIn("{\"name\":\"X\",\"template\":\"Y\"}");
-
-        await new UpdateTemplate(null!)
-            .RunAsync(context.Request, "bad-id", CancellationToken.None);
-
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
-    }
-
     [Theory]
     [InlineData("{broken")]
     [InlineData("{\"name\":\"X\",\"template\":\"A\",\"userId\":\"evil\"}")]

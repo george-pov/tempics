@@ -55,6 +55,7 @@ public sealed class BearerTokenMiddlewareTests
 
         Assert.Same(principal, http.User);
         Assert.Equal(StatusCodes.Status200OK, http.Response.StatusCode);
+        Assert.Equal("no-store", http.Response.Headers.CacheControl.ToString());
         next.Verify(invoke => invoke(It.IsAny<FunctionContext>()), Times.Once);
     }
 

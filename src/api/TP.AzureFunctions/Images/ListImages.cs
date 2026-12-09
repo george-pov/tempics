@@ -14,9 +14,7 @@ public sealed class ListImages(IListImagesHandler handler)
         HttpRequest request,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request);
         var images = await handler.HandleAsync(userId, cancellationToken);
         var items = images.Select(image => new ImageSummaryResponse(
             image.Id, image.Filename, image.CreatedUtc, image.TemplateName)).ToList();

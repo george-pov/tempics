@@ -28,7 +28,6 @@ public sealed class CreateImageTests
         Assert.Equal(StatusCodes.Status201Created, result.StatusCode);
         Assert.Equal(new ImageSummaryResponse(image.Id, image.Filename, image.CreatedUtc, image.TemplateName),
             Assert.IsType<ImageSummaryResponse>(result.Value));
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
         handler.Verify(mock => mock.HandleAsync(command, token), Times.Once);
     }
 

@@ -26,7 +26,6 @@ public sealed class ListImagesTests
         var result = await new ListImages(handler.Object).RunAsync(context.Request, token);
 
         handler.Verify(value => value.HandleAsync(owner, token), Times.Once);
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
         var response = JsonSerializer.SerializeToElement(
             Assert.IsType<OkObjectResult>(result).Value, JsonSerializerOptions.Web);
         var summary = new

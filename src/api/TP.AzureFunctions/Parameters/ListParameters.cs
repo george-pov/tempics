@@ -16,10 +16,8 @@ public sealed class ListParameters(ListParametersHandler handler)
         string templateId,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
-        if (!Guid.TryParse(templateId, out var id) || id == Guid.Empty)
+        var userId = ApiCaller.GetUserId(request);
+        if (!RouteId.TryParse(templateId, out var id))
         {
             return ApiErrorResults.ParameterInvalid(request);
         }

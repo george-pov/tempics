@@ -32,17 +32,6 @@ public sealed class CreateTemplateTests
     }
 
     [Fact]
-    public async Task RunAsync_NullPayload_DisablesCaching()
-    {
-        var context = HttpTestRequest.SignedIn("null");
-
-        await new CreateTemplate(null!)
-            .RunAsync(context.Request, CancellationToken.None);
-
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
-    }
-
-    [Fact]
     public async Task RunAsync_OversizedBody_RejectsWithoutWrite()
     {
         var context = HttpTestRequest.SignedIn(new string('x', 128 * 1024 + 1));
