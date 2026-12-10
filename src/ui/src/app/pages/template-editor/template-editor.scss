@@ -12,33 +12,11 @@
   @include app.panel($app-space-4, $app-color-surface);
 }
 
-.preview-frame {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1200 / 630;
-  overflow: hidden;
-  padding: $app-space-2;
-  border: $app-border-default;
-  border-radius: $app-radius-sm;
-  background: $app-color-background;
-
-  img {
-    display: block;
-    max-inline-size: 100%;
-    block-size: auto;
-    border: $app-border-default;
-  }
-
-  p {
-    color: $app-color-muted;
-    text-align: center;
-  }
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 .preview-status {
   @include app.visually-hidden;
-}
-
-.preview-caption {
-  color: $app-color-muted;
 }

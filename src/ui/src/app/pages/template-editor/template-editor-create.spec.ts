@@ -123,13 +123,23 @@ describe('TemplateEditor create mode', () => {
   });
 
   it('displays a valid preview PNG as an accessible image', async () => {
+    const preview = fixture.nativeElement.querySelector(
+      '[aria-labelledby="preview-title"]',
+    ) as HTMLElement;
+    expect(preview.textContent).toContain('Use Preview to render the current markup.');
+
     button(/preview/i).click();
+    await fixture.whenStable();
+    expect(preview.textContent).toContain('Rendering your preview...');
+    expect(preview.textContent).not.toContain('Use Preview to render the current markup.');
+
     previewResponse.next(png);
     previewResponse.complete();
     await fixture.whenStable();
-    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    const image = preview.querySelector('img') as HTMLImageElement;
     expect(image.getAttribute('src')).toBe('blob:first');
     expect(image.alt).toMatch(/current template markup/i);
+    expect(preview.querySelector('[role="status"]')?.textContent).toBe('Preview is ready.');
   });
 
   it('keeps Preview independent of the template name', async () => {
