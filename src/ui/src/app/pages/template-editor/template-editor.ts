@@ -20,6 +20,7 @@ import { Input } from '@app/shared/components/input/input';
 import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
 import { SnackbarService } from '@app/shared/components/snackbar/snackbar-service';
 import { INITIAL_TEMPLATE_DRAFT } from './template-editor-draft';
+import { TemplateParameters } from '@app/pages/template-editor/template-parameters/template-parameters';
 
 type TemplateEditorState =
   | { readonly kind: 'loading' }
@@ -28,7 +29,7 @@ type TemplateEditorState =
 
 @Component({
   selector: 'app-template-editor',
-  imports: [Button, ButtonLink, Input, ProgressBar],
+  imports: [Button, ButtonLink, Input, ProgressBar, TemplateParameters],
   templateUrl: './template-editor.html',
   styleUrl: './template-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

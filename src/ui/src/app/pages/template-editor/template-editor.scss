@@ -12,19 +12,6 @@
   @include app.panel($app-space-4, $app-color-surface);
 }
 
-form {
-  @include app.editor-stack;
-}
-
-.preview-panel {
-  @include app.editor-stack;
-
-  h2,
-  p {
-    margin: 0;
-  }
-}
-
 .preview-frame {
   display: grid;
   place-items: center;

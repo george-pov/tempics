@@ -11,7 +11,7 @@ export class ImageApi {
   private readonly http = inject(HttpClient);
   private readonly config = inject(CONFIG);
 
-  listImages(): Observable<ImageListResponse> {
+  getImages(): Observable<ImageListResponse> {
     return this.http.get<ImageListResponse>(`${this.config.apiBaseUrl}/images`);
   }
 

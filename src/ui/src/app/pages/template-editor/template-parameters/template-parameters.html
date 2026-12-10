@@ -1,0 +1,31 @@
+<section aria-labelledby="parameters-title">
+  <h2 id="parameters-title">Template Parameters</h2>
+  <div class="app-actions app-mb-4">
+    <app-button>Add Parameter</app-button>
+  </div>
+
+  @let current = state();
+  <app-data-table
+    label="Template Parameters"
+    [columns]="columns"
+    [rows]="current.kind === 'ready' ? current.items : []"
+    [rowActions]="parameterActions"
+  />
+
+  @if (current.kind === 'loading') {
+    <app-progress-bar label="Loading template parameters..." />
+  } @else if (current.kind === 'error') {
+    <p class="app-mt-4 app-mb-0" role="alert">Could not load template parameters.</p>
+  } @else if (current.kind === 'ready' && current.items.length === 0) {
+    <p class="app-mt-4 app-mb-0">No parameters yet.</p>
+  } @else if (current.kind === 'draft') {
+    <p class="app-mt-4 app-mb-0">Save the template to load its parameters.</p>
+  }
+</section>
+
+<ng-template #parameterActions let-parameter>
+  <div class="parameter-actions app-actions app-gap-0">
+    <app-icon-button icon="edit" [label]="'Edit parameter ' + parameter.name" />
+    <app-icon-button icon="delete" [label]="'Delete parameter ' + parameter.name" />
+  </div>
+</ng-template>

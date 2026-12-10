@@ -25,7 +25,7 @@ export class Templates {
 
   protected readonly state = toSignal(
     inject(TemplateApi)
-      .listTemplates()
+      .getTemplates()
       .pipe(
         map(({ items }): TemplatesState => ({ kind: 'loaded', items })),
         catchError(() => {

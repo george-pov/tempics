@@ -50,7 +50,15 @@ describe('TemplateEditor create mode', () => {
             paramMap: of(convertToParamMap({})),
           },
         },
-        { provide: TemplateApi, useValue: { createTemplate, getTemplate, updateTemplate } },
+        {
+          provide: TemplateApi,
+          useValue: {
+            createTemplate,
+            getTemplate,
+            updateTemplate,
+            getParameters: () => of({ items: [] }),
+          },
+        },
         { provide: ImageRenderApi, useValue: { renderPreview } },
       ],
     });

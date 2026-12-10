@@ -41,11 +41,6 @@
   }
 }
 
-@mixin editor-stack {
-  display: grid;
-  gap: $app-space-4;
-}
-
 @mixin readonly-row {
   display: flex;
   gap: $app-space-2;

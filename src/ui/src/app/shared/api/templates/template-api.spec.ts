@@ -30,7 +30,7 @@ describe('TemplateApi', () => {
   it.each([
     {
       operation: 'list',
-      send: (client: TemplateApi) => client.listTemplates().subscribe(),
+      send: (client: TemplateApi) => client.getTemplates().subscribe(),
       path: '/templates',
       response: { items: [] },
       status: 200,
@@ -84,7 +84,7 @@ describe('TemplateApi', () => {
 
   it('gets every list item in API order from the configured path', () => {
     const receive = vi.fn();
-    api.listTemplates().subscribe(receive);
+    api.getTemplates().subscribe(receive);
     const request = http.expectOne(`${apiBaseUrl}/templates`);
     expect(request.request.method).toBe('GET');
 

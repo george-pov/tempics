@@ -20,7 +20,7 @@ export class Images {
 
   protected readonly state = toSignal(
     inject(ImageApi)
-      .listImages()
+      .getImages()
       .pipe(
         map(({ items }) => ({ kind: 'loaded' as const, items })),
         catchError(() => {

@@ -26,7 +26,7 @@ export class ImageGenerator {
   protected readonly isGenerating = signal(false);
   protected readonly templates = toSignal(
     inject(TemplateApi)
-      .listTemplates()
+      .getTemplates()
       .pipe(
         map(({ items }) => ({ kind: 'loaded' as const, items })),
         catchError(() => {

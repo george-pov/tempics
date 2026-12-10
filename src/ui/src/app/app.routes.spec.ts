@@ -450,6 +450,7 @@ describe('Templates route', () => {
       const addLink = main.querySelector<HTMLAnchorElement>('a[href="/templates/new"]');
       addLink!.click();
       await fixture.whenStable();
+      http.expectNone((request) => request.url.endsWith('/parameters'));
 
       const name = main.querySelector<HTMLInputElement>('app-template-editor app-input input')!;
       name.value = '  Launch invitation  ';
@@ -463,6 +464,10 @@ describe('Templates route', () => {
       const id = '33333333-3333-3333-3333-333333333333';
       const create = http.expectOne({ method: 'POST', url: `${config.apiBaseUrl}/templates` });
       create.flush({ id, name: 'Launch invitation' }, { status: 201, statusText: 'Created' });
+      await fixture.whenStable();
+      http
+        .expectOne({ method: 'GET', url: `${config.apiBaseUrl}/templates/${id}/parameters` })
+        .flush({ items: [] });
       await fixture.whenStable();
       expect(router.url).toBe('/templates/new');
       expect(name.value).toBe('Launch invitation');
@@ -487,7 +492,7 @@ describe('Templates route', () => {
     }
   });
 
-  it('loads and updates one template through Edit and stays in the editor', async () => {
+  it('loads a template and its parameters through Edit and stays in the editor after saving', async () => {
     const config = CONFIG_FIXTURE;
     TestBed.configureTestingModule({
       imports: [App],
@@ -516,6 +521,34 @@ describe('Templates route', () => {
       expect(detail.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
       detail.flush({ id, name: 'Event invitation!', template: '<Border />\n' });
       await fixture.whenStable();
+
+      const parameterUrl = `${config.apiBaseUrl}/templates/${id}/parameters`;
+      const parameters = http.expectOne({ method: 'GET', url: parameterUrl });
+      expect(parameters.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      parameters.flush({ items: [{ id: 'parameter-id', name: 'Guest' }] });
+      await fixture.whenStable();
+
+      const panel = root.querySelector('app-template-parameters')!;
+      expect(panel.querySelector('h2')?.textContent).toBe('Template Parameters');
+      const table = panel.querySelector('table')!;
+      expect(Array.from(table.tHead!.rows[0].cells, (cell) => cell.textContent.trim())).toEqual([
+        'Parameter name',
+        '',
+      ]);
+      const row = table.tBodies[0].rows[0];
+      expect(row.cells[0].textContent.trim()).toBe('Guest');
+      const add = panel.querySelector<HTMLButtonElement>('app-button button')!;
+      expect(add.textContent.trim()).toBe('Add Parameter');
+      for (const button of [
+        add,
+        row.querySelector<HTMLButtonElement>('button[aria-label="Edit parameter Guest"]')!,
+        row.querySelector<HTMLButtonElement>('button[aria-label="Delete parameter Guest"]')!,
+      ]) {
+        expect(button.disabled).toBe(false);
+        button.click();
+      }
+      await fixture.whenStable();
+      http.expectNone((request) => request.url.startsWith(parameterUrl));
 
       const name = root.querySelector<HTMLInputElement>('app-template-editor app-input input')!;
       const markup = root.querySelector<HTMLTextAreaElement>(
@@ -586,6 +619,8 @@ describe('Templates route', () => {
       const templateUrl = `${config.apiBaseUrl}/templates/${selectedId}`;
       const detail = await vi.waitFor(() => http.expectOne({ method: 'GET', url: templateUrl }));
       detail.flush({ id: selectedId, name: 'Same name', template: '<Panel />' });
+      await fixture.whenStable();
+      http.expectOne({ method: 'GET', url: `${templateUrl}/parameters` }).flush({ items: [] });
       await fixture.whenStable();
 
       const button = (parent: ParentNode, label: string) =>

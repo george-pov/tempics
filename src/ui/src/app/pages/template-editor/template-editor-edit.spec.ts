@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, type ParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { ImageRenderApi } from '@app/shared/api/image-render/image-render-api';
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateDetail } from '@app/shared/api/templates/template-detail';
@@ -78,7 +78,15 @@ describe('TemplateEditor edit mode', () => {
           provide: ActivatedRoute,
           useValue: { snapshot: routeSnapshot, paramMap: routeParams.asObservable() },
         },
-        { provide: TemplateApi, useValue: { createTemplate, getTemplate, updateTemplate } },
+        {
+          provide: TemplateApi,
+          useValue: {
+            createTemplate,
+            getTemplate,
+            updateTemplate,
+            getParameters: () => of({ items: [] }),
+          },
+        },
         { provide: ImageRenderApi, useValue: { renderPreview } },
       ],
     });
