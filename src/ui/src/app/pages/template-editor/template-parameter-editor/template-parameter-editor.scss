@@ -1,0 +1,6 @@
+@use 'src/styles/variables' as *;
+
+:host {
+  display: block;
+  padding: $app-space-6;
+}

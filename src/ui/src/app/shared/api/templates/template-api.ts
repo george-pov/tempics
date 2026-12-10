@@ -5,6 +5,7 @@ import { CONFIG } from '@app/shared/config/config-token';
 import type { ParameterListResponse } from './parameter-list-response';
 import type { TemplateDetail } from './template-detail';
 import type { TemplateListResponse } from './template-list-response';
+import type { TemplateParameter } from './template-parameter';
 import type { TemplateSummary } from './template-summary';
 
 @Injectable({ providedIn: 'root' })
@@ -23,9 +24,19 @@ export class TemplateApi {
   }
 
   getParameters(templateId: string): Observable<ParameterListResponse> {
-    return this.http.get<ParameterListResponse>(
-      `${this.config.apiBaseUrl}/templates/${encodeURIComponent(templateId)}/parameters`,
-    );
+    return this.http.get<ParameterListResponse>(this.parametersUrl(templateId));
+  }
+
+  createParameter(templateId: string, name: string): Observable<TemplateParameter> {
+    return this.http.post<TemplateParameter>(this.parametersUrl(templateId), { name });
+  }
+
+  updateParameter(templateId: string, parameterId: string, name: string): Observable<void> {
+    return this.http.put<void>(this.parameterUrl(templateId, parameterId), { name });
+  }
+
+  deleteParameter(templateId: string, parameterId: string): Observable<void> {
+    return this.http.delete<void>(this.parameterUrl(templateId, parameterId));
   }
 
   createTemplate(request: Pick<TemplateDetail, 'name' | 'template'>): Observable<TemplateSummary> {
@@ -59,18 +70,10 @@ export class TemplateApi {
   }
 
   updateTemplate(id: string, request: Pick<TemplateDetail, 'name' | 'template'>): Observable<void> {
-    return this.http
-      .put(
-        `${this.config.apiBaseUrl}/templates/${encodeURIComponent(id)}`,
-        {
-          name: request.name,
-          template: request.template,
-        },
-        {
-          responseType: 'text',
-        },
-      )
-      .pipe(map(() => undefined));
+    return this.http.put<void>(`${this.config.apiBaseUrl}/templates/${encodeURIComponent(id)}`, {
+      name: request.name,
+      template: request.template,
+    });
   }
 
   deleteTemplate(id: string): Observable<void> {
@@ -79,5 +82,13 @@ export class TemplateApi {
         responseType: 'text',
       })
       .pipe(map(() => undefined));
+  }
+
+  private parametersUrl(templateId: string): string {
+    return `${this.config.apiBaseUrl}/templates/${encodeURIComponent(templateId)}/parameters`;
+  }
+
+  private parameterUrl(templateId: string, parameterId: string): string {
+    return `${this.parametersUrl(templateId)}/${encodeURIComponent(parameterId)}`;
   }
 }

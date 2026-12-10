@@ -1,7 +1,11 @@
+@let isDeleting = deletePhase() === 'deleting';
+
 <section aria-labelledby="parameters-title">
-  <h2 id="parameters-title">Template Parameters</h2>
+  <h2 #heading id="parameters-title" tabindex="-1">Template Parameters</h2>
   <div class="app-actions app-mb-4">
-    <app-button>Add Parameter</app-button>
+    <app-button [disabled]="templateId() === null || isDeleting" (click)="openEditor()">
+      Add Parameter
+    </app-button>
   </div>
 
   @let current = state();
@@ -12,20 +16,32 @@
     [rowActions]="parameterActions"
   />
 
-  @if (current.kind === 'loading') {
+  @if (isDeleting) {
+    <app-progress-bar label="Deleting parameter..." />
+  } @else if (current.kind === 'loading') {
     <app-progress-bar label="Loading template parameters..." />
   } @else if (current.kind === 'error') {
     <p class="app-mt-4 app-mb-0" role="alert">Could not load template parameters.</p>
   } @else if (current.kind === 'ready' && current.items.length === 0) {
     <p class="app-mt-4 app-mb-0">No parameters yet.</p>
   } @else if (current.kind === 'draft') {
-    <p class="app-mt-4 app-mb-0">Save the template to load its parameters.</p>
+    <p class="app-mt-4 app-mb-0">Save the template to add parameters.</p>
   }
 </section>
 
 <ng-template #parameterActions let-parameter>
   <div class="parameter-actions app-actions app-gap-0">
-    <app-icon-button icon="edit" [label]="'Edit parameter ' + parameter.name" />
-    <app-icon-button icon="delete" [label]="'Delete parameter ' + parameter.name" />
+    <app-icon-button
+      icon="edit"
+      [label]="'Edit parameter ' + parameter.name"
+      [disabled]="isDeleting"
+      (click)="openEditor(parameter)"
+    />
+    <app-icon-button
+      icon="delete"
+      [label]="'Delete parameter ' + parameter.name"
+      [disabled]="isDeleting"
+      (click)="deleteParameter(parameter)"
+    />
   </div>
 </ng-template>

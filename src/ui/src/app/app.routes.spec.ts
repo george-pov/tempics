@@ -451,6 +451,10 @@ describe('Templates route', () => {
       addLink!.click();
       await fixture.whenStable();
       http.expectNone((request) => request.url.endsWith('/parameters'));
+      const addParameter = main.querySelector<HTMLButtonElement>(
+        'app-template-parameters app-button button',
+      )!;
+      expect(addParameter.disabled).toBe(true);
 
       const name = main.querySelector<HTMLInputElement>('app-template-editor app-input input')!;
       name.value = '  Launch invitation  ';
@@ -472,9 +476,8 @@ describe('Templates route', () => {
       expect(router.url).toBe('/templates/new');
       expect(name.value).toBe('Launch invitation');
       expect(save!.disabled).toBe(true);
-      expect(document.querySelector('app-snackbar')?.textContent).toContain(
-        'Template saved.',
-      );
+      expect(addParameter.disabled).toBe(false);
+      expect(document.querySelector('app-snackbar')?.textContent).toContain('Template saved.');
 
       name.value = 'Updated invitation';
       name.dispatchEvent(new Event('input', { bubbles: true }));
@@ -539,16 +542,7 @@ describe('Templates route', () => {
       expect(row.cells[0].textContent.trim()).toBe('Guest');
       const add = panel.querySelector<HTMLButtonElement>('app-button button')!;
       expect(add.textContent.trim()).toBe('Add Parameter');
-      for (const button of [
-        add,
-        row.querySelector<HTMLButtonElement>('button[aria-label="Edit parameter Guest"]')!,
-        row.querySelector<HTMLButtonElement>('button[aria-label="Delete parameter Guest"]')!,
-      ]) {
-        expect(button.disabled).toBe(false);
-        button.click();
-      }
-      await fixture.whenStable();
-      http.expectNone((request) => request.url.startsWith(parameterUrl));
+      expect(add.disabled).toBe(false);
 
       const name = root.querySelector<HTMLInputElement>('app-template-editor app-input input')!;
       const markup = root.querySelector<HTMLTextAreaElement>(
@@ -580,11 +574,207 @@ describe('Templates route', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe(`/templates/${id}/edit`);
-      expect(document.querySelector('app-snackbar')?.textContent).toContain(
-        'Template saved.',
-      );
+      expect(document.querySelector('app-snackbar')?.textContent).toContain('Template saved.');
       expect(name.value).toBe('Updated invitation');
       expect(save!.disabled).toBe(true);
+      http.verify();
+    } finally {
+      fixture.destroy();
+    }
+  });
+
+  it('creates and renames template parameters from the modal editor', async () => {
+    const config = CONFIG_FIXTURE;
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
+    });
+    await TestBed.inject(AuthSession).signIn();
+    const fixture = TestBed.createComponent(App);
+    try {
+      const id = '22222222-2222-2222-2222-222222222222';
+      const parameterId = '33333333-3333-3333-3333-333333333333';
+      const templateUrl = `${config.apiBaseUrl}/templates/${id}`;
+      const parameterUrl = `${templateUrl}/parameters`;
+      const listRequest = { method: 'GET', url: parameterUrl };
+      const http = TestBed.inject(HttpTestingController);
+      await fixture.whenStable();
+      await TestBed.inject(Router).navigateByUrl(`/templates/${id}/edit`);
+      await fixture.whenStable();
+      http.expectOne({ method: 'GET', url: templateUrl }).flush({
+        id,
+        name: 'Invitation',
+        template: '<Border />',
+      });
+      await fixture.whenStable();
+      http.expectOne(listRequest).flush({ items: [] });
+      await fixture.whenStable();
+
+      const root: HTMLElement = fixture.nativeElement;
+      const add = root.querySelector<HTMLButtonElement>(
+        'app-template-parameters app-button button',
+      )!;
+      const modal = () => document.querySelector<HTMLElement>('[role="dialog"]');
+      const name = () => modal()!.querySelector<HTMLInputElement>('input')!;
+      const action = (label: string) =>
+        Array.from(modal()!.querySelectorAll('button')).find(
+          (button) => button.textContent?.trim() === label,
+        )!;
+      const enterName = async (value: string) => {
+        name().value = value;
+        name().dispatchEvent(new Event('input', { bubbles: true }));
+        await fixture.whenStable();
+      };
+
+      add.focus();
+      add.click();
+      await fixture.whenStable();
+      expect(modal()?.getAttribute('aria-label')).toBe('Add parameter');
+      expect(name().value).toBe('');
+      expect(action('Save').disabled).toBe(true);
+      await vi.waitFor(() => expect(document.activeElement).toBe(name()));
+      await enterName('Guest');
+      action('Cancel').click();
+      await vi.waitFor(() => expect(modal()).toBeNull());
+      expect(document.activeElement).toBe(add);
+      http.expectNone(parameterUrl);
+
+      add.click();
+      await fixture.whenStable();
+      for (const invalidName of ['1Guest', 'Guest name', 'Guest-name', ' Guest', 'A'.repeat(65)]) {
+        await enterName(invalidName);
+        expect(action('Save').disabled).toBe(true);
+        expect(name().getAttribute('aria-invalid')).toBe('true');
+      }
+      http.expectNone(parameterUrl);
+
+      await enterName('Guest_1');
+      action('Save').click();
+      await fixture.whenStable();
+      const post = http.expectOne({ method: 'POST', url: parameterUrl });
+      expect(post.request.body).toEqual({ name: 'Guest_1' });
+      expect(post.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      expect(action('Saving...').disabled).toBe(true);
+      expect(action('Cancel').disabled).toBe(true);
+      post.flush({ id: parameterId, name: 'Guest_1' }, { status: 201, statusText: 'Created' });
+      const afterCreate = await vi.waitFor(() => http.expectOne(listRequest));
+      afterCreate.flush({ items: [{ id: parameterId, name: 'Guest_1' }] });
+      await fixture.whenStable();
+
+      root.querySelector<HTMLButtonElement>('button[aria-label="Edit parameter Guest_1"]')!.click();
+      await fixture.whenStable();
+      expect(modal()?.getAttribute('aria-label')).toBe('Edit parameter');
+      expect(name().value).toBe('Guest_1');
+      expect(action('Save').disabled).toBe(true);
+      await enterName('Greeting');
+      action('Save').click();
+      await fixture.whenStable();
+      const rename = { method: 'PUT', url: `${parameterUrl}/${parameterId}` };
+      const conflict = http.expectOne(rename);
+      expect(conflict.request.body).toEqual({ name: 'Greeting' });
+      expect(conflict.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      conflict.flush(null, { status: 409, statusText: 'Conflict' });
+      await fixture.whenStable();
+      expect(modal()?.textContent).toContain('A parameter with this name already exists.');
+      expect(name().value).toBe('Greeting');
+      http.expectNone(listRequest);
+
+      const newName = `G${'x'.repeat(63)}`;
+      await enterName(newName);
+      action('Save').click();
+      await fixture.whenStable();
+      const update = http.expectOne(rename);
+      expect(update.request.body).toEqual({ name: newName });
+      update.flush(null, { status: 204, statusText: 'No Content' });
+      const afterUpdate = await vi.waitFor(() => http.expectOne(listRequest));
+      afterUpdate.flush({ items: [{ id: parameterId, name: newName }] });
+      await fixture.whenStable();
+      expect(modal()).toBeNull();
+      expect(root.querySelector('app-template-parameters td')?.textContent).toContain(newName);
+      expect(document.activeElement).toBe(root.querySelector('#parameters-title'));
+      http.verify();
+    } finally {
+      fixture.destroy();
+    }
+  });
+
+  it('deletes only the confirmed parameter and refreshes the table after success', async () => {
+    const config = CONFIG_FIXTURE;
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
+    });
+    await TestBed.inject(AuthSession).signIn();
+    const fixture = TestBed.createComponent(App);
+    try {
+      const id = '22222222-2222-2222-2222-222222222222';
+      const greeting = { id: '11111111-1111-1111-1111-111111111111', name: 'Greeting' };
+      const guest = { id: '33333333-3333-3333-3333-333333333333', name: 'Guest' };
+      const templateUrl = `${config.apiBaseUrl}/templates/${id}`;
+      const listRequest = { method: 'GET', url: `${templateUrl}/parameters` };
+      const deleteRequest = { method: 'DELETE', url: `${listRequest.url}/${guest.id}` };
+      const http = TestBed.inject(HttpTestingController);
+      await fixture.whenStable();
+      await TestBed.inject(Router).navigateByUrl(`/templates/${id}/edit`);
+      await fixture.whenStable();
+      http.expectOne({ method: 'GET', url: templateUrl }).flush({
+        id,
+        name: 'Invitation',
+        template: '<Border />',
+      });
+      await fixture.whenStable();
+      http.expectOne(listRequest).flush({ items: [greeting, guest] });
+      await fixture.whenStable();
+
+      const root: HTMLElement = fixture.nativeElement;
+      const panel = root.querySelector('app-template-parameters')!;
+      const deleteGuest = panel.querySelector<HTMLButtonElement>(
+        'button[aria-label="Delete parameter Guest"]',
+      )!;
+      const dialog = () => document.querySelector('[role="dialog"]');
+      const action = (label: string) =>
+        Array.from(dialog()!.querySelectorAll('button')).find(
+          (button) => button.textContent?.trim() === label,
+        )!;
+
+      deleteGuest.focus();
+      deleteGuest.click();
+      await fixture.whenStable();
+      expect(dialog()?.textContent).toContain('Delete "Guest" from this template?');
+      http.expectNone(deleteRequest);
+      action('Cancel').click();
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+      expect(document.activeElement).toBe(deleteGuest);
+      http.expectNone(deleteRequest);
+      http.expectNone(listRequest);
+
+      deleteGuest.click();
+      await fixture.whenStable();
+      action('Delete parameter').click();
+      const failed = await vi.waitFor(() => http.expectOne(deleteRequest));
+      expect(deleteGuest.disabled).toBe(true);
+      failed.flush(null, { status: 503, statusText: 'Service Unavailable' });
+      await fixture.whenStable();
+      expect(document.querySelector('app-snackbar')?.textContent).toContain(
+        'Could not delete this parameter.',
+      );
+      expect(panel.querySelector('tbody')?.textContent).toContain('Guest');
+      expect(deleteGuest.disabled).toBe(false);
+      http.expectNone(listRequest);
+
+      deleteGuest.click();
+      await fixture.whenStable();
+      action('Delete parameter').click();
+      const deletion = await vi.waitFor(() => http.expectOne(deleteRequest));
+      expect(deletion.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      expect(deletion.request.body).toBeNull();
+      deletion.flush(null, { status: 204, statusText: 'No Content' });
+      const updatedList = await vi.waitFor(() => http.expectOne(listRequest));
+      updatedList.flush({ items: [greeting] });
+      await fixture.whenStable();
+      expect(panel.querySelector('tbody')?.textContent).toContain('Greeting');
+      expect(panel.querySelector('tbody')?.textContent).not.toContain('Guest');
+      expect(document.activeElement).toBe(panel.querySelector('h2'));
       http.verify();
     } finally {
       fixture.destroy();

@@ -177,7 +177,7 @@ describe('TemplateApi', () => {
     expect(Object.keys(request.request.body)).toEqual(['name', 'template']);
     expect(request.request.headers.has('If-Match')).toBe(false);
     request.flush(null, { status: 204, statusText: 'No Content' });
-    expect(receive).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(receive).toHaveBeenCalledOnce();
   });
 
   it('passes a failed update response to the caller', () => {

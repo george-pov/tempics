@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { inject, Injectable, type Type } from '@angular/core';
+import { MatDialog, type MatDialogConfig } from '@angular/material/dialog';
 import { NavigationStart, Router } from '@angular/router';
 import { filter, map, Observable, takeUntil } from 'rxjs';
 import { Dialog } from './dialog';
@@ -16,23 +16,44 @@ export class DialogService {
   private readonly router = inject(Router);
 
   open<Id extends string>(options: DialogOptions<Id>): Observable<Id | undefined> {
-    const invoker = this.document.activeElement;
     const id = `app-dialog-${++nextDialogId}`;
     const titleId = `${id}-title`;
     const messageId = `${id}-message`;
     const data: DialogData = { options, titleId, messageId };
     const hasSafeAction = options.actions.some((action) => action.variant !== 'destructive');
-    const dialogRef = this.dialog.open<Dialog, DialogData, Id>(Dialog, {
+    return this.openModal<Dialog, DialogData, Id>(Dialog, {
       data,
       ariaLabelledBy: titleId,
       ariaDescribedBy: messageId,
       autoFocus: hasSafeAction ? '.safe-action button' : 'first-heading',
+    });
+  }
+
+  openForm<Data extends { readonly title: string }>(
+    component: Type<unknown>,
+    data: Data,
+    initialFocus: string,
+  ): Observable<boolean | undefined> {
+    return this.openModal<unknown, Data, boolean>(component, {
+      data,
+      ariaLabel: data.title,
+      autoFocus: initialFocus,
+    });
+  }
+
+  private openModal<Content, Data, Result>(
+    component: Type<Content>,
+    config: MatDialogConfig<Data>,
+  ): Observable<Result | undefined> {
+    const invoker = this.document.activeElement;
+    const dialogRef = this.dialog.open<Content, Data, Result>(component, {
       restoreFocus: false,
       closeOnNavigation: true,
       width: '28rem',
       maxWidth: 'calc(100vw - 2rem)',
       enterAnimationDuration: 0,
       exitAnimationDuration: 0,
+      ...config,
     });
 
     let navigating = false;

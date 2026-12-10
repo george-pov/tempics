@@ -10,4 +10,5 @@ import { Icon, type IconName } from '@app/shared/components/icon/icon';
 export class IconButton {
   readonly icon = input.required<IconName>();
   readonly label = input.required<string>();
+  readonly disabled = input(false);
 }
