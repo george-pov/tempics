@@ -56,10 +56,10 @@ export class TemplateParameters {
           switchMap(() =>
             this.api.getParameters(templateId).pipe(
               map(({ items }): ParameterState => ({ kind: 'ready', items })),
-              startWith({ kind: 'loading' } as const),
               catchError(() => of({ kind: 'error' } as const)),
             ),
           ),
+          startWith({ kind: 'loading' } as const),
         );
       }),
     ),

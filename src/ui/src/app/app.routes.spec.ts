@@ -770,6 +770,8 @@ describe('Templates route', () => {
       expect(deletion.request.body).toBeNull();
       deletion.flush(null, { status: 204, statusText: 'No Content' });
       const updatedList = await vi.waitFor(() => http.expectOne(listRequest));
+      await fixture.whenStable();
+      expect(panel.querySelector('tbody')?.textContent).toContain('Greeting');
       updatedList.flush({ items: [greeting] });
       await fixture.whenStable();
       expect(panel.querySelector('tbody')?.textContent).toContain('Greeting');
