@@ -1,0 +1,8 @@
+<table mat-table [dataSource]="rows()" [attr.aria-label]="label()">
+  @for (column of columns(); track column.key) {
+    <mat-text-column [name]="column.key" [headerText]="column.header" />
+  }
+
+  <tr mat-header-row *matHeaderRowDef="columnKeys()"></tr>
+  <tr mat-row *matRowDef="let row; columns: columnKeys()"></tr>
+</table>

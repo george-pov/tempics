@@ -81,6 +81,7 @@ describe('Component Lab route', () => {
   it.each([
     ['Button Link', 'app-button-link a'],
     ['Breadcrumbs', 'app-breadcrumbs nav[aria-label="Breadcrumb"] [aria-current="page"]'],
+    ['Data Table', 'app-data-table table'],
     ['Icon', 'app-icon'],
     ['Input', 'app-input input'],
     ['Progress Bar', 'app-progress-bar [role="progressbar"]'],
