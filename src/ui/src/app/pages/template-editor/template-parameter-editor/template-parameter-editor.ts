@@ -55,10 +55,8 @@ export class TemplateParameterEditor {
 
     const { templateId, parameter } = this.dialog.data;
     const name = this.name();
-    this.isSaving.set(true);
     this.saveError.set('');
-    this.dialog.setDismissible(false);
-    this.nameControl.disable();
+    this.setSaving(true);
 
     const request: Observable<TemplateParameter | void> = parameter
       ? this.api.updateParameter(templateId, parameter.id, name)
@@ -66,21 +64,30 @@ export class TemplateParameterEditor {
     request
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          this.isSaving.set(false);
-          this.dialog.setDismissible(true);
-          this.nameControl.enable();
-        }),
+        finalize(() => this.setSaving(false)),
       )
       .subscribe({
         next: () => this.dialog.close(true),
-        error: (error: unknown) => {
-          this.saveError.set(
-            error instanceof HttpErrorResponse && error.status === 409
-              ? 'A parameter with this name already exists.'
-              : 'Could not save the parameter.',
-          );
-        },
+        error: (error: unknown) => this.showSaveError(error),
       });
+  }
+
+  private setSaving(isSaving: boolean): void {
+    this.isSaving.set(isSaving);
+    this.dialog.setDismissible(!isSaving);
+    if (isSaving) {
+      this.nameControl.disable();
+    } else {
+      this.nameControl.enable();
+    }
+  }
+
+  private showSaveError(error: unknown): void {
+    const duplicateName = error instanceof HttpErrorResponse && error.status === 409;
+    this.saveError.set(
+      duplicateName
+        ? 'A parameter with this name already exists.'
+        : 'Could not save the parameter.',
+    );
   }
 }

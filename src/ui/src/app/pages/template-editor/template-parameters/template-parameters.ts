@@ -1,16 +1,15 @@
-import { Component, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
-  catchError,
-  EMPTY,
-  finalize,
-  map,
-  of,
-  startWith,
-  Subject,
-  switchMap,
-  type Observable,
-} from 'rxjs';
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+  type OnChanges,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, finalize, switchMap, type Subscription } from 'rxjs';
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateParameter } from '@app/shared/api/templates/template-parameter';
 import { Button } from '@app/shared/components/button/button';
@@ -32,12 +31,12 @@ type ParameterState =
   templateUrl: './template-parameters.html',
   styleUrl: './template-parameters.scss',
 })
-export class TemplateParameters {
+export class TemplateParameters implements OnChanges {
   private readonly api = inject(TemplateApi);
   private readonly dialog = inject(DialogService);
   private readonly snackbar = inject(SnackbarService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly refresh = new Subject<void>();
+  private listRequest: Subscription | undefined;
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
   readonly templateId = input.required<string | null>();
   protected readonly deletePhase = signal<'confirming' | 'deleting' | null>(null);
@@ -46,25 +45,26 @@ export class TemplateParameters {
     { key: 'name', header: 'Parameter name' },
   ];
 
-  protected readonly state = toSignal(
-    toObservable(this.templateId).pipe(
-      switchMap((templateId): Observable<ParameterState> => {
-        if (templateId === null) return of({ kind: 'draft' });
+  protected readonly state = signal<ParameterState>({ kind: 'draft' });
 
-        return this.refresh.pipe(
-          startWith(undefined),
-          switchMap(() =>
-            this.api.getParameters(templateId).pipe(
-              map(({ items }): ParameterState => ({ kind: 'ready', items })),
-              catchError(() => of({ kind: 'error' } as const)),
-            ),
-          ),
-          startWith({ kind: 'loading' } as const),
-        );
-      }),
-    ),
-    { initialValue: { kind: 'draft' } as const },
-  );
+  ngOnChanges(): void {
+    const templateId = this.templateId();
+    this.state.set({ kind: templateId === null ? 'draft' : 'loading' });
+    this.refreshParameters(templateId);
+  }
+
+  private refreshParameters(templateId: string | null): void {
+    this.listRequest?.unsubscribe();
+    if (templateId === null) return;
+
+    this.listRequest = this.api
+      .getParameters(templateId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ items }) => this.state.set({ kind: 'ready', items }),
+        error: () => this.state.set({ kind: 'error' }),
+      });
+  }
 
   protected openEditor(parameter?: TemplateParameter): void {
     const templateId = this.templateId();
@@ -81,7 +81,7 @@ export class TemplateParameters {
         if (!saved || this.templateId() !== templateId) return;
 
         if (parameter) this.heading().nativeElement.focus();
-        this.refresh.next();
+        this.refreshParameters(templateId);
       });
   }
 
@@ -101,9 +101,8 @@ export class TemplateParameters {
         ],
       })
       .pipe(
-        switchMap((action) => {
-          if (action !== 'delete' || this.templateId() !== templateId) return EMPTY;
-
+        filter((action) => action === 'delete' && this.templateId() === templateId),
+        switchMap(() => {
           this.heading().nativeElement.focus();
           this.deletePhase.set('deleting');
           return this.api.deleteParameter(templateId, parameter.id);
@@ -113,7 +112,7 @@ export class TemplateParameters {
       )
       .subscribe({
         next: () => {
-          if (this.templateId() === templateId) this.refresh.next();
+          if (this.templateId() === templateId) this.refreshParameters(templateId);
         },
         error: () => {
           if (this.templateId() === templateId) {

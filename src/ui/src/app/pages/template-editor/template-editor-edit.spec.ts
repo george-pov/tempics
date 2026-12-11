@@ -5,6 +5,7 @@ import { BehaviorSubject, of, Subject } from 'rxjs';
 import { ImageRenderApi } from '@app/shared/api/image-render/image-render-api';
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateDetail } from '@app/shared/api/templates/template-detail';
+import { DialogService } from '@app/shared/components/dialog/dialog-service';
 import { TemplateEditor } from './template-editor';
 
 describe('TemplateEditor edit mode', () => {
@@ -18,7 +19,6 @@ describe('TemplateEditor edit mode', () => {
 
   let fixture: ComponentFixture<TemplateEditor>;
   let routeParams: BehaviorSubject<ParamMap>;
-  let routeSnapshot: { paramMap: ParamMap };
   let detailResponse: Subject<TemplateDetail>;
   let detailResponses: Map<string, Subject<TemplateDetail>>;
   let updateResponse: Subject<void>;
@@ -27,6 +27,7 @@ describe('TemplateEditor edit mode', () => {
   let getTemplate: ReturnType<typeof vi.fn>;
   let updateTemplate: ReturnType<typeof vi.fn>;
   let createTemplate: ReturnType<typeof vi.fn>;
+  let deleteTemplate: ReturnType<typeof vi.fn>;
   let renderPreview: ReturnType<typeof vi.fn>;
   let createUrl: ReturnType<typeof vi.fn>;
   let revokeUrl: ReturnType<typeof vi.fn>;
@@ -36,7 +37,6 @@ describe('TemplateEditor edit mode', () => {
 
   beforeEach(async () => {
     routeParams = new BehaviorSubject<ParamMap>(convertToParamMap({ id }));
-    routeSnapshot = { paramMap: routeParams.value };
     detailResponse = new Subject<TemplateDetail>();
     detailResponses = new Map([[id, detailResponse]]);
     updateResponse = new Subject<void>();
@@ -58,6 +58,7 @@ describe('TemplateEditor edit mode', () => {
       return response.asObservable();
     });
     createTemplate = vi.fn();
+    deleteTemplate = vi.fn(() => of(undefined));
     renderPreview = vi.fn(() => previewResponse.asObservable());
     createUrl = vi.fn().mockReturnValueOnce('blob:first').mockReturnValueOnce('blob:second');
     revokeUrl = vi.fn();
@@ -76,12 +77,13 @@ describe('TemplateEditor edit mode', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: routeSnapshot, paramMap: routeParams.asObservable() },
+          useValue: { paramMap: routeParams.asObservable() },
         },
         {
           provide: TemplateApi,
           useValue: {
             createTemplate,
+            deleteTemplate,
             getTemplate,
             updateTemplate,
             getParameters: () => of({ items: [] }),
@@ -135,9 +137,7 @@ describe('TemplateEditor edit mode', () => {
   }
 
   async function changeRouteId(nextId: string): Promise<void> {
-    const nextParams = convertToParamMap({ id: nextId });
-    routeSnapshot.paramMap = nextParams;
-    routeParams.next(nextParams);
+    routeParams.next(convertToParamMap({ id: nextId }));
     await fixture.whenStable();
   }
 
@@ -160,6 +160,7 @@ describe('TemplateEditor edit mode', () => {
     expect(templateField().value).toBe(saved.template);
     expect(page().querySelector('form')).not.toBeNull();
     expect(button(/save template/i).disabled).toBe(true);
+    await changeRouteId(id);
     expect(getTemplate).toHaveBeenCalledOnce();
     expect(createTemplate).not.toHaveBeenCalled();
     expect(renderPreview).not.toHaveBeenCalled();
@@ -322,6 +323,17 @@ describe('TemplateEditor edit mode', () => {
     expect(renderPreview).toHaveBeenCalledOnce();
   });
 
+  it('cancels a pending preview when the route changes to another template', async () => {
+    await load();
+    button(/preview/i).click();
+    expect(previewResponse.observed).toBe(true);
+
+    await changeRouteId(nextId);
+    expect(previewResponse.observed).toBe(false);
+    previewResponse.next(png);
+    expect(createUrl).not.toHaveBeenCalled();
+  });
+
   it('revokes edit preview URLs on replacement, Cancel, and destruction', async () => {
     await load();
     await edit(templateField(), '<Grid />');
@@ -477,6 +489,20 @@ describe('TemplateEditor edit mode', () => {
     });
     expect(updateResponses[1].observed).toBe(true);
     expect(createTemplate).not.toHaveBeenCalled();
+  });
+
+  it('ignores a delete confirmation after the selected template changes', async () => {
+    await load();
+    const confirmation = new Subject<'delete'>();
+    vi.spyOn(TestBed.inject(DialogService), 'open').mockReturnValue(confirmation);
+    button(/delete template/i).click();
+    expect(confirmation.observed).toBe(true);
+
+    await changeRouteId(nextId);
+    confirmation.next('delete');
+    confirmation.complete();
+
+    expect(deleteTemplate).not.toHaveBeenCalled();
   });
 
   it('cancels a pending detail read on destruction', () => {

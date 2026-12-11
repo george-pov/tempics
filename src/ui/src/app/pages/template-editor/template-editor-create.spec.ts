@@ -4,7 +4,7 @@ import { of, Subject } from 'rxjs';
 import { ImageRenderApi } from '@app/shared/api/image-render/image-render-api';
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateSummary } from '@app/shared/api/templates/template-summary';
-import { INITIAL_TEMPLATE_DRAFT } from './template-editor-draft';
+import { DEFAULT_TEMPLATE } from './default-template';
 import { TemplateEditor } from './template-editor';
 
 describe('TemplateEditor create mode', () => {
@@ -45,10 +45,7 @@ describe('TemplateEditor create mode', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: convertToParamMap({}) },
-            paramMap: of(convertToParamMap({})),
-          },
+          useValue: { paramMap: of(convertToParamMap({})) },
         },
         {
           provide: TemplateApi,
@@ -98,7 +95,7 @@ describe('TemplateEditor create mode', () => {
 
   it('opens with the default draft', () => {
     expect(nameField().value).toBe('Event invitation');
-    expect(templateField().value).toBe(INITIAL_TEMPLATE_DRAFT.template);
+    expect(templateField().value).toBe(DEFAULT_TEMPLATE.template);
     expect(fixture.nativeElement.textContent).not.toContain('Delete template');
     expect(getTemplate).not.toHaveBeenCalled();
     expect(updateTemplate).not.toHaveBeenCalled();
@@ -115,7 +112,7 @@ describe('TemplateEditor create mode', () => {
   });
 
   it('requests a preview for the exact current unsaved AXAML', async () => {
-    const currentMarkup = `${INITIAL_TEMPLATE_DRAFT.template}\n`;
+    const currentMarkup = `${DEFAULT_TEMPLATE.template}\n`;
     await edit(templateField(), currentMarkup);
     button(/preview/i).click();
     await fixture.whenStable();
@@ -248,7 +245,7 @@ describe('TemplateEditor create mode', () => {
     await edit(nameField(), 'Changed');
     button(/cancel/i).click();
     await fixture.whenStable();
-    expect(nameField().value).toBe(INITIAL_TEMPLATE_DRAFT.name);
+    expect(nameField().value).toBe(DEFAULT_TEMPLATE.name);
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
     expect(revokeUrl).toHaveBeenCalledExactlyOnceWith('blob:first');
   });
@@ -259,6 +256,20 @@ describe('TemplateEditor create mode', () => {
     previewResponse.complete();
     await fixture.whenStable();
     expect(button(/cancel/i).disabled).toBe(true);
+  });
+
+  it('cancels a pending preview when the draft is reset', async () => {
+    await edit(nameField(), 'Changed');
+    button(/preview/i).click();
+    expect(previewResponse.observed).toBe(true);
+
+    button(/cancel/i).click();
+    expect(previewResponse.observed).toBe(false);
+    previewResponse.next(png);
+    await fixture.whenStable();
+
+    expect(createUrl).not.toHaveBeenCalled();
+    expect(button(/preview/i).textContent?.trim()).toBe('Preview');
   });
 
   it('revokes its preview URL on destruction', async () => {
@@ -273,7 +284,7 @@ describe('TemplateEditor create mode', () => {
   it('ignores a pending preview after AXAML edit', async () => {
     const first = previewResponse;
     button(/preview/i).click();
-    await edit(templateField(), `${INITIAL_TEMPLATE_DRAFT.template}\n`);
+    await edit(templateField(), `${DEFAULT_TEMPLATE.template}\n`);
     first.next(png);
     expect(createUrl).not.toHaveBeenCalled();
   });
@@ -289,16 +300,16 @@ describe('TemplateEditor create mode', () => {
     await edit(nameField(), 'Event invitation ');
     expect(button(/cancel/i).disabled).toBe(false);
     expect(button(/save template/i).disabled).toBe(false);
-    await edit(nameField(), INITIAL_TEMPLATE_DRAFT.name);
+    await edit(nameField(), DEFAULT_TEMPLATE.name);
     expect(button(/cancel/i).disabled).toBe(true);
     expect(button(/save template/i).disabled).toBe(true);
   });
 
   it('recognizes and reverts an AXAML-only change', async () => {
-    await edit(templateField(), `${INITIAL_TEMPLATE_DRAFT.template}\n`);
+    await edit(templateField(), `${DEFAULT_TEMPLATE.template}\n`);
     expect(button(/cancel/i).disabled).toBe(false);
     expect(button(/save template/i).disabled).toBe(false);
-    await edit(templateField(), INITIAL_TEMPLATE_DRAFT.template);
+    await edit(templateField(), DEFAULT_TEMPLATE.template);
     expect(button(/cancel/i).disabled).toBe(true);
     expect(button(/save template/i).disabled).toBe(true);
   });
@@ -353,15 +364,15 @@ describe('TemplateEditor create mode', () => {
     await edit(templateField(), '  ');
     button(/cancel/i).click();
     await fixture.whenStable();
-    expect(nameField().value).toBe(INITIAL_TEMPLATE_DRAFT.name);
-    expect(templateField().value).toBe(INITIAL_TEMPLATE_DRAFT.template);
+    expect(nameField().value).toBe(DEFAULT_TEMPLATE.name);
+    expect(templateField().value).toBe(DEFAULT_TEMPLATE.template);
     expect(document.querySelector('app-snackbar')).toBeNull();
     expect(button(/cancel/i).disabled).toBe(true);
     expect(button(/save template/i).disabled).toBe(true);
   });
 
   it('submits the trimmed name and exact AXAML once', async () => {
-    const axaml = `${INITIAL_TEMPLATE_DRAFT.template}\n  `;
+    const axaml = `${DEFAULT_TEMPLATE.template}\n  `;
     await edit(nameField(), '  Invitation_updated-v2  ');
     await edit(templateField(), axaml);
     button(/save template/i).click();

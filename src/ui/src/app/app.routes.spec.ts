@@ -83,7 +83,7 @@ describe('Component Lab route', () => {
     ['Breadcrumbs', 'app-breadcrumbs nav[aria-label="Breadcrumb"] [aria-current="page"]'],
     ['Data Table', 'app-data-table table'],
     ['Icon', 'app-icon'],
-    ['Input', 'app-input input'],
+    ['Input', 'app-input [role="alert"]'],
     ['Progress Bar', 'app-progress-bar [role="progressbar"]'],
     ['Dialog', 'app-dialog-lab app-button button'],
     ['Snackbar', 'app-snackbar-lab app-button button'],
@@ -226,6 +226,36 @@ describe('Images route', () => {
       else Reflect.deleteProperty(URL, 'revokeObjectURL');
     }
     expect(revokeUrl).toHaveBeenCalledExactlyOnceWith('blob:preview');
+  });
+
+  it('cancels a pending image read when the preview ID changes', async () => {
+    const config = CONFIG_FIXTURE;
+    TestBed.configureTestingModule({
+      providers: [...createAppConfig(config).providers, provideHttpClientTesting()],
+    });
+    await TestBed.inject(AuthSession).signIn();
+    const harness = await RouterTestingHarness.create('/images/preview?id=first');
+    await harness.fixture.whenStable();
+    const http = TestBed.inject(HttpTestingController);
+    const first = http.expectOne({
+      method: 'GET',
+      url: `${config.apiBaseUrl}/images/first/content`,
+    });
+
+    await harness.navigateByUrl('/images/preview?id=second');
+    await harness.fixture.whenStable();
+    expect(first.cancelled).toBe(true);
+    const second = http.expectOne({
+      method: 'GET',
+      url: `${config.apiBaseUrl}/images/second/content`,
+    });
+    second.flush(null, { status: 404, statusText: 'Not Found' });
+    await harness.fixture.whenStable();
+
+    expect(document.querySelector('app-snackbar')?.textContent).toContain(
+      'Could not load this image.',
+    );
+    http.verify();
   });
 
   it('opens the generated image preview after creation succeeds', async () => {
@@ -687,11 +717,24 @@ describe('Templates route', () => {
       expect(update.request.body).toEqual({ name: newName });
       update.flush(null, { status: 204, statusText: 'No Content' });
       const afterUpdate = await vi.waitFor(() => http.expectOne(listRequest));
-      afterUpdate.flush({ items: [{ id: parameterId, name: newName }] });
       await fixture.whenStable();
       expect(modal()).toBeNull();
-      expect(root.querySelector('app-template-parameters td')?.textContent).toContain(newName);
       expect(document.activeElement).toBe(root.querySelector('#parameters-title'));
+
+      // The displayed row can still be edited while its refresh is pending.
+      root.querySelector<HTMLButtonElement>('button[aria-label="Edit parameter Guest_1"]')!.click();
+      await fixture.whenStable();
+      await enterName('LatestName');
+      action('Save').click();
+      await fixture.whenStable();
+      const latestUpdate = http.expectOne(rename);
+      expect(latestUpdate.request.body).toEqual({ name: 'LatestName' });
+      latestUpdate.flush(null, { status: 204, statusText: 'No Content' });
+      const latestList = await vi.waitFor(() => http.expectOne(listRequest));
+      expect(afterUpdate.cancelled).toBe(true);
+      latestList.flush({ items: [{ id: parameterId, name: 'LatestName' }] });
+      await fixture.whenStable();
+      expect(root.querySelector('app-template-parameters td')?.textContent).toContain('LatestName');
       http.verify();
     } finally {
       fixture.destroy();

@@ -60,10 +60,14 @@
                   Delete template
                 </app-button>
               }
-              <app-button appearance="text" [disabled]="!canCancel()" (click)="cancel()"
+              <app-button appearance="text" [disabled]="!canActOnDraft()" (click)="cancel()"
                 >Cancel</app-button
               >
-              <app-button appearance="outlined" [disabled]="!canPreview()" (click)="preview()">
+              <app-button
+                appearance="outlined"
+                [disabled]="!canPreview()"
+                (click)="renderPreview()"
+              >
                 {{ isPreviewing() ? 'Previewing...' : 'Preview' }}
               </app-button>
               <app-button type="submit" [disabled]="!canSave()">
