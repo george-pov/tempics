@@ -387,6 +387,20 @@ describe('TemplateEditor create mode', () => {
     expect(updateTemplate).not.toHaveBeenCalled();
   });
 
+  it('keeps a newer name when the first save assigns an ID and resets to the saved name on Cancel', async () => {
+    await edit(nameField(), 'Invitation');
+    button(/save template/i).click();
+    await edit(nameField(), 'Invitation revised');
+    response.next({ id: 'created', name: 'Invitation' });
+    response.complete();
+    await fixture.whenStable();
+
+    expect(nameField().value).toBe('Invitation revised');
+    button(/cancel/i).click();
+    await fixture.whenStable();
+    expect(nameField().value).toBe('Invitation');
+  });
+
   it('locks actions while a save is pending', async () => {
     await edit(nameField(), 'Changed');
     button(/save template/i).click();

@@ -21,80 +21,15 @@
   }
   @case ('ready') {
     <div class="app-grid">
-      <div class="app-grid app-col-lg-7">
-        <section class="details" aria-labelledby="details-title">
-          <h2 id="details-title">Template details</h2>
-
-          <form class="app-grid" (submit)="save(); $event.preventDefault()" novalidate>
-            <app-input
-              [control]="nameControl"
-              label="Template name"
-              hint="Use A-Z, a-z, 0-9, spaces, hyphens, and underscores. Max 100 characters."
-              [error]="nameError()"
-              [showCharacterCount]="true"
-            />
-            <app-input
-              [control]="templateControl"
-              label="Template markup (AXAML)"
-              hint="Preview request: max 2 KB. Save: max 16,384 characters."
-              [error]="templateError()"
-              [showCharacterCount]="true"
-              [multiline]="true"
-              [monospace]="true"
-            />
-
-            @if (isSaving()) {
-              <app-progress-bar label="Saving your template..." />
-            }
-            @if (deletePhase() === 'deleting') {
-              <app-progress-bar label="Deleting your template..." />
-            }
-
-            <div class="app-actions app-actions-end app-actions-stack-mobile app-mt-2">
-              @if (routeId() !== null) {
-                <app-button
-                  intent="destructive"
-                  [disabled]="isSaving() || deletePhase() === 'deleting'"
-                  (click)="deleteTemplate()"
-                >
-                  Delete template
-                </app-button>
-              }
-              <app-button appearance="text" [disabled]="!canActOnDraft()" (click)="cancel()"
-                >Cancel</app-button
-              >
-              <app-button
-                appearance="outlined"
-                [disabled]="!canPreview()"
-                (click)="renderPreview()"
-              >
-                {{ isPreviewing() ? 'Previewing...' : 'Preview' }}
-              </app-button>
-              <app-button type="submit" [disabled]="!canSave()">
-                {{ isSaving() ? 'Saving...' : 'Save template' }}
-              </app-button>
-            </div>
-          </form>
-        </section>
-
-        <section class="preview-panel app-grid" aria-labelledby="preview-title">
-          <h2 id="preview-title" class="app-m-0">Image preview</h2>
-          @let url = previewUrl();
-          <p class="preview-status" role="status">{{ url ? 'Preview is ready.' : '' }}</p>
-          @if (isPreviewing()) {
-            <app-progress-bar label="Rendering your preview..." />
-          } @else if (url) {
-            <img
-              [src]="url"
-              alt="Rendered preview of the current template markup"
-              width="1200"
-              height="630"
-            />
-          } @else {
-            <p class="app-m-0">Use Preview to render the current markup.</p>
-          }
-        </section>
-      </div>
+      <app-template-form
+        class="app-grid app-col-lg-7"
+        [detail]="editorState.detail"
+        [saving]="isSaving()"
+        [deletePhase]="deletePhase()"
+        [allowDelete]="routeId() !== null"
+        (saveRequested)="save($event)"
+        (deleteRequested)="deleteTemplate()"
+      />
 
       <app-template-parameters class="app-col-lg-5" [templateId]="editorState.detail.id" />
     </div>

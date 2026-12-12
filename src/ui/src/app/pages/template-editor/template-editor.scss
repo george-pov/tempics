@@ -7,16 +7,6 @@
   @include app.page-title-header;
 }
 
-.details,
-.preview-panel {
+.details {
   @include app.panel($app-space-4, $app-color-surface);
-}
-
-img {
-  max-width: 100%;
-  height: auto;
-}
-
-.preview-status {
-  @include app.visually-hidden;
 }

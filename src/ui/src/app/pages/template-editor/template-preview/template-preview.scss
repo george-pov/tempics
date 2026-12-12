@@ -1,0 +1,15 @@
+@use 'src/styles/mixins' as app;
+@use 'src/styles/variables' as *;
+
+.preview-panel {
+  @include app.panel($app-space-4, $app-color-surface);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.preview-status {
+  @include app.visually-hidden;
+}
