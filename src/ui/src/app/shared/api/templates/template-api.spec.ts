@@ -99,7 +99,7 @@ describe('TemplateApi', () => {
     expect(receive).toHaveBeenCalledExactlyOnceWith(response);
   });
 
-  it('posts the exact create payload and returns a confirmed 201 body', () => {
+  it('posts only the name and template and returns the created summary', () => {
     const receive = vi.fn();
     const detail: TemplateDetail = {
       id: null,
@@ -110,29 +110,13 @@ describe('TemplateApi', () => {
     const request = http.expectOne(`${apiBaseUrl}/templates`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ name: detail.name, template: detail.template });
-    expect(Object.keys(request.request.body)).toEqual(['name', 'template']);
 
     const response: TemplateSummary = {
       id: '11111111-1111-1111-1111-111111111111',
       name: 'Event invitation',
     };
-    request.flush(response, { status: 201, statusText: 'Created' });
+    request.flush(response);
     expect(receive).toHaveBeenCalledExactlyOnceWith(response);
-  });
-
-  it.each([
-    { description: 'a different successful status', status: 200, body: { id: 'id', name: 'Name' } },
-    { description: 'an empty body', status: 201, body: null },
-    { description: 'a body without an id', status: 201, body: { name: 'Name' } },
-    { description: 'a body without a name', status: 201, body: { id: 'id' } },
-  ])('rejects $description instead of confirming creation', ({ status, body }) => {
-    const reject = vi.fn();
-    api.createTemplate({ name: 'Name', template: '<Border />' }).subscribe({ error: reject });
-    http.expectOne(`${apiBaseUrl}/templates`).flush(body, {
-      status,
-      statusText: status === 201 ? 'Created' : 'OK',
-    });
-    expect(reject).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
   });
 
   it('gets one detail from the configured URL with the ID encoded as one segment', () => {

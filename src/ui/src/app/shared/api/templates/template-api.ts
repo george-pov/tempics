@@ -40,33 +40,10 @@ export class TemplateApi {
   }
 
   createTemplate(request: Pick<TemplateDetail, 'name' | 'template'>): Observable<TemplateSummary> {
-    return this.http
-      .post<TemplateSummary>(
-        `${this.config.apiBaseUrl}/templates`,
-        {
-          name: request.name,
-          template: request.template,
-        },
-        {
-          observe: 'response',
-        },
-      )
-      .pipe(
-        map((response) => {
-          const body = response.body;
-          if (
-            response.status !== 201 ||
-            typeof body?.id !== 'string' ||
-            body.id.length === 0 ||
-            typeof body.name !== 'string' ||
-            body.name.length === 0
-          ) {
-            throw new Error('Template creation was not confirmed.');
-          }
-
-          return body;
-        }),
-      );
+    return this.http.post<TemplateSummary>(`${this.config.apiBaseUrl}/templates`, {
+      name: request.name,
+      template: request.template,
+    });
   }
 
   updateTemplate(id: string, request: Pick<TemplateDetail, 'name' | 'template'>): Observable<void> {
