@@ -18,10 +18,13 @@ internal sealed class TableStoreInitializer(
         }
 
         await serviceClient.CreateTableIfNotExistsAsync(
-            TableTemplateRepository.TableName,
+            TableRepository.TableName,
             cancellationToken);
         await serviceClient.CreateTableIfNotExistsAsync(
-            TableImageRepository.TableName,
+            TemplateParameterRepository.TableName,
+            cancellationToken);
+        await serviceClient.CreateTableIfNotExistsAsync(
+            ImageRepository.TableName,
             cancellationToken);
     }
 

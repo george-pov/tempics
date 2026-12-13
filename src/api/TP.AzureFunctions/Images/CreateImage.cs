@@ -17,9 +17,7 @@ public sealed class CreateImage(ICreateImageHandler? handler = null)
         HttpRequest request,
         CancellationToken cancellationToken)
     {
-        request.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
+        var userId = ApiCaller.GetUserId(request);
         var (payload, tooLarge) = await JsonRequestReader.ReadAsync<CreateImageRequest>(
             request, cancellationToken, MaxBodyBytes);
         if (tooLarge)

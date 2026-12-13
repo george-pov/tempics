@@ -8,7 +8,7 @@ using Xunit;
 
 namespace TP.TableStorage.Test.Images;
 
-public sealed class TableImageRepositoryTests
+public sealed class ImageRepositoryTests
 {
     [Theory]
     [InlineData(true)]
@@ -31,7 +31,7 @@ public sealed class TableImageRepositoryTests
             request.ThrowsAsync(new RequestFailedException(404, "Missing row"));
         }
 
-        var result = await new TableImageRepository(client.Object).FindFileAsync(owner, image.Id, token);
+        var result = await new ImageRepository(client.Object).FindFileAsync(owner, image.Id, token);
 
         Assert.Equal(exists ? new ImageFile(row.Filename, row.BlobName) : null, result);
         client.VerifyAll();
@@ -52,7 +52,7 @@ public sealed class TableImageRepositoryTests
             .Returns(AsyncPageable<ImageEntity>.FromPages(
                 [Page<ImageEntity>.FromValues(
                     [Row(owner, older), Row(owner, second), Row(owner, first)], null, Mock.Of<Response>())]));
-        var repository = new TableImageRepository(client.Object);
+        var repository = new ImageRepository(client.Object);
 
         var items = await repository.ListAsync(owner, CancellationToken.None);
 

@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.AzureFunctions.Errors;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.AzureFunctions.Test.Errors;
@@ -38,6 +40,12 @@ public sealed class ApiErrorResultsTests
             "Template operation failed"),
         Case("ListTemplates", new JsonException(PrivateText), 500, "template_failed",
             "Template operation failed"),
+        Case("CreateParameter", new ParameterInputException(), 400, "parameter_invalid",
+            "Invalid template parameter request"),
+        Case("RenameParameter", new ParameterExistsException(), 409, "parameter_exists",
+            "Template parameter already exists"),
+        Case("ListParameters", new TemplateNotFoundException(), 404, "template_not_found",
+            "Template not found"),
         Case("ListImages", new UnauthorizedAccessException(PrivateText), 401, "unauthorized",
             "Authentication required"),
         Case("ListImages", new InvalidOperationException(PrivateText), 500, "api_failed",

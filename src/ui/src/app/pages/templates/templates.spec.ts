@@ -9,7 +9,7 @@ import { Templates } from './templates';
 describe('Templates', () => {
   let fixture: ComponentFixture<Templates>;
   let responses: Subject<TemplateListResponse>[];
-  let listTemplates: ReturnType<typeof vi.fn>;
+  let getTemplates: ReturnType<typeof vi.fn>;
 
   const items: TemplateSummary[] = [
     { id: 'first', name: 'Same name' },
@@ -18,13 +18,13 @@ describe('Templates', () => {
 
   beforeEach(() => {
     responses = [];
-    listTemplates = vi.fn(() => {
+    getTemplates = vi.fn(() => {
       const response = new Subject<TemplateListResponse>();
       responses.push(response);
       return response.asObservable();
     });
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: TemplateApi, useValue: { listTemplates } }],
+      providers: [provideRouter([]), { provide: TemplateApi, useValue: { getTemplates } }],
     });
     fixture = TestBed.createComponent(Templates);
     fixture.detectChanges();
@@ -50,7 +50,7 @@ describe('Templates', () => {
   }
 
   it('starts one list read on activation', () => {
-    expect(listTemplates).toHaveBeenCalledOnce();
+    expect(getTemplates).toHaveBeenCalledOnce();
   });
 
   it('shows loading feedback before a response', () => {

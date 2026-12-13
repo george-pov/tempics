@@ -4,7 +4,7 @@ using TP.Application.Images;
 
 namespace TP.TableStorage.Images;
 
-public sealed class TableImageRepository(TableClient tableClient) : IImageRepository
+public sealed class ImageRepository(TableClient tableClient) : IImageRepository
 {
     internal const string TableName = "Images";
 
@@ -40,7 +40,7 @@ public sealed class TableImageRepository(TableClient tableClient) : IImageReposi
     {
         ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
 
-        var rows = GetRows(userId, cancellationToken);
+        var rows = tableClient.QueryPartition<ImageEntity>(userId.ToString("D"), SummaryColumns, cancellationToken);
 
         var items = new List<ImageSummary>();
         await foreach (var row in rows)
@@ -57,12 +57,6 @@ public sealed class TableImageRepository(TableClient tableClient) : IImageReposi
             .ThenBy(item => item.Id)
             .ToList();
     }
-
-    private IAsyncEnumerable<ImageEntity> GetRows(Guid userId, CancellationToken cancellationToken) =>
-        tableClient.QueryAsync<ImageEntity>(
-            row => row.PartitionKey == userId.ToString("D"),
-            select: SummaryColumns,
-            cancellationToken: cancellationToken);
 
     public async Task<ImageFile?> FindFileAsync(Guid userId, Guid imageId, CancellationToken cancellationToken)
     {

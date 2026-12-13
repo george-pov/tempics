@@ -3,7 +3,6 @@ using TP.Application.Rendering;
 using TP.Application.Storage;
 using TP.Application.Templates;
 using TP.Domain.Images;
-using TP.Domain.Templates;
 
 namespace TP.Application.Images;
 
@@ -21,7 +20,7 @@ public sealed class CreateImageHandler(
         ArgumentNullException.ThrowIfNull(blobStore);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var template = await GetTemplateAsync(command, cancellationToken);
+        var template = await findTemplate.RequireAsync(command.UserId, command.TemplateId, cancellationToken);
         var axaml = Encoding.UTF8.GetBytes(template.Axaml);
         var rendered = await renderer.RenderAsync(axaml, cancellationToken);
         var image = GeneratedImage.Create(template, Guid.NewGuid(), timeProvider.GetUtcNow());
@@ -31,13 +30,5 @@ public sealed class CreateImageHandler(
         await blobStore.UploadAsync(blobName, rendered.PngBytes, ImageContentTypes.Png, cancellationToken);
         await repository.CreateAsync(image.UserId, summary, blobName, cancellationToken);
         return summary;
-    }
-
-    private async Task<Template> GetTemplateAsync(
-        CreateImageCommand command, CancellationToken cancellationToken)
-    {
-        var query = new FindTemplateQuery(command.UserId, command.TemplateId);
-        return await findTemplate.HandleAsync(query, cancellationToken)
-            ?? throw new TemplateNotFoundException();
     }
 }

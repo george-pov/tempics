@@ -20,17 +20,6 @@ public sealed class DeleteTemplateTests
         Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
-    [Fact]
-    public async Task RunAsync_InvalidId_DisablesCaching()
-    {
-        var context = HttpTestRequest.SignedIn("");
-
-        await new DeleteTemplate(null!)
-            .RunAsync(context.Request, "bad-id", CancellationToken.None);
-
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData(1L)]

@@ -1,0 +1,56 @@
+<section class="details" aria-labelledby="details-title">
+  <h2 id="details-title">Template details</h2>
+
+  <form class="app-grid" (submit)="save(); $event.preventDefault()" novalidate>
+    <app-input
+      [control]="nameControl"
+      label="Template name"
+      hint="Use A-Z, a-z, 0-9, spaces, hyphens, and underscores. Max 100 characters."
+      [error]="nameError()"
+      [showCharacterCount]="true"
+    />
+    <app-input
+      [control]="templateControl"
+      label="Template markup (AXAML)"
+      hint="Preview request: max 2 KB. Save: max 16,384 characters."
+      [error]="templateError()"
+      [showCharacterCount]="true"
+      [multiline]="true"
+      [monospace]="true"
+    />
+
+    @if (saving()) {
+      <app-progress-bar label="Saving your template..." />
+    }
+    @if (deletePhase() === 'deleting') {
+      <app-progress-bar label="Deleting your template..." />
+    }
+
+    <div class="app-actions app-actions-end app-actions-stack-mobile app-mt-2">
+      @if (allowDelete()) {
+        <app-button
+          intent="destructive"
+          [disabled]="saving() || deletePhase() === 'deleting'"
+          (click)="deleteRequested.emit()"
+        >
+          Delete template
+        </app-button>
+      }
+      <app-button appearance="text" [disabled]="!canActOnDraft()" (click)="cancel()"
+        >Cancel</app-button
+      >
+      <app-button
+        appearance="outlined"
+        [disabled]="!canPreview()"
+        (click)="preview.renderPreview()"
+      >
+        {{ preview.isPreviewing() ? 'Previewing...' : 'Preview' }}
+      </app-button>
+      <app-button type="submit" [disabled]="!canSave()">
+        {{ saving() ? 'Saving...' : 'Save template' }}
+      </app-button>
+    </div>
+  </form>
+</section>
+
+<app-template-preview #preview [markup]="templateControl" />

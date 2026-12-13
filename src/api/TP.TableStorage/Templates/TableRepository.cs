@@ -6,7 +6,7 @@ using TP.Domain.Templates;
 
 namespace TP.TableStorage.Templates;
 
-public sealed class TableTemplateRepository(TableClient tableClient) : ITemplateRepository
+public sealed class TableRepository(TableClient tableClient) : ITemplateRepository
 {
     internal const string TableName = "Templates";
 
@@ -21,8 +21,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
             await _tableClient.AddEntityAsync(
                 TemplateEntity.FromTemplate(template), cancellationToken);
         }
-        catch (Exception exception) when (
-            exception is RequestFailedException or AuthenticationFailedException or HttpRequestException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             throw new TemplateUnavailableException();
         }
@@ -40,11 +39,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         string[] select = [nameof(TemplateEntity.RowKey), nameof(TemplateEntity.UserId), nameof(TemplateEntity.Name)];
         try
         {
-            var query = _tableClient.QueryAsync<TemplateEntity>(
-                entity => entity.PartitionKey == partition,
-                maxPerPage: 1000,
-                select: select,
-                cancellationToken: cancellationToken);
+            var query = _tableClient.QueryPartition<TemplateEntity>(partition, select, cancellationToken, maxPerPage: 1000);
 
             var items = new List<TemplateSummary>();
             await foreach (var entity in query.WithCancellation(cancellationToken))
@@ -55,8 +50,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
 
             return items;
         }
-        catch (Exception exception) when (
-            exception is RequestFailedException or AuthenticationFailedException or HttpRequestException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             throw new TemplateUnavailableException();
         }
@@ -82,8 +76,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         {
             return null;
         }
-        catch (Exception exception) when (
-            exception is RequestFailedException or AuthenticationFailedException or HttpRequestException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             throw new TemplateUnavailableException();
         }
@@ -111,8 +104,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         {
             return false;
         }
-        catch (Exception exception) when (
-            exception is RequestFailedException or AuthenticationFailedException or HttpRequestException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             throw new TemplateUnavailableException();
         }
@@ -142,8 +134,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         {
             return true;
         }
-        catch (Exception exception) when (
-            exception is RequestFailedException or AuthenticationFailedException or HttpRequestException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             throw new TemplateUnavailableException();
         }
@@ -168,8 +159,7 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
         {
             return null;
         }
-        catch (Exception exception) when (
-            exception is RequestFailedException or AuthenticationFailedException or HttpRequestException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             throw new TemplateUnavailableException();
         }
@@ -187,6 +177,9 @@ public sealed class TableTemplateRepository(TableClient tableClient) : ITemplate
     private static bool IsMissingEntity(RequestFailedException exception) =>
         exception.Status == 404 &&
         (exception.ErrorCode is "EntityNotFound" or "ResourceNotFound");
+
+    private static bool IsStorageFailure(Exception exception) =>
+        exception is RequestFailedException or AuthenticationFailedException or HttpRequestException;
 
     private static Template MapTemplate(TemplateEntity entity, Guid userId, Guid id)
     {

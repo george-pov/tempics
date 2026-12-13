@@ -23,7 +23,6 @@ public sealed class GetImageTests
 
         var result = await new GetImage(handler.Object).RunAsync(context.Request, imageId.ToString("D"), token);
 
-        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
         if (!exists)
         {
             Assert.Equal(404, Assert.IsType<ObjectResult>(result).StatusCode);

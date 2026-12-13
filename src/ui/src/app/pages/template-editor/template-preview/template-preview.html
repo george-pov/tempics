@@ -1,0 +1,17 @@
+<section class="preview-panel app-grid" aria-labelledby="preview-title">
+  <h2 id="preview-title" class="app-m-0">Image preview</h2>
+  @let url = previewUrl();
+  <p class="preview-status" role="status">{{ url ? 'Preview is ready.' : '' }}</p>
+  @if (isPreviewing()) {
+    <app-progress-bar label="Rendering your preview..." />
+  } @else if (url) {
+    <img
+      [src]="url"
+      alt="Rendered preview of the current template markup"
+      width="1200"
+      height="630"
+    />
+  } @else {
+    <p class="app-m-0">Use Preview to render the current markup.</p>
+  }
+</section>

@@ -1,6 +1,6 @@
 import type { TemplateDetail } from '@app/shared/api/templates/template-detail';
 
-export const INITIAL_TEMPLATE_DRAFT: TemplateDetail = Object.freeze({
+export const DEFAULT_TEMPLATE: TemplateDetail = Object.freeze({
   id: null,
   name: 'Event invitation',
   template: `<Border xmlns="https://github.com/avaloniaui"

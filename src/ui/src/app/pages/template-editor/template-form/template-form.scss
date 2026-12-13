@@ -1,0 +1,6 @@
+@use 'src/styles/mixins' as app;
+@use 'src/styles/variables' as *;
+
+.details {
+  @include app.panel($app-space-4, $app-color-surface);
+}

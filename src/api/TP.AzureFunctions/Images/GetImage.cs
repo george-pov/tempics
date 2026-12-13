@@ -17,11 +17,8 @@ public sealed class GetImage(IGetImageHandler? handler = null)
         string id,
         CancellationToken cancellationToken)
     {
-        var headers = request.HttpContext.Response.Headers;
-        headers.CacheControl = "no-store";
-
-        var userId = ApiCaller.GetUserId(request.HttpContext.User);
-        if (!Guid.TryParse(id, out var imageId) || imageId == Guid.Empty)
+        var userId = ApiCaller.GetUserId(request);
+        if (!RouteId.TryParse(id, out var imageId))
         {
             return ApiErrorResults.ImageRequestInvalid(request);
         }
@@ -37,7 +34,7 @@ public sealed class GetImage(IGetImageHandler? handler = null)
             return ApiErrorResults.ImageNotFound(request);
         }
 
-        headers.Append("Access-Control-Expose-Headers", "Content-Disposition");
+        request.HttpContext.Response.Headers.Append("Access-Control-Expose-Headers", "Content-Disposition");
         return new FileContentResult(image.PngBytes, ImageContentTypes.Png)
         {
             FileDownloadName = image.Filename
