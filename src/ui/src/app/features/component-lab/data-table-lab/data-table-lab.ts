@@ -14,8 +14,8 @@ export class DataTableLab {
     { key: 'layout', header: 'Image layout' },
   ] as const;
 
-  protected readonly rows = [
-    { name: 'Event invitation', layout: 'Landscape' },
-    { name: 'Profile card', layout: 'Square' },
-  ];
+  protected readonly rows = Array.from({ length: 52 }, (_, index) => ({
+    name: `Event invitation ${index + 1}`,
+    layout: index % 2 === 0 ? 'Landscape' : 'Square',
+  }));
 }

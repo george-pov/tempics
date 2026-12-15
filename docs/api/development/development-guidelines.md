@@ -23,8 +23,8 @@ and explicit resource ownership. Current boundaries are in
 
 ## Rendering And Errors
 
-- The preview route accepts caller AXAML under its request-size limit and
-  renders it in the Function process. The renderer is not a sandbox.
+- Limit request sizes and treat caller-supplied AXAML as untrusted.
+  See [render boundaries](../architecture.md#render-boundaries).
 - Clean up native rendering resources deterministically.
 - Honor queued cancellation without claiming synchronous render preemption.
 - Map failures safely and consistently; do not turn cancellation into an

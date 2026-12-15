@@ -34,7 +34,9 @@ describe('TemplateListPage', () => {
   }
 
   function editLinks(): HTMLAnchorElement[] {
-    return Array.from(page().querySelectorAll<HTMLAnchorElement>('li > a'));
+    return Array.from(
+      page().querySelectorAll<HTMLAnchorElement>('table[aria-label="Templates"] a'),
+    );
   }
 
   async function load(itemsToShow: readonly TemplateSummary[] = items) {
@@ -71,6 +73,20 @@ describe('TemplateListPage', () => {
     expect(editLinks().map((link) => link.getAttribute('aria-label'))).toEqual([
       'Edit Same name, ID first',
       'Edit Same name, ID second',
+    ]);
+  });
+
+  it('sorts edit links by template name', async () => {
+    await load([
+      { id: 'first', name: 'Poster' },
+      { id: 'second', name: 'card' },
+    ]);
+    page().querySelector<HTMLElement>('th [role="button"]')!.click();
+    await fixture.whenStable();
+
+    expect(editLinks().map((link) => link.getAttribute('href'))).toEqual([
+      '/templates/second/edit',
+      '/templates/first/edit',
     ]);
   });
 

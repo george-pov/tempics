@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TP.Application.Images;
 using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Templates;
@@ -50,6 +51,8 @@ public sealed class ApiErrorResultsTests
             "Authentication required"),
         Case("GetImages", new InvalidOperationException(PrivateText), 500, "api_failed",
             "API request failed"),
+        Case("CreateImage", new ImageInputException(), 400, "image_invalid",
+            "Invalid image request"),
         Case("CreateImage", new TemplateUnavailableException(), 503, "image_unavailable",
             "Image creation is unavailable"),
         Case("FutureFunction", new TemplateUnavailableException(), 500, "api_failed",

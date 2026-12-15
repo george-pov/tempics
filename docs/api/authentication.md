@@ -25,18 +25,14 @@ App settings:
 | `Auth__Issuer` | Exact issuer from v2 OpenID discovery. |
 | `TemplateStore__TableServiceUri` | Absolute HTTPS table service URI for identity-based storage access. |
 | `TemplateStore__ConnectionString` | Alternative connection-string mode; use `UseDevelopmentStorage=true` for local Azurite. |
-| `TemplateStore__CreateResourcesIfMissing` | Optional startup creation of the `Templates` and `Images` tables. Defaults to `false`. Use `true` only for deliberate local bootstrap. |
+| `TemplateStore__CreateResourcesIfMissing` | Create missing [application tables](../../src/api/TP.TableStorage/TableStoreInitializer.cs) at startup. Defaults to `false`. Enable only for local setup. |
 | `BlobStore__BlobServiceUri` | Absolute HTTPS Blob service URI for identity-based access to `generated-images`. |
-| `BlobStore__ConnectionString` | Connection-string mode for Blob Storage. Takes precedence over the service URI. |
-| `BlobStore__CreateResourcesIfMissing` | Optional startup creation of the private `generated-images` container. Defaults to `false`. Use `true` for local bootstrap. |
+| `BlobStore__ConnectionString` | Connection string for Blob Storage. |
+| `BlobStore__CreateResourcesIfMissing` | Create the private `generated-images` container at startup if missing. Defaults to `false`. Enable only for local setup. |
 
-Auth settings are validated at startup. The template client uses a nonblank
-connection string when present; otherwise it uses the table service URI with
-`DefaultAzureCredential`. Supply one usable storage setting per environment.
-If both are set, the connection string takes precedence. Template storage has
-no custom configuration validation; administrators own these settings, and
-malformed values surface through configuration binding, URI parsing, or the
-storage SDK.
+Auth settings are validated at startup. For each storage service, supply a
+connection string or a service URI with `DefaultAzureCredential`. A nonblank
+connection string takes precedence.
 
 `AzureWebJobsStorage` serves the Functions host. Hosted Bicep supplies the
 application-data service URIs and managed identity grants, provisions the

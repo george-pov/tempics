@@ -95,11 +95,16 @@ export class ImageGeneratorPage {
 
   protected generateImage(): void {
     const templateId = this.templateIdControl.value;
-    if (!templateId || !this.canGenerate()) return;
+    const fields = this.parameterFields();
+    if (!templateId || fields?.state !== ActionState.Ready || !this.canGenerate()) return;
 
+    const values = fields.rows.map(({ id, control }) => ({
+      parameterId: id,
+      value: control.value,
+    }));
     this.isGenerating.set(true);
     this.imageApi
-      .createImage(templateId)
+      .createImage({ templateId, values })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isGenerating.set(false)),

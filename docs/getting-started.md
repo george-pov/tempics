@@ -29,13 +29,9 @@ Create `src/api/TP.Host/local.settings.json` only if absent:
 
 Replace all four auth fixtures with your API settings; see
 [authentication](api/authentication.md#configuration). Preserve existing settings.
-The table settings connect to the local Azurite Table service and create the
-`Templates` and `Images` tables when the API starts. Supply the connection string
-for this local setup. It takes precedence when both storage settings are present.
-The blob settings connect to Azurite and create the private `generated-images`
-container during startup. For a custom Azurite account, configure the Blob
-connection string with its account credentials and explicit `BlobEndpoint`.
-Hosted Bicep supplies both service URIs and provisions the tables and container.
+With these settings, the API creates missing application tables and the private
+`generated-images` container in Azurite at startup. For a custom Azurite account,
+include its credentials and an explicit `BlobEndpoint` in the Blob connection string.
 
 From `src/ui/`, create the UI configuration only if absent:
 

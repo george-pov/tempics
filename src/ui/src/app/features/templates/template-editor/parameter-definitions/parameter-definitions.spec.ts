@@ -99,6 +99,27 @@ describe('ParameterDefinitions', () => {
     expect(addButton().disabled).toBe(false);
   });
 
+  it('shows all parameters without pagination beyond ten rows', async () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: `Field${i}` }));
+    await load(items);
+
+    expect(panel.querySelectorAll('tbody tr')).toHaveLength(items.length);
+    expect(panel.querySelector('[aria-label="Template Parameters pagination"]')).toBeNull();
+  });
+
+  it('sorts by parameter name and keeps actions with the matching row', async () => {
+    await load([guest, greeting]);
+    const headers = panel.querySelectorAll<HTMLElement>('th [role="button"]');
+    expect(headers).toHaveLength(1);
+    headers[0]!.click();
+    await fixture.whenStable();
+
+    const first = panel.querySelector('tbody tr')!;
+    expect(first.querySelector('td')?.textContent.trim()).toBe('Greeting');
+    expect(first.querySelector('button[aria-label="Edit parameter Greeting"]')).not.toBeNull();
+    expect(first.querySelector('button[aria-label="Delete parameter Greeting"]')).not.toBeNull();
+  });
+
   it('focuses the name field and restores focus to Add on cancellation', async () => {
     await load([]);
     const add = addButton();

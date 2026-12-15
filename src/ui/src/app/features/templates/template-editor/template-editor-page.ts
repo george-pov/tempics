@@ -39,7 +39,7 @@ type TemplateEditorState =
 
 @Component({
   selector: 'app-template-editor-page',
-  imports: [ButtonLink, ProgressBar, TemplateForm],
+  imports: [ButtonLink, ProgressBar, TemplateForm, ParameterDefinitions],
   templateUrl: './template-editor-page.html',
   styleUrl: './template-editor-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

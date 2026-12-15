@@ -19,12 +19,11 @@ These definitions support dev only. They own the Function app-settings collectio
 including auth settings and `TemplateStore__TableServiceUri` and
 `BlobStore__BlobServiceUri` from the application-data account. Shared Key is
 disabled. Bicep provisions the `Templates`, `TemplateParameters`, and `Images`
-tables and the private `generated-images` container. Keep both startup creation switches off when
-hosted. Publication, manual CORS,
-GitHub access, operator grants, and undeclared alerts are separate. Recreating
-infrastructure does not restore application packages, UI files, template rows,
-or those manual settings. Decide template retention, backup, and recovery before
-production use.
+tables and the private `generated-images` container. Keep both startup creation
+switches off when hosted. Publication, manual CORS, GitHub access, operator
+grants, and undeclared alerts are separate. Recreating infrastructure does
+not restore application packages, UI files, template rows, or manual settings.
+Decide template retention, backup, and recovery before production use.
 
 ## Preview And Apply
 
@@ -57,8 +56,8 @@ az deployment sub create --subscription $subscriptionId --location $location --n
 az deployment sub show --subscription $subscriptionId --name $deploymentName --query properties.outputs -o json
 ```
 
-Check deployment success, all three storage accounts, both tables, the private
-image container, runtime grants, the storage URI settings, and website settings.
+Verify deployment success, the three storage accounts, application tables,
+private image container, runtime grants, storage URIs, and website settings.
 Read actual addresses from outputs; keep them outside tracked docs. An empty
 website returning 404 is expected before publication. Continue with
 [GitHub setup](github-setup.md) and [deployment](deployment.md).

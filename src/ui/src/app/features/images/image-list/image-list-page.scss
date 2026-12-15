@@ -3,30 +3,16 @@
 
 @include app.page-host;
 
-.page-title {
-  @include app.page-title-header;
-}
-
-.generate-action {
-  justify-self: end;
-  align-self: end;
-}
-
 .images-panel {
-  @include app.panel($app-space-6, $app-color-surface);
+  @include app.panel(0, $app-color-surface);
+  overflow: clip;
 }
 
-.image-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-
-  time {
-    color: $app-color-muted;
-  }
+time {
+  overflow-wrap: normal;
 }
 
 .status {
   margin: 0;
+  padding: $app-space-6;
 }

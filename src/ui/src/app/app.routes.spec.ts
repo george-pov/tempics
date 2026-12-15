@@ -124,7 +124,7 @@ describe('Images route', () => {
         items: [{ id, filename, templateName: 'Invitation', createdUtc: '2026-12-04T20:00:00Z' }],
       });
       await fixture.whenStable();
-      const link = root.querySelector<HTMLAnchorElement>(`li a[href="/images/preview?id=${id}"]`)!;
+      const link = root.querySelector<HTMLAnchorElement>(`a[href="/images/preview?id=${id}"]`)!;
       expect(link.textContent).toContain(filename);
       link.click();
       await fixture.whenStable();
@@ -175,15 +175,19 @@ describe('Images route', () => {
   });
 
   it.each([
-    { scenario: 'without parameters', items: [] },
+    { scenario: 'without parameters', items: [], values: [] },
     {
       scenario: 'with parameters',
       items: [
-        { id: 'greeting-id', name: 'Greeting' },
-        { id: 'guest-id', name: 'Guest' },
+        { id: '33333333-3333-3333-3333-333333333333', name: 'Greeting' },
+        { id: '44444444-4444-4444-4444-444444444444', name: 'Guest' },
+      ],
+      values: [
+        { parameterId: '33333333-3333-3333-3333-333333333333', value: ' Hello ' },
+        { parameterId: '44444444-4444-4444-4444-444444444444', value: 'Sam' },
       ],
     },
-  ])('opens the generated preview after an ID-only POST $scenario', async ({ items }) => {
+  ])('posts the selected template $scenario and opens the preview', async ({ items, values }) => {
     const { root, router, fixture, http } = await openSignedInApp('/images');
     const images = await expectList(http, imagesUrl);
     images.flush({ items: [] });
@@ -216,8 +220,8 @@ describe('Images route', () => {
     await fixture.whenStable();
     const inputs = page.querySelectorAll('input');
     expect(inputs).toHaveLength(items.length);
-    for (const input of inputs) {
-      input.value = 'Sample';
+    for (const [index, input] of inputs.entries()) {
+      input.value = values[index]!.value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     await fixture.whenStable();
@@ -227,7 +231,7 @@ describe('Images route', () => {
 
     const request = http.expectOne({ method: 'POST', url: imagesUrl });
     expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-    expect(request.request.body).toEqual({ templateId });
+    expect(request.request.body).toEqual({ templateId, values });
     expect(generate.disabled).toBe(true);
     const imageId = '22222222-2222-2222-2222-222222222222';
     request.flush(
@@ -388,7 +392,7 @@ describe('Templates route', () => {
     });
     await fixture.whenStable();
 
-    const selected = root.querySelectorAll<HTMLAnchorElement>('app-template-list-page li > a')[1];
+    const selected = root.querySelectorAll<HTMLAnchorElement>('a[href$="/edit"]')[1];
     assert.isDefined(selected);
     selected.click();
     const templateUrl = `${apiBaseUrl}/templates/${selectedId}`;
@@ -410,7 +414,9 @@ describe('Templates route', () => {
     list.flush({ items: [{ id: firstId, name: 'Same name' }] });
     await fixture.whenStable();
     expect(router.url).toBe('/templates');
-    expect(root.querySelectorAll('app-template-list-page li')).toHaveLength(1);
+    expect(
+      Array.from(root.querySelectorAll('a[href$="/edit"]'), (link) => link.getAttribute('href')),
+    ).toEqual([`/templates/${firstId}/edit`]);
     http.verify();
   });
 });

@@ -16,13 +16,7 @@ A 401 indicates a missing or invalid token. A 403 indicates a valid token withou
 the required scope. For direct browser calls, configure CORS for the exact UI
 origin and allow the Authorization header.
 
-Template parameters have stable IDs. The API checks for case-sensitive name
-duplicates within an owned template before create and rename. These checks
-and writes are separate, so concurrent requests can claim the same name.
-Parameter names are managed independently of AXAML and image generation.
-
 ## Write Recovery
 
-If template creation or image generation returns an uncertain result, check the
-relevant list before retrying. Another successful submission creates a separate
-item. Coordinate concurrent template edits because updates use last-write-wins.
+If a write may have succeeded, check the saved state before retrying to avoid
+duplicate records or overwriting another edit.

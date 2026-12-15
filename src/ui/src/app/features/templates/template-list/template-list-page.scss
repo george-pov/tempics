@@ -7,38 +7,9 @@
   @include app.page-title-header;
 }
 
-.add-action {
-  justify-self: end;
-  align-self: end;
-}
-
 .templates-panel {
   @include app.panel(0, $app-color-surface);
-}
-
-.template-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li + li {
-    border-top: $app-border-default;
-  }
-}
-
-.template-row {
-  display: block;
-  padding: $app-space-6;
-  overflow-wrap: anywhere;
-
-  &:hover {
-    background: $app-color-surface-hover;
-  }
-
-  &:focus-visible {
-    outline: 3px solid $app-color-action-primary;
-    outline-offset: -3px;
-  }
+  overflow: clip;
 }
 
 .status {

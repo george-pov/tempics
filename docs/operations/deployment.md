@@ -30,8 +30,8 @@ from the selected GitHub Environment. Run the checks below after publication.
 
 Check the intended GitHub Actions run, then:
 
-1. Verify anonymous API requests return 401 and valid delegated tokens return a
-   PNG using [manual verification](manual-api-deployment.md#verify-the-hosted-function).
+1. Run the [hosted API checks](manual-api-deployment.md#verify-the-hosted-function)
+   to verify authentication and rendering.
 2. Read the UI address from infrastructure outputs and check entry, asset, and
    configuration responses against the [hosting contract](ui-storage.md).
 3. Configure the Function's exact UI CORS origin manually; confirm browser

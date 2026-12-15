@@ -23,22 +23,6 @@ Keep a component's TypeScript, template, styles and tests together. Put a
 child used by one page in its own folder under that page. If several pages
 in the same feature use it, keep it in their common feature folder.
 
-For example, the [image generator](../../../src/ui/src/app/features/images/image-generator/)
-owns its parameter fields and uses a row model from the images feature.
-
-```text
-features/images/
-  image-generator/
-    image-generator-page.ts
-    image-generator-page.html
-    parameter-value-fields/
-      parameter-value-fields.ts
-      parameter-value-fields.html
-      parameter-value-fields.scss
-  models/
-    parameter-value-row.ts
-```
-
 Move a control to `shared/components/` when different features need the same
 behavior and the control can work without feature-specific state or API calls.
 Keep the workflow in the feature and add a [Component Lab](component-lab.md)
@@ -48,12 +32,10 @@ example for the shared control.
 
 - Give structured API request and response bodies named types. Keep them in
   `shared/api/<resource>/models/` with the client that owns the contract.
-  See the [template API models](../../../src/ui/src/app/shared/api/templates/models/).
+  Keep editor-only state out of API models.
 - Use named models for structured data exchanged between components. Put
-  feature-specific models in `features/<feature>/models/`, such as
-  [TemplateDraft](../../../src/ui/src/app/features/templates/models/template-draft.ts).
-  Keep shared control contracts with their controls and private state types
-  in the component file.
+  feature-specific models in `features/<feature>/models/`. Keep shared control
+  contracts with their controls and private state types in the component file.
 - Create a local `models/` folder when needed. Reuse a model when its meaning
   matches. Give repeated anonymous shapes and complex inline types a name.
 - Type boundaries explicitly and let TypeScript infer simple local values.
@@ -63,10 +45,6 @@ example for the shared control.
 - Keep strict TypeScript, template checking and `noUncheckedIndexedAccess`
   enabled. Handle missing entries or express guarantees in the type, such as
   a nonempty tuple for a list that always has a first item.
-- Keep editor-only states out of API models. For example, a saved
-  [TemplateDetail](../../../src/ui/src/app/shared/api/templates/models/template-detail.ts)
-  has a string ID. An [EditorTemplate](../../../src/ui/src/app/features/templates/models/editor-template.ts)
-  also allows an unsaved draft with a null ID.
 
 ## Constants and shared choices
 
@@ -75,17 +53,12 @@ example for the shared control.
   `HttpStatusCode.Conflict` when available.
 - Keep values with their owner. Share a rule when consumers must agree.
   Keep contract expectations in tests independent of production values.
-- Define supported image MIME types in [image-formats.ts](../../../src/ui/src/app/shared/api/image-formats.ts).
-  Use `IMAGE_MIME_TYPES.png` for the MIME string and `isNonEmptyPng` to
-  check the type and size of preview and saved image responses.
+- Centralize image MIME types and PNG validation in
+  [image-formats.ts](../../../src/ui/src/app/shared/api/image-formats.ts).
 - Use [ActionState](../../../src/ui/src/app/shared/models/action-state.ts)
-  for shared workflow phases such as `Loading`, `Ready` and `Error` in
-  TypeScript and templates. Keep feature-specific states and their data
-  local. Use named string literal unions for
-  choices such as button appearances and
-  [MessageSeverity](../../../src/ui/src/app/shared/models/message-severity.ts).
-  When workflow phases carry different data, use a discriminated union
-  with a `state` property. See [variables and signals](naming-conventions.md#variables-and-signals).
+  for shared workflow phases. Keep feature-specific states local. When phases
+  carry different data, use a discriminated union with a `state` property.
+  Use named string literal unions for fixed choices.
 - Put contracts used across features or controls in `shared/models/` when
   no single API or control owns them. Keep related values together by purpose.
 
@@ -96,9 +69,9 @@ example for the shared control.
   together. Add messages as the need arises.
 - For routine progress, success and failure messages, name the action and
   omit the resource when the page already makes it clear.
-- Give shared controls useful defaults. Use `<app-progress-bar />` for
-  ordinary loads. For other actions, bind a label such as `messages.saving`.
-  Keep the visible status and accessible label in sync.
+- Give shared controls useful defaults. Use the default progress label for
+  loads and name other actions explicitly. Keep visible and accessible
+  labels in sync.
 - Keep ordinary labels and actionable guidance with the feature. Identify
   what will be deleted, explain invalid input and tell users what to check
   before retrying a request that may already have succeeded.

@@ -1,18 +1,9 @@
 # API Testing
 
-The test projects live under `src/api/Tests/`. Each directly references its
-production project and uses `<ProductionType>Tests` for the unit test class and
-filename.
-Use the [command guide](build-and-test.md) to run them.
-
-| Test project | Production project |
-| --- | --- |
-| `TP.Application.Test` | `TP.Application` |
-| `TP.BlobStorage.Test` | `TP.BlobStorage` |
-| `TP.TableStorage.Test` | `TP.TableStorage` |
-| `TP.AzureFunctions.Test` | `TP.AzureFunctions` |
-
-Apply the shared [testing principles](../../development/testing.md).
+Each [test project](../../../src/api/Tests/) directly references its production
+project. Use `<ProductionType>Tests` for the test class and filename. Follow
+the shared [testing principles](../../development/testing.md) and
+[test commands](build-and-test.md).
 
 - Exercise production behavior within the test project's own source project.
 - Use Moq for repository, blob, renderer, Azure SDK, and authentication service

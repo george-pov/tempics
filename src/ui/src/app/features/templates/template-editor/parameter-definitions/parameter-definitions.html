@@ -1,14 +1,10 @@
 <section aria-labelledby="parameters-title">
   <h2 #heading id="parameters-title" tabindex="-1">Template Parameters</h2>
-  <div class="app-actions app-mb-4">
-    <app-button [disabled]="templateId() === null || isDeleting()" (click)="openParameterDialog()">
-      Add Parameter
-    </app-button>
-  </div>
 
   @let current = parameterList();
   <app-data-table
     label="Template Parameters"
+    [isPaginated]="false"
     [columns]="columns"
     [rows]="current.state === states.Ready ? current.items : []"
     [rowActions]="parameterActions"
@@ -19,12 +15,18 @@
   } @else if (current.state === states.Loading) {
     <app-progress-bar />
   } @else if (current.state === states.Error) {
-    <p class="app-mt-4 app-mb-0" role="alert">{{ messages.loadError }}</p>
+    <p class="app-my-4" role="alert">{{ messages.loadError }}</p>
   } @else if (current.state === states.Ready && current.items.length === 0) {
-    <p class="app-mt-4 app-mb-0">No parameters yet.</p>
+    <p class="app-my-4">No parameters yet.</p>
   } @else if (current.state === draftState) {
-    <p class="app-mt-4 app-mb-0">Save the template to add parameters.</p>
+    <p class="app-my-4">Save the template to add parameters.</p>
   }
+
+  <div class="app-actions app-actions-end app-list-actions">
+    <app-button [disabled]="templateId() === null || isDeleting()" (click)="openParameterDialog()">
+      Add Parameter
+    </app-button>
+  </div>
 </section>
 
 <ng-template #parameterActions let-parameter>

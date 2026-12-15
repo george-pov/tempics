@@ -40,8 +40,7 @@ export class ImageApi {
     return this.http.delete<void>(`${this.config.apiBaseUrl}/images/${encodeURIComponent(id)}`);
   }
 
-  createImage(templateId: string): Observable<ImageSummary> {
-    const request: CreateImageRequest = { templateId };
+  createImage(request: CreateImageRequest): Observable<ImageSummary> {
     return this.http.post<ImageSummary>(`${this.config.apiBaseUrl}/images`, request);
   }
 }

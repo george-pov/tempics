@@ -1,18 +1,10 @@
 @let items = templates.hasValue() ? templates.value().items : undefined;
-<div class="app-grid app-mb-6">
-  <header class="page-title app-col-sm-8">
-    <h1 id="templates-title">Templates</h1>
-    @if (items) {
-      <p class="count">{{ items.length }} {{ items.length === 1 ? 'template' : 'templates' }}</p>
-    }
-  </header>
-
-  <div class="add-action app-col-sm-4">
-    <app-button-link route="/templates/new" appearance="filled" icon="add">
-      Add Template
-    </app-button-link>
-  </div>
-</div>
+<header class="page-title app-mb-6">
+  <h1 id="templates-title">Templates</h1>
+  @if (items) {
+    <p class="count">{{ items.length }} {{ items.length === 1 ? 'template' : 'templates' }}</p>
+  }
+</header>
 
 <section class="templates-panel" aria-labelledby="templates-title">
   @if (templates.isLoading()) {
@@ -23,19 +15,25 @@
     @if (items.length === 0) {
       <p class="status" role="status">You have no saved templates yet.</p>
     } @else {
-      <ul class="template-list">
-        @for (template of items; track template.id) {
-          <li>
-            <a
-              class="template-row"
-              [routerLink]="['/templates', template.id, 'edit']"
-              [attr.aria-label]="'Edit ' + template.name + ', ID ' + template.id"
-            >
-              {{ template.name }}
-            </a>
-          </li>
-        }
-      </ul>
+      <ng-template #name let-template>
+        <a
+          [routerLink]="['/templates', template.id, 'edit']"
+          [attr.aria-label]="'Edit ' + template.name + ', ID ' + template.id"
+        >
+          {{ template.name }}
+        </a>
+      </ng-template>
+      <app-data-table
+        label="Templates"
+        [rows]="items"
+        [columns]="[{ key: 'name', header: 'Template name', cell: name }]"
+      />
     }
   }
+
+  <div class="app-actions app-actions-end app-list-actions app-px-4">
+    <app-button-link route="/templates/new" appearance="filled" icon="add">
+      Add Template
+    </app-button-link>
+  </div>
 </section>

@@ -1,3 +1,20 @@
+@use 'src/styles/variables' as *;
+
+:host {
+  display: block;
+  overflow-x: auto;
+}
+
+th,
+td {
+  padding-inline: clamp($app-space-1, 2%, $app-space-4);
+}
+
+td:not(.actions) {
+  padding-block: $app-space-2;
+  overflow-wrap: anywhere;
+}
+
 .actions {
   width: 1%;
 }

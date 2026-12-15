@@ -21,12 +21,6 @@ authorization and owns persistence and rendering.
 See [component placement](development/development-guidelines.md#component-placement)
 and [Component Lab](development/component-lab.md) for examples.
 
-Generate Image reads the selected template's parameter names and requires a
-nonblank value for each before submission. The values stay in the page form and
-are discarded when the selection changes or the page closes. The current image
-create request sends only the template ID; parameter values do not affect the
-rendered PNG yet.
-
 ## Startup And Security
 
 [Public runtime configuration](development/configuration.md) must load before

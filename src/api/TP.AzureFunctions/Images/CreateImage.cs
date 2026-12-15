@@ -9,8 +9,6 @@ namespace TP.AzureFunctions.Images;
 
 public sealed class CreateImage(ICreateImageHandler? handler = null)
 {
-    private const int MaxBodyBytes = 1024;
-
     [Function(nameof(CreateImage))]
     public async Task<IActionResult> RunAsync(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "images")]
@@ -19,13 +17,14 @@ public sealed class CreateImage(ICreateImageHandler? handler = null)
     {
         var userId = ApiCaller.GetUserId(request);
         var (payload, tooLarge) = await JsonRequestReader.ReadAsync<CreateImageRequest>(
-            request, cancellationToken, MaxBodyBytes);
+            request, cancellationToken);
         if (tooLarge)
         {
             return ApiErrorResults.ImageRequestTooLarge(request);
         }
 
-        if (payload is null || payload.TemplateId == Guid.Empty)
+        if (payload is null || payload.TemplateId == Guid.Empty ||
+            payload.Values?.Any(item => item is null) == true)
         {
             return ApiErrorResults.ImageRequestInvalid(request);
         }
@@ -35,8 +34,11 @@ public sealed class CreateImage(ICreateImageHandler? handler = null)
             return ApiErrorResults.ImageUnavailable(request);
         }
 
+        var values = payload.Values?
+            .Select(item => new ParameterValue(item.ParameterId, item.Value))
+            .ToArray() ?? [];
         var image = await handler.HandleAsync(
-            new CreateImageCommand(userId, payload.TemplateId), cancellationToken);
+            new CreateImageCommand(userId, payload.TemplateId, values), cancellationToken);
 
         return new ObjectResult(new ImageSummaryResponse(
             image.Id, image.Filename, image.CreatedUtc, image.TemplateName))

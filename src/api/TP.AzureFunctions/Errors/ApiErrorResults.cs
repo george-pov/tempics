@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TP.Application.Images;
 using TP.Application.Parameters;
 using TP.Domain.Templates;
 using TP.Application.Rendering;
@@ -73,7 +74,7 @@ public static class ApiErrorResults
                 nameof(DeleteParameter), _) => FromParameterException(request, exception),
             (nameof(CreateImage) or nameof(GetImage) or nameof(GetImages) or nameof(DeleteImage),
                 UnauthorizedAccessException) => Unauthorized(request),
-            (nameof(CreateImage), JsonException) => ImageRequestInvalid(request),
+            (nameof(CreateImage), JsonException or ImageInputException) => ImageRequestInvalid(request),
             (nameof(CreateImage), TemplateNotFoundException) => NotFound(request),
             (nameof(CreateImage), TemplateUnavailableException) => ImageUnavailable(request),
             _ => Create(request, StatusCodes.Status500InternalServerError,

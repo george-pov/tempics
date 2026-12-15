@@ -74,6 +74,19 @@ $app-layout-spaces: (
   justify-content: flex-end;
 }
 
+.app-list-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: $app-space-3;
+  background: $app-color-surface;
+  border-top: $app-border-default;
+}
+
+app-data-table:has(~ .app-list-actions) :focus {
+  scroll-margin-block-end: $app-space-12 + 2 * $app-space-3;
+}
+
 @media (max-width: ($app-breakpoint-sm - 1px)) {
   .app-actions-stack-mobile {
     flex-direction: column;
