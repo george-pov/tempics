@@ -1,17 +1,23 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { CONFIG } from '@app/shared/config/config-token';
-import type { ParameterListResponse } from './parameter-list-response';
-import type { TemplateDetail } from './template-detail';
-import type { TemplateListResponse } from './template-list-response';
-import type { TemplateParameter } from './template-parameter';
-import type { TemplateSummary } from './template-summary';
+import { RUNTIME_CONFIG } from '@app/core/config/config-token';
+import type { ParameterListResponse } from './models/parameter-list-response';
+import type { SaveParameterRequest } from './models/save-parameter-request';
+import type { SaveTemplateRequest } from './models/save-template-request';
+import type { TemplateDetail } from './models/template-detail';
+import type { TemplateListResponse } from './models/template-list-response';
+import type { TemplateParameter } from './models/template-parameter';
+import type { TemplateSummary } from './models/template-summary';
+
+function buildSaveRequest({ name, template }: SaveTemplateRequest): SaveTemplateRequest {
+  return { name, template };
+}
 
 @Injectable({ providedIn: 'root' })
 export class TemplateApi {
   private readonly http = inject(HttpClient);
-  private readonly config = inject(CONFIG);
+  private readonly config = inject(RUNTIME_CONFIG);
 
   getTemplates(): Observable<TemplateListResponse> {
     return this.http.get<TemplateListResponse>(`${this.config.apiBaseUrl}/templates`);
@@ -28,29 +34,31 @@ export class TemplateApi {
   }
 
   createParameter(templateId: string, name: string): Observable<TemplateParameter> {
-    return this.http.post<TemplateParameter>(this.parametersUrl(templateId), { name });
+    const request: SaveParameterRequest = { name };
+    return this.http.post<TemplateParameter>(this.parametersUrl(templateId), request);
   }
 
   updateParameter(templateId: string, parameterId: string, name: string): Observable<void> {
-    return this.http.put<void>(this.parameterUrl(templateId, parameterId), { name });
+    const request: SaveParameterRequest = { name };
+    return this.http.put<void>(this.parameterUrl(templateId, parameterId), request);
   }
 
   deleteParameter(templateId: string, parameterId: string): Observable<void> {
     return this.http.delete<void>(this.parameterUrl(templateId, parameterId));
   }
 
-  createTemplate(request: Pick<TemplateDetail, 'name' | 'template'>): Observable<TemplateSummary> {
-    return this.http.post<TemplateSummary>(`${this.config.apiBaseUrl}/templates`, {
-      name: request.name,
-      template: request.template,
-    });
+  createTemplate(request: SaveTemplateRequest): Observable<TemplateSummary> {
+    return this.http.post<TemplateSummary>(
+      `${this.config.apiBaseUrl}/templates`,
+      buildSaveRequest(request),
+    );
   }
 
-  updateTemplate(id: string, request: Pick<TemplateDetail, 'name' | 'template'>): Observable<void> {
-    return this.http.put<void>(`${this.config.apiBaseUrl}/templates/${encodeURIComponent(id)}`, {
-      name: request.name,
-      template: request.template,
-    });
+  updateTemplate(id: string, request: SaveTemplateRequest): Observable<void> {
+    return this.http.put<void>(
+      `${this.config.apiBaseUrl}/templates/${encodeURIComponent(id)}`,
+      buildSaveRequest(request),
+    );
   }
 
   deleteTemplate(id: string): Observable<void> {

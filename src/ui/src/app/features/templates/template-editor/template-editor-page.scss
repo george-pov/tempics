@@ -1,0 +1,12 @@
+@use 'src/styles/mixins' as app;
+@use 'src/styles/variables' as *;
+
+@include app.page-host;
+
+.page-heading {
+  @include app.page-title-header;
+}
+
+.load-error {
+  @include app.panel($app-space-4, $app-color-surface);
+}

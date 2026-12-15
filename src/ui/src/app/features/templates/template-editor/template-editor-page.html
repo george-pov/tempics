@@ -1,0 +1,37 @@
+<header class="page-heading app-mb-8">
+  <h1>{{ isEditing() ? 'Edit template' : 'Create template' }}</h1>
+  <p>
+    {{
+      isEditing()
+        ? 'Update the name and AXAML markup. Preview the image or save your changes.'
+        : 'Edit the name and AXAML markup. Preview the image or save your template.'
+    }}
+  </p>
+</header>
+
+@let current = templateEditor();
+@switch (current.state) {
+  @case (states.Loading) {
+    <app-progress-bar />
+  }
+  @case (states.Error) {
+    <section class="load-error">
+      <app-button-link route="/templates" appearance="text">Templates</app-button-link>
+    </section>
+  }
+  @case (states.Ready) {
+    <div class="app-grid">
+      <app-template-form
+        class="app-grid app-col-lg-7"
+        [baseline]="current.detail"
+        [isSaving]="isSaving()"
+        [actionState]="actionState()"
+        [canDelete]="routeId() !== null"
+        (saveRequested)="save($event)"
+        (deleteRequested)="deleteTemplate()"
+      />
+
+      <app-parameter-definitions class="app-col-lg-5" [templateId]="current.detail.id" />
+    </div>
+  }
+}

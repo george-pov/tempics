@@ -1,5 +1,5 @@
 <h2 mat-dialog-title [id]="data.titleId">
-  <app-icon class="app-mr-2" [name]="kind" [class]="kind" />
+  <app-icon class="app-mr-2" [name]="messageSeverity" [class]="messageSeverity" />
   <span class="title">{{ data.options.title }}</span>
 </h2>
 <mat-dialog-content>
@@ -9,8 +9,8 @@
   @for (action of data.options.actions; track action.id) {
     <app-button
       [appearance]="action.primary ? 'filled' : 'outlined'"
-      [intent]="action.variant ?? 'normal'"
-      [class.safe-action]="action.variant !== 'destructive'"
+      [intent]="action.intent ?? 'normal'"
+      [class.is-safe]="action.intent !== 'destructive'"
       fullWidth
       (click)="select(action.id)"
     >

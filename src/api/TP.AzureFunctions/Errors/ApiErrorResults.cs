@@ -67,11 +67,11 @@ public static class ApiErrorResults
         {
             (nameof(RenderPreview), _) => FromPreviewException(request, exception),
             (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
-            (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(ListTemplates) or
+            (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(GetTemplates) or
                 nameof(GetTemplate) or nameof(DeleteTemplate), _) => FromTemplateException(request, exception),
-            (nameof(ListParameters) or nameof(CreateParameter) or nameof(RenameParameter) or
+            (nameof(GetParameters) or nameof(CreateParameter) or nameof(RenameParameter) or
                 nameof(DeleteParameter), _) => FromParameterException(request, exception),
-            (nameof(CreateImage) or nameof(GetImage) or nameof(ListImages) or nameof(DeleteImage),
+            (nameof(CreateImage) or nameof(GetImage) or nameof(GetImages) or nameof(DeleteImage),
                 UnauthorizedAccessException) => Unauthorized(request),
             (nameof(CreateImage), JsonException) => ImageRequestInvalid(request),
             (nameof(CreateImage), TemplateNotFoundException) => NotFound(request),

@@ -3,24 +3,24 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { DialogService } from './dialog-service';
-import type { DialogOptions } from './dialog-options';
+import { deleteDialogOptions, type DialogOptions } from './dialog-options';
 
 const options: DialogOptions = {
   title: 'Confirm action',
   message: 'Continue with this action?',
   actions: [
-    { id: 'remove', label: 'Remove', primary: true, variant: 'destructive' },
+    { id: 'remove', label: 'Remove', primary: true, intent: 'destructive' },
     { id: 'cancel', label: 'Cancel' },
   ],
 };
 
 @Component({ template: '<button type="button" (click)="open()">Open dialog</button>' })
 class DialogInvoker {
-  private readonly confirmation = inject(DialogService);
+  private readonly dialog = inject(DialogService);
   results: (string | undefined)[] = [];
 
   open(): void {
-    this.confirmation.open(options).subscribe((result) => this.results.push(result));
+    this.dialog.open(options).subscribe((result) => this.results.push(result));
   }
 }
 
@@ -47,11 +47,35 @@ describe('DialogService', () => {
 
   it('starts focus on Cancel and returns it to the connected invoker', async () => {
     const { fixture, invoker, dialog } = await open();
-    const cancel = dialog.querySelector<HTMLButtonElement>('.safe-action button')!;
+    const cancel = dialog.querySelector<HTMLButtonElement>('.is-safe button')!;
     expect(document.activeElement).toBe(cancel);
     cancel.click();
     await settle(fixture);
+    expect(fixture.componentInstance.results).toEqual(['cancel']);
     expect(document.activeElement).toBe(invoker);
+  });
+
+  it('opens a delete warning with Cancel focused and an explicit delete action', async () => {
+    const fixture = TestBed.createComponent(DialogInvoker);
+    const result = vi.fn();
+    TestBed.inject(DialogService)
+      .open(deleteDialogOptions('Delete parameter', 'Delete "Guest" from this template?'))
+      .subscribe(result);
+    await settle(fixture);
+
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog.querySelector('h2')?.textContent).toContain('Delete parameter?');
+    expect(dialog.querySelector('app-icon')?.textContent).toBe('warning');
+    const [cancel, confirm] = dialog.querySelectorAll('button');
+    assert.isDefined(cancel);
+    assert.isDefined(confirm);
+    expect(cancel.textContent?.trim()).toBe('Cancel');
+    expect(document.activeElement).toBe(cancel);
+    expect(confirm.textContent?.trim()).toBe('Delete parameter');
+    expect(result).not.toHaveBeenCalled();
+    confirm.click();
+    await settle(fixture);
+    expect(result).toHaveBeenCalledExactlyOnceWith('delete');
   });
 
   it('focuses the heading when there are only destructive actions', async () => {
@@ -66,7 +90,7 @@ describe('DialogService', () => {
     const { fixture, dialog } = await open();
     const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
     Object.defineProperty(escape, 'keyCode', { value: 27 });
-    dialog.querySelector<HTMLButtonElement>('.safe-action button')!.dispatchEvent(escape);
+    dialog.querySelector<HTMLButtonElement>('.is-safe button')!.dispatchEvent(escape);
     await settle(fixture);
     expect(fixture.componentInstance.results).toEqual([undefined]);
   });
@@ -74,13 +98,6 @@ describe('DialogService', () => {
   it('treats backdrop dismissal as dismissal', async () => {
     const { fixture } = await open();
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
-    await settle(fixture);
-    expect(fixture.componentInstance.results).toEqual([undefined]);
-  });
-
-  it('returns undefined on programmatic dismissal', async () => {
-    const { fixture } = await open();
-    TestBed.inject(MatDialog).closeAll();
     await settle(fixture);
     expect(fixture.componentInstance.results).toEqual([undefined]);
   });

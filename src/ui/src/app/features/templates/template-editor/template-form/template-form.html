@@ -1,0 +1,56 @@
+<section class="details" aria-labelledby="details-title">
+  <h2 id="details-title">Template details</h2>
+
+  <form class="app-grid" (submit)="save(); $event.preventDefault()" novalidate>
+    <app-text-field
+      [control]="nameControl"
+      label="Template name"
+      [hint]="nameHint"
+      [error]="nameError()"
+      [showCharacterCount]="true"
+    />
+    <app-text-field
+      [control]="markupControl"
+      label="Template markup (AXAML)"
+      [hint]="markupHint"
+      [error]="markupError()"
+      [showCharacterCount]="true"
+      [multiline]="true"
+      [monospace]="true"
+    />
+
+    @if (isSaving()) {
+      <app-progress-bar [label]="messages.saving" />
+    }
+    @if (isDeleting()) {
+      <app-progress-bar [label]="messages.deleting" />
+    }
+
+    <div class="app-actions app-actions-end app-actions-stack-mobile app-mt-2">
+      @if (canDelete()) {
+        <app-button
+          intent="destructive"
+          [disabled]="isSaving() || isDeleting()"
+          (click)="deleteRequested.emit()"
+        >
+          Delete template
+        </app-button>
+      }
+      <app-button appearance="text" [disabled]="!hasPendingChanges()" (click)="discardChanges()"
+        >Cancel</app-button
+      >
+      <app-button
+        appearance="outlined"
+        [disabled]="!canPreview()"
+        (click)="preview.renderPreview()"
+      >
+        {{ preview.isRendering() ? messages.previewing : 'Preview' }}
+      </app-button>
+      <app-button type="submit" [disabled]="!canSave()">
+        {{ isSaving() ? messages.saving : 'Save template' }}
+      </app-button>
+    </div>
+  </form>
+</section>
+
+<app-draft-preview #preview [markupControl]="markupControl" />

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { AppLayout } from '@app/layout/app-layout/app-layout';
-import { signedInGuard, signedOutGuard } from '@app/shared/auth/auth-guard';
+import { AppLayout } from '@app/core/layout/app-layout';
+import { signedInGuard, signedOutGuard } from '@app/core/auth/auth-guard';
 
 export const routes: Routes = [
   {
@@ -13,13 +13,14 @@ export const routes: Routes = [
         title: 'Sign in | Tempics',
         data: { breadcrumb: 'Sign in' },
         canActivate: [signedOutGuard],
-        loadComponent: () => import('@app/pages/home/home').then((m) => m.Home),
+        loadComponent: () =>
+          import('@app/features/landing/landing-page').then((m) => m.LandingPage),
       },
       {
         path: 'component-lab',
         title: 'Component Lab | Tempics',
         loadComponent: () =>
-          import('@app/pages/component-lab/component-lab').then((m) => m.ComponentLab),
+          import('@app/features/component-lab/component-lab-page').then((m) => m.ComponentLabPage),
       },
       {
         path: 'images',
@@ -30,21 +31,28 @@ export const routes: Routes = [
             path: '',
             pathMatch: 'full',
             title: 'Images | Tempics',
-            loadComponent: () => import('@app/pages/images/images').then((m) => m.Images),
+            loadComponent: () =>
+              import('@app/features/images/image-list/image-list-page').then(
+                (m) => m.ImageListPage,
+              ),
           },
           {
             path: 'generate',
             title: 'Generate image | Tempics',
             data: { breadcrumb: 'Generate image' },
             loadComponent: () =>
-              import('@app/pages/image-generator/image-generator').then((m) => m.ImageGenerator),
+              import('@app/features/images/image-generator/image-generator-page').then(
+                (m) => m.ImageGeneratorPage,
+              ),
           },
           {
             path: 'preview',
             title: 'Image preview | Tempics',
             data: { breadcrumb: 'Image preview' },
             loadComponent: () =>
-              import('@app/pages/image-preview/image-preview').then((m) => m.ImagePreview),
+              import('@app/features/images/image-viewer/image-viewer-page').then(
+                (m) => m.ImageViewerPage,
+              ),
           },
         ],
       },
@@ -57,21 +65,28 @@ export const routes: Routes = [
             path: '',
             pathMatch: 'full',
             title: 'Templates | Tempics',
-            loadComponent: () => import('@app/pages/templates/templates').then((m) => m.Templates),
+            loadComponent: () =>
+              import('@app/features/templates/template-list/template-list-page').then(
+                (m) => m.TemplateListPage,
+              ),
           },
           {
             path: 'new',
             title: 'Create Template | Tempics',
             data: { breadcrumb: 'Create template' },
             loadComponent: () =>
-              import('@app/pages/template-editor/template-editor').then((m) => m.TemplateEditor),
+              import('@app/features/templates/template-editor/template-editor-page').then(
+                (m) => m.TemplateEditorPage,
+              ),
           },
           {
             path: ':id/edit',
             title: 'Edit Template | Tempics',
             data: { breadcrumb: 'Edit template' },
             loadComponent: () =>
-              import('@app/pages/template-editor/template-editor').then((m) => m.TemplateEditor),
+              import('@app/features/templates/template-editor/template-editor-page').then(
+                (m) => m.TemplateEditorPage,
+              ),
           },
         ],
       },

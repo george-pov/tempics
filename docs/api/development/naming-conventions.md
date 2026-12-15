@@ -32,7 +32,11 @@ Reserve Payload for opaque bytes/text or provider-owned content.
 
 ## Verbs
 
-Get returns a required value; Find returns an optional value; List returns many.
+Name HTTP GET functions with Get and a singular or plural noun, such as
+`GetTemplate` and `GetTemplates`. Match the response type to the function name.
+
+In application and storage code, Get returns a required value, Find returns
+an optional value, and List returns many.
 Create, Update, Delete, and Save name writes. Render produces an image.
 Validate checks rules; Map converts models; Parse fails on invalid input;
 TryParse reports success; Load reads; Handle executes a use case.

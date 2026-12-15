@@ -14,10 +14,10 @@ public sealed class ApiExceptionMiddlewareTests
     private const string PrivateText = "private-template-token-provider-path";
 
     [Fact]
-    public async Task Invoke_ListTemplatesProviderFailure_ReturnsSafeServerProblem()
+    public async Task Invoke_GetTemplatesProviderFailure_ReturnsSafeServerProblem()
     {
         var http = HttpTestRequest.Create();
-        var context = new HttpFunctionContext(http, "ListTemplates");
+        var context = new HttpFunctionContext(http, "GetTemplates");
 
         await Middleware().Invoke(context, _ => Task.FromException(new InvalidOperationException(PrivateText)));
 
@@ -35,7 +35,7 @@ public sealed class ApiExceptionMiddlewareTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var http = HttpTestRequest.Create();
-        var context = new HttpFunctionContext(http, "ListTemplates");
+        var context = new HttpFunctionContext(http, "GetTemplates");
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             Middleware().Invoke(context, _ => Task.FromCanceled(cancellation.Token)));
@@ -61,7 +61,7 @@ public sealed class ApiExceptionMiddlewareTests
     [Fact]
     public async Task Invoke_MissingHttpContext_PropagatesFailure()
     {
-        var context = new HttpFunctionContext(null, "ListTemplates");
+        var context = new HttpFunctionContext(null, "GetTemplates");
         var failure = new InvalidOperationException(PrivateText);
 
         var observed = await Record.ExceptionAsync(() =>
@@ -75,7 +75,7 @@ public sealed class ApiExceptionMiddlewareTests
     {
         var http = HttpTestRequest.Create();
         http.Features.Set<IHttpResponseFeature>(new StartedResponseFeature());
-        var context = new HttpFunctionContext(http, "ListTemplates");
+        var context = new HttpFunctionContext(http, "GetTemplates");
         var failure = new InvalidOperationException(PrivateText);
         Assert.True(http.Response.HasStarted);
 

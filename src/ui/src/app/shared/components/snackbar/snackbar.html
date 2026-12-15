@@ -1,8 +1,8 @@
 <div matSnackBarLabel class="message app-gap-2">
-  <app-icon [name]="options.kind ?? 'info'" />
+  <app-icon [name]="options.messageSeverity ?? 'info'" />
   <span>{{ options.message }}</span>
 </div>
-@if (!autoDismiss) {
+@if (!hasTimeout) {
   <div matSnackBarActions>
     <button
       matIconButton

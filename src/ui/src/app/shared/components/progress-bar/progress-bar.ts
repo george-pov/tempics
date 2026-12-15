@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { COMMON_MESSAGES } from '@app/shared/common-messages';
 
 @Component({
   selector: 'app-progress-bar',
@@ -9,5 +10,5 @@ import { MatProgressBar } from '@angular/material/progress-bar';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressBar {
-  readonly label = input.required<string>();
+  readonly label = input<string>(COMMON_MESSAGES.loading);
 }

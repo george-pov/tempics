@@ -4,5 +4,5 @@ export interface DialogAction<Id extends string = string> {
   readonly id: Id;
   readonly label: string;
   readonly primary?: boolean;
-  readonly variant?: ButtonIntent;
+  readonly intent?: ButtonIntent;
 }

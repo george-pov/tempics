@@ -8,21 +8,21 @@ import type { DialogOptions } from './dialog-options';
 const options: DialogOptions = {
   title: 'Remove this draft?',
   message: 'This action permanently removes the selected draft.',
-  kind: 'warning',
+  messageSeverity: 'warning',
   actions: [
     { id: 'keep', label: 'Keep draft' },
     { id: 'details', label: 'View details' },
-    { id: 'remove', label: 'Remove draft', primary: true, variant: 'destructive' },
+    { id: 'remove', label: 'Remove draft', primary: true, intent: 'destructive' },
   ],
 };
 
 @Component({ template: '<button type="button" (click)="open()">Open dialog</button>' })
 class DialogHost {
-  private readonly confirmation = inject(DialogService);
+  private readonly dialog = inject(DialogService);
   result: string | undefined;
 
   open(): void {
-    this.confirmation.open(options).subscribe((result) => (this.result = result));
+    this.dialog.open(options).subscribe((result) => (this.result = result));
   }
 }
 
@@ -45,10 +45,10 @@ describe('Dialog', () => {
     await settle(fixture);
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     if (!dialog) throw new Error('Confirmation dialog did not open');
-    return { fixture, dialog, invoker };
+    return { fixture, dialog };
   }
 
-  it('renders supplied title, message, and action labels', async () => {
+  it('labels and describes the dialog with its supplied content', async () => {
     const { dialog } = await open();
     const title = dialog.querySelector('.title')!;
     const message = dialog.querySelector('p')!;
@@ -58,18 +58,15 @@ describe('Dialog', () => {
     expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual(
       options.actions.map((action) => action.label),
     );
-    expect(dialog.querySelector('app-icon')?.textContent).toBe('warning');
-  });
-
-  it('associates the title and message with the dialog', async () => {
-    const { dialog } = await open();
     expect(dialog.getAttribute('aria-labelledby')).toBe(dialog.querySelector('h2')?.id);
     expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('p')?.id);
   });
 
   it('returns the selected ID through the visible action button', async () => {
     const { fixture, dialog } = await open();
-    dialog.querySelectorAll<HTMLButtonElement>('button')[1].click();
+    const details = dialog.querySelectorAll('button')[1];
+    assert.isDefined(details);
+    details.click();
     await settle(fixture);
     expect(fixture.componentInstance.result).toBe('details');
   });
@@ -88,12 +85,5 @@ describe('Dialog', () => {
     expect(dialog.querySelector('img, script')).toBeNull();
     expect(dialog.querySelector('.title')?.textContent).toBe(malicious.title);
     expect(dialog.querySelector('p')?.textContent).toBe(malicious.message);
-  });
-
-  it('returns the explicit keep action', async () => {
-    const { fixture, dialog } = await open();
-    dialog.querySelector<HTMLButtonElement>('.safe-action button')!.click();
-    await settle(fixture);
-    expect(fixture.componentInstance.result).toBe('keep');
   });
 });

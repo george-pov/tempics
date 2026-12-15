@@ -6,8 +6,8 @@ and connection strings out of it.
 ## Contract
 
 Start from the [example configuration](../../../src/ui/config.example.json).
-The [schema](../../../src/ui/src/app/shared/config/config.schema.json) and
-[validator](../../../src/ui/src/app/shared/config/validate-config.ts) define
+The [schema](../../../src/ui/src/app/core/config/config.schema.json) and
+[validator](../../../src/ui/src/app/core/config/validate-config.ts) define
 accepted values. Use [Entra setup](../../operations/entra-setup.md) to obtain
 registration values.
 

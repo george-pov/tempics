@@ -1,0 +1,54 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TemplateApi } from '@app/shared/api/templates/template-api';
+import { DialogService } from '@app/shared/components/dialog/dialog-service';
+import type { ParameterNameDialogData } from '@app/features/templates/models/parameter-name-dialog-data';
+import { ParameterNameDialog } from './parameter-name-dialog';
+
+describe('ParameterNameDialog', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: TemplateApi, useValue: {} }],
+    });
+  });
+
+  function open(data: ParameterNameDialogData) {
+    TestBed.inject(DialogService).openForm(ParameterNameDialog, data, 'app-text-field input');
+    TestBed.tick();
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const input = dialog.querySelector('input')!;
+    const save = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    return { input, save };
+  }
+
+  it('requires a change to the original name before saving', () => {
+    const { input, save } = open({
+      title: 'Edit parameter',
+      templateId: 'invitation',
+      parameter: { id: 'guest-id', name: 'Guest' },
+    });
+    expect(input.value).toBe('Guest');
+    expect(save.disabled).toBe(true);
+  });
+
+  it('accepts a name at the advertised 64-character limit', () => {
+    const { input, save } = open({ title: 'Add parameter', templateId: 'invitation' });
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Max 64 characters.');
+    input.value = 'A'.repeat(64);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(save.disabled).toBe(false);
+  });
+
+  it.each(['1Guest', 'Guest name', 'Guest-name', ' Guest', 'A'.repeat(65)])(
+    'marks %j invalid and disables Save',
+    (name) => {
+      const { input, save } = open({ title: 'Add parameter', templateId: 'invitation' });
+      input.value = name;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      TestBed.tick();
+      expect(save.disabled).toBe(true);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    },
+  );
+});

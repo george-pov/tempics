@@ -4,8 +4,8 @@ Run from `src/ui/` after [local setup](../../getting-started.md).
 Use `npm.cmd` in PowerShell.
 
 ```powershell
-npm.cmd run build
 npm.cmd test -- --watch=false
+npm.cmd run build
 ```
 
 See [package scripts](../../../src/ui/package.json) and

@@ -1,0 +1,21 @@
+<section class="app-grid" aria-labelledby="preview-title">
+  <h1 id="preview-title" class="app-m-0">Image preview</h1>
+  @let current = imageViewer();
+  @switch (current.state) {
+    @case (states.Loading) {
+      <app-progress-bar />
+    }
+    @case (states.Ready) {
+      @let deleting = isDeleting();
+      <img [src]="current.url" [alt]="current.filename" width="1200" height="630" />
+      <div class="app-actions app-actions-end">
+        <app-button (click)="downloadImage(current.url, current.filename)"
+          >Download image</app-button
+        >
+        <app-button intent="destructive" [disabled]="deleting" (click)="deleteImage()">
+          {{ deleting ? messages.deleting : 'Delete image' }}
+        </app-button>
+      </div>
+    }
+  }
+</section>

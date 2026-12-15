@@ -28,17 +28,11 @@ class FormButtonHost {
 }
 
 describe('Button', () => {
-  it('projects its label', async () => {
-    const fixture = TestBed.createComponent(ButtonHost);
-    await fixture.whenStable();
-    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    expect(button.textContent?.trim()).toBe('Generate image');
-  });
-
   it('uses a native button action without submitting its form', async () => {
     const fixture = TestBed.createComponent(ButtonHost);
     await fixture.whenStable();
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(button.textContent?.trim()).toBe('Generate image');
     expect(button.type).toBe('button');
     button.click();
     expect(fixture.componentInstance.activate).toHaveBeenCalledOnce();

@@ -1,37 +1,39 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, type HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
-import { CONFIG } from '@app/shared/config/config-token';
-import type { ImageListResponse } from './image-list-response';
-import type { ImageContent } from './image-content';
-import type { ImageSummary } from './image-summary';
+import { RUNTIME_CONFIG } from '@app/core/config/config-token';
+import { isNonEmptyPng } from '@app/shared/api/image-formats';
+import type { CreateImageRequest } from './models/create-image-request';
+import type { ImageContent } from './models/image-content';
+import type { ImageListResponse } from './models/image-list-response';
+import type { ImageSummary } from './models/image-summary';
+
+function readImageContent({ body, headers }: HttpResponse<Blob>, id: string): ImageContent {
+  if (!isNonEmptyPng(body)) {
+    throw new Error('Missing PNG response.');
+  }
+
+  const disposition = headers.get('Content-Disposition') ?? '';
+  const filename = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  return { blob: body, filename: filename ? decodeURIComponent(filename) : `${id}.png` };
+}
 
 @Injectable({ providedIn: 'root' })
 export class ImageApi {
   private readonly http = inject(HttpClient);
-  private readonly config = inject(CONFIG);
+  private readonly config = inject(RUNTIME_CONFIG);
 
   getImages(): Observable<ImageListResponse> {
     return this.http.get<ImageListResponse>(`${this.config.apiBaseUrl}/images`);
   }
 
-  getImage(id: string): Observable<ImageContent> {
+  getImageContent(id: string): Observable<ImageContent> {
     return this.http
       .get(`${this.config.apiBaseUrl}/images/${encodeURIComponent(id)}/content`, {
         observe: 'response',
         responseType: 'blob',
       })
-      .pipe(
-        map(({ body, headers }) => {
-          if (!body?.size || body.type !== 'image/png') {
-            throw new Error('Missing PNG response.');
-          }
-
-          const disposition = headers.get('Content-Disposition');
-          const filename = /filename\*=UTF-8''([^;]+)/i.exec(disposition ?? '')?.[1];
-          return { blob: body, filename: filename ? decodeURIComponent(filename) : `${id}.png` };
-        }),
-      );
+      .pipe(map((response) => readImageContent(response, id)));
   }
 
   deleteImage(id: string): Observable<void> {
@@ -39,19 +41,7 @@ export class ImageApi {
   }
 
   createImage(templateId: string): Observable<ImageSummary> {
-    return this.http
-      .post<ImageSummary>(
-        `${this.config.apiBaseUrl}/images`,
-        { templateId },
-        { observe: 'response' },
-      )
-      .pipe(
-        map(({ status, body }) => {
-          if (status !== 201 || typeof body?.id !== 'string' || !body.id.trim()) {
-            throw new Error('Image creation was not confirmed.');
-          }
-          return body;
-        }),
-      );
+    const request: CreateImageRequest = { templateId };
+    return this.http.post<ImageSummary>(`${this.config.apiBaseUrl}/images`, request);
   }
 }

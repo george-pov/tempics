@@ -23,7 +23,7 @@ export class Snackbar {
   private readonly snackbarRef = inject<MatSnackBarRef<Snackbar>>(MatSnackBarRef);
 
   protected readonly options = inject<SnackbarOptions>(MAT_SNACK_BAR_DATA);
-  protected readonly autoDismiss = (this.options.duration ?? 0) > 0;
+  protected readonly hasTimeout = (this.options.duration ?? 0) > 0;
 
   protected close(event: MouseEvent): void {
     if (

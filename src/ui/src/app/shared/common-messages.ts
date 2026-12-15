@@ -1,0 +1,15 @@
+export const COMMON_MESSAGES = {
+  loading: 'Loading...',
+  saving: 'Saving...',
+  deleting: 'Deleting...',
+  generating: 'Generating...',
+  previewing: 'Previewing...',
+
+  saved: 'Saved.',
+  deleted: 'Deleted.',
+  generated: 'Generated.',
+
+  loadError: 'Could not load data.',
+  saveError: 'Save failed.',
+  deleteError: 'Delete failed.',
+} as const;

@@ -20,7 +20,7 @@ import type { DialogData } from './dialog-data';
 export class Dialog {
   protected readonly data = inject<DialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject<MatDialogRef<Dialog, string>>(MatDialogRef);
-  protected readonly kind = this.data.options.kind ?? 'info';
+  protected readonly messageSeverity = this.data.options.messageSeverity ?? 'info';
 
   protected select(id: string): void {
     this.dialogRef.close(id);

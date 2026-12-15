@@ -7,7 +7,7 @@ import { Dialog } from './dialog';
 import type { DialogData } from './dialog-data';
 import type { DialogOptions } from './dialog-options';
 
-let nextDialogId = 0;
+let dialogIdCounter = 0;
 
 @Injectable({ providedIn: 'root' })
 export class DialogService {
@@ -16,16 +16,16 @@ export class DialogService {
   private readonly router = inject(Router);
 
   open<Id extends string>(options: DialogOptions<Id>): Observable<Id | undefined> {
-    const id = `app-dialog-${++nextDialogId}`;
+    const id = `app-dialog-${++dialogIdCounter}`;
     const titleId = `${id}-title`;
     const messageId = `${id}-message`;
     const data: DialogData = { options, titleId, messageId };
-    const hasSafeAction = options.actions.some((action) => action.variant !== 'destructive');
+    const hasSafeAction = options.actions.some((action) => action.intent !== 'destructive');
     return this.openModal<Dialog, DialogData, Id>(Dialog, {
       data,
       ariaLabelledBy: titleId,
       ariaDescribedBy: messageId,
-      autoFocus: hasSafeAction ? '.safe-action button' : 'first-heading',
+      autoFocus: hasSafeAction ? '.is-safe button' : 'first-heading',
     });
   }
 
@@ -56,7 +56,7 @@ export class DialogService {
       ...config,
     });
 
-    let navigating = false;
+    let isNavigating = false;
     const closed = dialogRef.afterClosed();
     this.router.events
       .pipe(
@@ -64,16 +64,16 @@ export class DialogService {
         takeUntil(closed),
       )
       .subscribe(() => {
-        navigating = true;
+        isNavigating = true;
         dialogRef.close();
       });
 
     closed.subscribe(() => {
-      if (!navigating && invoker instanceof HTMLElement && invoker.isConnected) {
+      if (!isNavigating && invoker instanceof HTMLElement && invoker.isConnected) {
         invoker.focus();
       }
     });
 
-    return closed.pipe(map((result) => (navigating ? undefined : result)));
+    return closed.pipe(map((result) => (isNavigating ? undefined : result)));
   }
 }

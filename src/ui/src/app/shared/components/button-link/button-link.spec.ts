@@ -1,22 +1,18 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { ButtonLink, type ButtonLinkTarget } from './button-link';
-import { type IconName } from '@app/shared/components/icon/icon';
+import { ButtonLink } from './button-link';
 
 @Component({ template: '' })
 class DemoPage {}
 
 @Component({
   imports: [ButtonLink],
-  template: `<app-button-link [route]="route()" [icon]="icon()">
-    Add template demo
-  </app-button-link>`,
+  template: `<app-button-link route="/component-lab" icon="add"
+    >Add template demo</app-button-link
+  >`,
 })
-class ButtonLinkHost {
-  readonly route = signal<ButtonLinkTarget>('/component-lab');
-  readonly icon = signal<IconName | undefined>(undefined);
-}
+class ButtonLinkHost {}
 
 describe('ButtonLink', () => {
   beforeEach(() => {
@@ -25,35 +21,17 @@ describe('ButtonLink', () => {
     });
   });
 
-  it('renders its projected label', async () => {
-    const fixture = TestBed.createComponent(ButtonLinkHost);
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('a')?.textContent).toContain('Add template demo');
-  });
-
-  it('navigates to its route through an anchor', async () => {
+  it('navigates through a labeled, focusable anchor', async () => {
     const fixture = TestBed.createComponent(ButtonLinkHost);
     await fixture.whenStable();
     const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
     expect(anchor.getAttribute('href')).toBe('/component-lab');
+    expect(anchor.textContent).toContain('Add template demo');
+    expect(anchor.querySelector('app-icon')?.getAttribute('aria-hidden')).toBe('true');
+    anchor.focus();
+    expect(document.activeElement).toBe(anchor);
     anchor.click();
     await fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/component-lab');
-  });
-
-  it('is keyboard focusable', async () => {
-    const fixture = TestBed.createComponent(ButtonLinkHost);
-    await fixture.whenStable();
-    const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
-    anchor.focus();
-    expect(document.activeElement).toBe(anchor);
-  });
-
-  it('hides its optional icon from assistive technology', async () => {
-    const fixture = TestBed.createComponent(ButtonLinkHost);
-    fixture.componentInstance.icon.set('add');
-    await fixture.whenStable();
-    const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
-    expect(anchor.querySelector('app-icon')?.getAttribute('aria-hidden')).toBe('true');
   });
 });

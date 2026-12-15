@@ -6,12 +6,26 @@ authorization and owns persistence and rendering.
 
 ## Ownership
 
-- The layout owns shared navigation and route focus. Pages own their workflows,
-  request state, and cleanup.
-- Shared API clients own HTTP requests and transport types. Keep them aligned
-  with the [API contract](../api/endpoints.md).
-- Shared controls keep Angular Material behind app-owned interfaces.
-  See [Component Lab](development/component-lab.md) for working examples.
+- [`core/`](../../src/ui/src/app/core/) owns application-wide infrastructure.
+  It loads runtime configuration, manages authentication and provides the
+  layout that handles navigation and route focus.
+- [`features/`](../../src/ui/src/app/features/) groups pages by product area.
+  Each page owns its workflow, request state and cleanup. Keep decisions about
+  when to load, save or navigate in the feature.
+- [`shared/api/`](../../src/ui/src/app/shared/api/) owns HTTP requests and
+  transport types. Clients follow the [API contract](../api/endpoints.md).
+- [`shared/components/`](../../src/ui/src/app/shared/components/) provides
+  reusable controls that wrap Angular Material behind app-owned interfaces.
+  Features supply data and handle the actions users take through these controls.
+
+See [component placement](development/development-guidelines.md#component-placement)
+and [Component Lab](development/component-lab.md) for examples.
+
+Generate Image reads the selected template's parameter names and requires a
+nonblank value for each before submission. The values stay in the page form and
+are discarded when the selection changes or the page closes. The current image
+create request sends only the template ID; parameter values do not affect the
+rendered PNG yet.
 
 ## Startup And Security
 

@@ -1,0 +1,36 @@
+<app-lab-section titleId="text-field-lab-title" title="Text Field">
+  <app-lab-example titleId="text-field-single-title" title="Single-line fields">
+    <div class="app-grid app-gap-4">
+      <app-text-field
+        [control]="emptyNameControl"
+        label="Empty name"
+        hint="Enter a descriptive name."
+      />
+      <app-text-field
+        [control]="filledNameControl"
+        label="Filled name"
+        [showCharacterCount]="true"
+      />
+      <app-text-field [control]="disabledNameControl" label="Disabled name" />
+    </div>
+  </app-lab-example>
+
+  <app-lab-example titleId="text-field-invalid-title" title="Caller validation">
+    <app-text-field
+      [control]="requiredNameControl"
+      label="Required name"
+      [error]="requiredNameError()"
+    />
+  </app-lab-example>
+
+  <app-lab-example titleId="text-field-markup-title" title="Multiline markup">
+    <app-text-field
+      [control]="markupControl"
+      label="Sample markup"
+      hint="Edit the local example text."
+      [multiline]="true"
+      [monospace]="true"
+      [showCharacterCount]="true"
+    />
+  </app-lab-example>
+</app-lab-section>

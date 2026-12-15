@@ -20,8 +20,10 @@ describe('DataTable', () => {
     const cells = (row: HTMLTableRowElement) =>
       Array.from(row.cells, (cell) => cell.textContent.trim());
 
-    expect(cells(table.tHead!.rows[0])).toEqual(['In stock', 'Product name']);
-    expect(Array.from(table.tBodies[0].rows, cells)).toEqual([
+    expect(Array.from(table.querySelectorAll<HTMLTableRowElement>('thead tr'), cells)).toEqual([
+      ['In stock', 'Product name'],
+    ]);
+    expect(Array.from(table.querySelectorAll<HTMLTableRowElement>('tbody tr'), cells)).toEqual([
       ['4', 'Notebook'],
       ['0', 'Pencil'],
     ]);
