@@ -15,7 +15,10 @@ public sealed class TemplateParameterRepository(TableClient tableClient) : IPara
         Guid userId, Guid templateId, CancellationToken cancellationToken)
     {
         var rows = await ReadRowsAsync(GetPartition(userId, templateId), cancellationToken);
-        return rows.Select(row => TemplateParameter.Restore(Guid.Parse(row.RowKey), row.Name)).ToArray();
+        return rows
+            .Select(row => TemplateParameter.Restore(
+                Guid.Parse(row.RowKey), row.Name, Enum.Parse<ParameterType>(row.ParameterType)))
+            .ToArray();
     }
 
     public async Task CreateAsync(
@@ -39,22 +42,22 @@ public sealed class TemplateParameterRepository(TableClient tableClient) : IPara
     }
 
     public async Task<bool> RenameAsync(
-        Guid userId, Guid templateId, TemplateParameter parameter, CancellationToken cancellationToken)
+        Guid userId, Guid templateId, Guid parameterId, string newName, CancellationToken cancellationToken)
     {
         var rows = await ReadRowsAsync(GetPartition(userId, templateId), cancellationToken);
-        var rowKey = parameter.Id.ToString("D");
+        var rowKey = parameterId.ToString("D");
         var row = rows.Find(item => item.RowKey == rowKey);
         if (row is null)
         {
             return false;
         }
 
-        if (rows.Any(item => item.RowKey != rowKey && item.Name == parameter.Name))
+        if (rows.Any(item => item.RowKey != rowKey && item.Name == newName))
         {
             throw new ParameterExistsException();
         }
 
-        row.Name = parameter.Name;
+        row.Name = newName;
         try
         {
             await tableClient.UpdateEntityAsync(row, ETag.All, TableUpdateMode.Merge, cancellationToken);
@@ -104,7 +107,8 @@ public sealed class TemplateParameterRepository(TableClient tableClient) : IPara
         [
             nameof(TemplateParameterEntity.PartitionKey),
             nameof(TemplateParameterEntity.RowKey),
-            nameof(TemplateParameterEntity.Name)
+            nameof(TemplateParameterEntity.Name),
+            nameof(TemplateParameterEntity.ParameterType)
         ];
         var rows = new List<TemplateParameterEntity>();
         try

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AssetApi } from '@app/shared/api/assets/asset-api';
-import { AssetEditorPage } from './asset-editor-page';
+import { AssetUploadPage } from './asset-upload-page';
 
-describe('AssetEditorPage', () => {
+describe('AssetUploadPage', () => {
   const revoke = vi.fn();
 
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe('AssetEditorPage', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('enables Cancel for changes and Save for a valid key and image', () => {
-    const fixture = TestBed.createComponent(AssetEditorPage);
+    const fixture = TestBed.createComponent(AssetUploadPage);
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
     const key = page.querySelector<HTMLInputElement>('input[type="text"]')!;
@@ -69,7 +69,8 @@ describe('AssetEditorPage', () => {
     enterKey(`  ${valid}  `);
     expect(page.querySelector('[role="alert"]')).toBeNull();
     expect(save.disabled).toBe(false);
-    key.dispatchEvent(new Event('blur'));
+    key.focus();
+    key.blur();
     fixture.detectChanges();
     expect(key.value).toBe(valid);
 
@@ -84,7 +85,7 @@ describe('AssetEditorPage', () => {
   });
 
   it('previews the selected file and releases each URL when finished', () => {
-    const fixture = TestBed.createComponent(AssetEditorPage);
+    const fixture = TestBed.createComponent(AssetUploadPage);
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
     const picker = page.querySelector<HTMLInputElement>('input[type="file"]')!;

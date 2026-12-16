@@ -41,6 +41,11 @@ export class ImageApi {
   }
 
   createImage(request: CreateImageRequest): Observable<ImageSummary> {
-    return this.http.post<ImageSummary>(`${this.config.apiBaseUrl}/images`, request);
+    const body = new FormData();
+    body.append('templateId', request.templateId);
+    for (const { parameterId, value } of request.values) {
+      body.append(parameterId, value);
+    }
+    return this.http.post<ImageSummary>(`${this.config.apiBaseUrl}/images`, body);
   }
 }

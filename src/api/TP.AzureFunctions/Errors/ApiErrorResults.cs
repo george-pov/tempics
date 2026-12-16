@@ -84,7 +84,10 @@ public static class ApiErrorResults
                 nameof(DeleteParameter), _) => FromParameterException(request, exception),
             (nameof(CreateImage) or nameof(GetImage) or nameof(GetImages) or nameof(DeleteImage),
                 UnauthorizedAccessException) => Unauthorized(request),
-            (nameof(CreateImage), JsonException or ImageInputException) => ImageRequestInvalid(request),
+            (nameof(CreateImage), AssetInputException { Error: AssetInputError.TooLarge }) => ImageRequestTooLarge(request),
+            (nameof(CreateImage), AssetInputException { Error: AssetInputError.Unsupported }) =>
+                Create(request, StatusCodes.Status415UnsupportedMediaType, "Unsupported image type", "image_unsupported"),
+            (nameof(CreateImage), AssetInputException or ImageInputException) => ImageRequestInvalid(request),
             (nameof(CreateImage), TemplateNotFoundException) => NotFound(request),
             (nameof(CreateImage), TemplateUnavailableException) => ImageUnavailable(request),
             _ => Create(request, StatusCodes.Status500InternalServerError,

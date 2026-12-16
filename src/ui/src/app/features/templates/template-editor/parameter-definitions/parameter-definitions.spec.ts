@@ -1,6 +1,8 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter } from '@angular/router';
 import { AuthSession } from '@app/core/auth/auth-session';
 import { bearerInterceptor } from '@app/core/auth/bearer-interceptor';
@@ -11,8 +13,12 @@ import { ParameterDefinitions } from './parameter-definitions';
 
 describe('ParameterDefinitions', () => {
   const templateId = 'invitation';
-  const guest = { id: 'guest-id', name: 'Guest' };
-  const greeting = { id: 'greeting-id', name: 'Greeting' };
+  const guest: TemplateParameter = { id: 'guest-id', name: 'Guest', parameterType: 'text' };
+  const greeting: TemplateParameter = {
+    id: 'greeting-id',
+    name: 'Greeting',
+    parameterType: 'text',
+  };
   const url = `${CONFIG_FIXTURE.apiBaseUrl}/templates/${templateId}/parameters`;
   const list = { method: 'GET', url };
   const rename = { method: 'PUT', url: `${url}/${guest.id}` };
@@ -100,7 +106,11 @@ describe('ParameterDefinitions', () => {
   });
 
   it('shows all parameters without pagination beyond ten rows', async () => {
-    const items = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: `Field${i}` }));
+    const items: TemplateParameter[] = Array.from({ length: 12 }, (_, i) => ({
+      id: String(i),
+      name: `Field${i}`,
+      parameterType: 'text',
+    }));
     await load(items);
 
     expect(panel.querySelectorAll('tbody tr')).toHaveLength(items.length);
@@ -136,23 +146,45 @@ describe('ParameterDefinitions', () => {
     http.expectNone(url);
   });
 
-  it('locks the dialog while adding a parameter and refreshes after creation', async () => {
+  it('adds a text parameter by default and refreshes after creation', async () => {
     await load([]);
     await openDialog(addButton());
     await enterName('  Guest_1  ');
     action('Save').click();
     await fixture.whenStable();
     const post = http.expectOne({ method: 'POST', url });
-    expect(post.request.body).toEqual({ name: 'Guest_1' });
+    expect(post.request.body).toEqual({ name: 'Guest_1', parameterType: 'text' });
     expect(post.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
     expect(action('Saving...').disabled).toBe(true);
     expect(action('Cancel').disabled).toBe(true);
-    const created = { id: guest.id, name: 'Guest_1' };
+    const created = { id: guest.id, name: 'Guest_1', parameterType: 'text' };
     post.flush(created, { status: 201, statusText: 'Created' });
     const refresh = await vi.waitFor(() => http.expectOne(list));
     refresh.flush({ items: [created] });
     await fixture.whenStable();
     expect(panel.querySelector('button[aria-label="Edit parameter Guest_1"]')).not.toBeNull();
+  });
+
+  it('posts the selected image type and preserves it if saving fails', async () => {
+    await load([]);
+    await openDialog(addButton());
+    await enterName('Photo');
+    const loader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const type = await loader.getHarness(MatSelectHarness);
+    expect(dialog()?.textContent).toContain('Parameter type');
+    expect(await type.getValueText()).toBe('Text');
+    await type.clickOptions({ text: 'Image' });
+    action('Save').click();
+    await fixture.whenStable();
+
+    const post = http.expectOne({ method: 'POST', url });
+    expect(post.request.body).toEqual({ name: 'Photo', parameterType: 'image' });
+    expect(await type.isDisabled()).toBe(true);
+    post.flush(null, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(await type.isDisabled()).toBe(false);
+    expect(await type.getValueText()).toBe('Image');
+    http.expectNone(list);
   });
 
   it('keeps the attempted rename and shows a safe error if saving fails', async () => {

@@ -24,7 +24,7 @@ public sealed class RenameParameter(RenameParameterHandler handler)
             return ApiErrorResults.ParameterInvalid(request);
         }
 
-        var (payload, tooLarge) = await JsonRequestReader.ReadAsync<ParameterRequest>(
+        var (payload, tooLarge) = await JsonRequestReader.ReadAsync<RenameParameterRequest>(
             request, cancellationToken, maxBodyBytes: 4096);
         if (tooLarge)
         {

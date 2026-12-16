@@ -9,35 +9,6 @@ h2 {
   margin-bottom: $app-space-4;
 }
 
-label {
-  overflow-wrap: anywhere;
-  padding-top: $app-space-2;
-}
-
-input {
-  width: 100%;
-  min-width: 0;
-  padding: $app-space-2 $app-space-3;
-  border: $app-border-default;
-  border-radius: $app-radius-sm;
-  background: $app-color-surface;
-  color: $app-color-text;
-}
-
-input:focus-visible {
-  outline: 2px solid $app-color-action-primary;
-  outline-offset: 2px;
-}
-
-input[aria-invalid='true'] {
-  border-color: $app-color-error-text;
-}
-
-.error {
-  margin: $app-space-1 0 0;
-  color: $app-color-error-text;
-}
-
 .empty {
   margin: 0;
 }

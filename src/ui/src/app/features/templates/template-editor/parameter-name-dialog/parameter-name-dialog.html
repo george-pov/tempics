@@ -9,6 +9,10 @@
     (input)="saveError.set('')"
   />
 
+  @if (!dialog.data.parameter) {
+    <app-select label="Parameter type" [control]="typeControl" [options]="typeOptions" />
+  }
+
   @if (saveError()) {
     <p class="app-m-0" role="alert">{{ saveError() }}</p>
   }

@@ -1,26 +1,28 @@
 <h1 class="app-mt-0 app-mb-6">Generate image</h1>
 
-@if (templates.isLoading()) {
+@if (templateOptions.isLoading()) {
   <app-progress-bar />
-} @else if (templates.hasValue()) {
-  @let items = templates.value().items;
-  @if (items.length) {
-    <form class="app-grid app-gap-2" (submit)="$event.preventDefault(); generateImage()">
-      <label for="image-template">Template</label>
-      <select
-        id="image-template"
-        class="app-col-sm-6 app-p-2"
-        [formControl]="templateIdControl"
-        required
-      >
-        <option value="" disabled>Select a template</option>
-        @for (template of items; track template.id) {
-          <option [value]="template.id">{{ template.name }}</option>
-        }
-      </select>
+} @else if (templateOptions.hasValue()) {
+  @let options = templateOptions.value();
+  @if (options.length) {
+    <form
+      class="app-grid app-gap-2"
+      autocomplete="off"
+      (submit)="$event.preventDefault(); generateImage()"
+    >
+      <app-select
+        class="app-col-sm-6"
+        label="Template"
+        [control]="templateIdControl"
+        [options]="options"
+      />
 
-      @if (parameterFields(); as fields) {
-        <app-parameter-value-fields [fields]="fields" />
+      @if (parameters.isLoading()) {
+        <app-progress-bar />
+      } @else if (parameters.error()) {
+        <p class="app-m-0" role="alert">{{ messages.loadError }}</p>
+      } @else if (parameters.hasValue()) {
+        <app-parameter-value-fields [rows]="parameters.value()" />
       }
 
       <div class="app-mt-2">

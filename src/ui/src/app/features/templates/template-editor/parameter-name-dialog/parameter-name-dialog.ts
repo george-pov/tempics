@@ -4,9 +4,12 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { finalize, type Observable } from 'rxjs';
 import { TemplateApi } from '@app/shared/api/templates/template-api';
+import type { ParameterType } from '@app/shared/api/templates/models/parameter-type';
 import type { TemplateParameter } from '@app/shared/api/templates/models/template-parameter';
 import { Button } from '@app/shared/components/button/button';
 import { injectDialogForm } from '@app/shared/components/dialog/dialog-form';
+import { Select } from '@app/shared/components/select/select';
+import type { SelectOption } from '@app/shared/components/select/select-option';
 import { TextField } from '@app/shared/components/text-field/text-field';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
 import { validateName } from '@app/shared/name-validator';
@@ -14,7 +17,7 @@ import type { ParameterNameDialogData } from '@app/features/templates/models/par
 
 @Component({
   selector: 'app-parameter-name-dialog',
-  imports: [Button, TextField],
+  imports: [Button, Select, TextField],
   templateUrl: './parameter-name-dialog.html',
   styleUrl: './parameter-name-dialog.scss',
 })
@@ -26,6 +29,11 @@ export class ParameterNameDialog {
   protected readonly nameControl = new FormControl(this.dialog.data.parameter?.name ?? '', {
     nonNullable: true,
   });
+  protected readonly typeOptions: readonly SelectOption<ParameterType>[] = [
+    { value: 'text', label: 'Text' },
+    { value: 'image', label: 'Image' },
+  ];
+  protected readonly typeControl = new FormControl<ParameterType>('text', { nonNullable: true });
   private readonly nameValue = toSignal(this.nameControl.valueChanges, {
     initialValue: this.nameControl.value,
   });
@@ -49,7 +57,7 @@ export class ParameterNameDialog {
 
     const request: Observable<TemplateParameter | void> = parameter
       ? this.api.updateParameter(templateId, parameter.id, name)
-      : this.api.createParameter(templateId, name);
+      : this.api.createParameter(templateId, { name, parameterType: this.typeControl.value });
     request
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -66,8 +74,10 @@ export class ParameterNameDialog {
     this.dialog.setDismissible(!isSaving);
     if (isSaving) {
       this.nameControl.disable();
+      this.typeControl.disable();
     } else {
       this.nameControl.enable();
+      this.typeControl.enable();
     }
   }
 

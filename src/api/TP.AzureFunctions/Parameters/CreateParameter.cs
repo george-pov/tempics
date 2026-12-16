@@ -22,21 +22,21 @@ public sealed class CreateParameter(CreateParameterHandler handler)
             return ApiErrorResults.ParameterInvalid(request);
         }
 
-        var (payload, tooLarge) = await JsonRequestReader.ReadAsync<ParameterRequest>(
+        var (payload, tooLarge) = await JsonRequestReader.ReadAsync<CreateParameterRequest>(
             request, cancellationToken, maxBodyBytes: 4096);
         if (tooLarge)
         {
             return ApiErrorResults.ParameterTooLarge(request);
         }
 
-        if (payload is null)
+        if (payload is null || payload.Name is null || payload.ParameterType is null)
         {
             return ApiErrorResults.ParameterInvalid(request);
         }
 
         var parameter = await handler.HandleAsync(
-            new CreateParameterCommand(userId, id, payload.Name), cancellationToken);
+            new CreateParameterCommand(userId, id, payload.Name, payload.ParameterType.Value), cancellationToken);
         return new CreatedResult($"/api/templates/{id:D}/parameters/{parameter.Id:D}",
-            new ParameterResponse(parameter.Id, parameter.Name));
+            ParameterResponse.Map(parameter));
     }
 }

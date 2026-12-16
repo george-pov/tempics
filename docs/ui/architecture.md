@@ -22,6 +22,11 @@ authorization and owns persistence and rendering.
 See [component placement](development/development-guidelines.md#component-placement)
 and [Component Lab](development/component-lab.md) for examples.
 
+The template editor sends `name` and `parameterType` (`text` or `image`) when
+[adding a parameter](../../src/ui/src/app/shared/api/templates/template-api.ts).
+Rename sends only `name`. The generator sends text values and selected files
+in one [multipart generation request](../api/architecture.md#image-generation).
+
 ## Startup And Security
 
 [Public runtime configuration](development/configuration.md) must load before

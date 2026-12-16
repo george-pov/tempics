@@ -9,7 +9,7 @@ public interface IParameterRepository
     Task CreateAsync(Guid userId, Guid templateId, TemplateParameter parameter, CancellationToken cancellationToken);
 
     Task<bool> RenameAsync(
-        Guid userId, Guid templateId, TemplateParameter parameter, CancellationToken cancellationToken);
+        Guid userId, Guid templateId, Guid parameterId, string newName, CancellationToken cancellationToken);
 
     Task<bool> DeleteAsync(Guid userId, Guid templateId, Guid parameterId, CancellationToken cancellationToken);
 }

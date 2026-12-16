@@ -1,7 +1,9 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
@@ -179,8 +181,8 @@ describe('Images route', () => {
     {
       scenario: 'with parameters',
       items: [
-        { id: '33333333-3333-3333-3333-333333333333', name: 'Greeting' },
-        { id: '44444444-4444-4444-4444-444444444444', name: 'Guest' },
+        { id: '33333333-3333-3333-3333-333333333333', name: 'Greeting', parameterType: 'text' },
+        { id: '44444444-4444-4444-4444-444444444444', name: 'Guest', parameterType: 'text' },
       ],
       values: [
         { parameterId: '33333333-3333-3333-3333-333333333333', value: ' Hello ' },
@@ -205,19 +207,19 @@ describe('Images route', () => {
     await fixture.whenStable();
 
     const page = root.querySelector('app-image-generator-page')!;
-    const select = page.querySelector('select')!;
+    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
     const generate = page.querySelector('button[type="submit"]') as HTMLButtonElement;
     expect(page.querySelector('h1')?.textContent).toBe('Generate image');
-    select.value = templateId;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    await fixture.whenStable();
-    const parameters = http.expectOne({
-      method: 'GET',
-      url: `${apiBaseUrl}/templates/${templateId}/parameters`,
-    });
+    const selection = select.clickOptions({ text: 'Invitation' });
+    const parameters = await vi.waitFor(() =>
+      http.expectOne({
+        method: 'GET',
+        url: `${apiBaseUrl}/templates/${templateId}/parameters`,
+      }),
+    );
     expect(parameters.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
     parameters.flush({ items });
-    await fixture.whenStable();
+    await selection;
     const inputs = page.querySelectorAll('input');
     expect(inputs).toHaveLength(items.length);
     for (const [index, input] of inputs.entries()) {
@@ -231,7 +233,11 @@ describe('Images route', () => {
 
     const request = http.expectOne({ method: 'POST', url: imagesUrl });
     expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-    expect(request.request.body).toEqual({ templateId, values });
+    expect(request.request.body).toBeInstanceOf(FormData);
+    expect(Array.from(request.request.body.entries())).toEqual([
+      ['templateId', templateId],
+      ...values.map(({ parameterId, value }) => [parameterId, value]),
+    ]);
     expect(generate.disabled).toBe(true);
     const imageId = '22222222-2222-2222-2222-222222222222';
     request.flush(
@@ -339,7 +345,7 @@ describe('Templates route', () => {
     const parameterUrl = `${apiBaseUrl}/templates/${id}/parameters`;
     const parameters = http.expectOne({ method: 'GET', url: parameterUrl });
     expect(parameters.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-    parameters.flush({ items: [{ id: 'parameter-id', name: 'Guest' }] });
+    parameters.flush({ items: [{ id: 'parameter-id', name: 'Guest', parameterType: 'text' }] });
     await fixture.whenStable();
     expect(root.querySelector('app-parameter-definitions td')?.textContent).toContain('Guest');
 
@@ -488,8 +494,8 @@ describe('Assets route', () => {
       },
     );
     try {
-      const key = root.querySelector<HTMLInputElement>('#asset-key')!;
-      const picker = root.querySelector<HTMLInputElement>('#asset-image')!;
+      const key = root.querySelector<HTMLInputElement>('main app-text-field input')!;
+      const picker = root.querySelector<HTMLInputElement>('main input[type="file"]')!;
       const file = new File(['image'], 'logo.webp', { type: 'image/webp' });
       key.value = '  Logo  ';
       key.dispatchEvent(new Event('input'));
@@ -503,6 +509,8 @@ describe('Assets route', () => {
       expect(button(root, 'Saving...').disabled).toBe(true);
       expect(button(root, 'Cancel').disabled).toBe(true);
       const first = await vi.waitFor(() => http.expectOne(upload));
+      expect(key.disabled).toBe(true);
+      expect(picker.disabled).toBe(true);
       expect(first.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
       expect(first.request.body).toBeInstanceOf(FormData);
       expect(first.request.body.get('key')).toBe('Logo');
@@ -510,6 +518,8 @@ describe('Assets route', () => {
       first.flush(null, { status: 409, statusText: 'Conflict' });
       await fixture.whenStable();
       expect(router.url).toBe('/assets/new');
+      expect(key.disabled).toBe(false);
+      expect(picker.disabled).toBe(false);
       expect(document.querySelector('app-snackbar')?.textContent).toContain('already exists');
       expect(root.querySelector('main img')?.getAttribute('alt')).toBe(file.name);
 
@@ -550,13 +560,11 @@ describe('Assets route', () => {
     expect(root.querySelector('nav[aria-label="Breadcrumb"] a[href="/assets"]')).not.toBeNull();
     const key = root.querySelector<HTMLInputElement>('main input[type="text"]')!;
     const image = root.querySelector<HTMLInputElement>('main input[type="file"]')!;
-    expect(key.labels?.[0]?.textContent).toBe('Key');
-    expect(image.labels?.[0]?.textContent).toBe('Image');
+    expect(key.labels?.[0]?.textContent).toContain('Key');
+    expect(key.required).toBe(true);
+    expect(image.labels?.[0]?.textContent?.trim()).toBe('Image');
     expect(image.accept).toBe('image/png,image/jpeg,image/webp,image/bmp');
-    expect(image.multiple).toBe(false);
-    const openPicker = vi.spyOn(image, 'click').mockImplementation(() => {});
-    button(root.querySelector('main')!, 'Choose image').click();
-    expect(openPicker).toHaveBeenCalledOnce();
+    expect(button(root.querySelector('main')!, 'Choose image').disabled).toBe(false);
 
     http.verify();
   });

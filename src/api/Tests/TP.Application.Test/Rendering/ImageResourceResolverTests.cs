@@ -3,21 +3,43 @@ using TP.Application.Assets;
 using TP.Application.Rendering;
 using Xunit;
 
-namespace TP.Application.Test.Assets;
+namespace TP.Application.Test.Rendering;
 
-public sealed class AssetResolverTests
+public sealed class ImageResourceResolverTests
 {
     private readonly Mock<IAssetRepository> _repository = new(MockBehavior.Strict);
     private readonly Guid _owner = Guid.NewGuid();
-    private readonly AssetResolver _resolver;
+    private readonly ImageResourceResolver _resolver;
 
-    public AssetResolverTests()
+    public ImageResourceResolverTests()
     {
-        _resolver = new AssetResolver(_repository.Object);
+        _resolver = new ImageResourceResolver(_repository.Object);
     }
 
     [Fact]
-    public async Task ResolveAsync_RepeatedKeys_ReadsEachOwnerAssetOnce()
+    public async Task BuildResourcesAsync_SameName_CombinesAssetAndParameterUnderDistinctKeys()
+    {
+        const string axaml = """
+            <Grid xmlns="https://github.com/avaloniaui">
+              <Image Source="{DynamicResource Asset_Photo}" />
+              <Image Source="{DynamicResource Parameter_Photo}" />
+            </Grid>
+            """;
+        var token = TestContext.Current.CancellationToken;
+        byte[] saved = [1, 2];
+        byte[] uploaded = [3, 4];
+        _repository.Setup(r => r.FindAsync(_owner, "Photo", token)).ReturnsAsync(new AssetContent(saved, "image/png"));
+
+        var resources = await _resolver.BuildResourcesAsync(_owner, axaml, [("Photo", uploaded)], token);
+
+        Assert.Equal(2, resources.Count);
+        Assert.Same(saved, resources["Asset_Photo"]);
+        Assert.Same(uploaded, resources["Parameter_Photo"]);
+        _repository.Verify(r => r.FindAsync(_owner, "Photo", token), Times.Once);
+    }
+
+    [Fact]
+    public async Task BuildResourcesAsync_RepeatedKeys_ReadsEachOwnerAssetOnce()
     {
         const string axaml = """
             <a:Grid xmlns:a="https://github.com/avaloniaui">
@@ -32,17 +54,17 @@ public sealed class AssetResolverTests
         _repository.Setup(r => r.FindAsync(_owner, "Logo_1", token)).ReturnsAsync(new AssetContent(first, "image/png"));
         _repository.Setup(r => r.FindAsync(_owner, "logo_1", token)).ReturnsAsync(new AssetContent(second, "image/png"));
 
-        var assets = await _resolver.ResolveAsync(_owner, axaml, token);
+        var resources = await _resolver.BuildResourcesAsync(_owner, axaml, [], token);
 
-        Assert.Equal(2, assets.Count);
-        Assert.Equal(first, assets["Logo_1"]);
-        Assert.Equal(second, assets["logo_1"]);
+        Assert.Equal(2, resources.Count);
+        Assert.Equal(first, resources["Asset_Logo_1"]);
+        Assert.Equal(second, resources["Asset_logo_1"]);
         _repository.Verify(r => r.FindAsync(_owner, "Logo_1", token), Times.Once);
         _repository.Verify(r => r.FindAsync(_owner, "logo_1", token), Times.Once);
     }
 
     [Fact]
-    public async Task ResolveAsync_NoReferences_SkipsStorage()
+    public async Task BuildResourcesAsync_NoAssetReferences_SkipsStorage()
     {
         const string axaml = """
             <Grid xmlns="https://github.com/avaloniaui">
@@ -50,13 +72,14 @@ public sealed class AssetResolverTests
               <TextBlock Text="{DynamicResource Asset_Logo}" />
               <Image xmlns="urn:other" Source="{DynamicResource Asset_Logo}" />
               <Image Source="{DynamicResource ThemeIcon}" />
+              <Image Source="{DynamicResource Parameter_Photo}" />
               <Image Source="{DynamicResource ThemeAsset_Logo}" />
             </Grid>
             """;
 
-        var assets = await _resolver.ResolveAsync(_owner, axaml, TestContext.Current.CancellationToken);
+        var resources = await _resolver.BuildResourcesAsync(_owner, axaml, [], TestContext.Current.CancellationToken);
 
-        Assert.Empty(assets);
+        Assert.Empty(resources);
         _repository.VerifyNoOtherCalls();
     }
 
@@ -68,9 +91,10 @@ public sealed class AssetResolverTests
     [InlineData("<Image Source='{StaticResource Asset_Logo}'/>")]
     [InlineData("<Image Source='[[Picture]]'/>")]
     [InlineData("<Image x:Key='Asset_Logo'/>")]
+    [InlineData("<Image x:Key='Parameter_Photo'/>")]
     [InlineData("<Image Source='{DynamicResource Asset_B}'/><Image Source='{DynamicResource Asset_C}'/>" +
         "<Image Source='{DynamicResource Asset_D}'/><Image Source='{DynamicResource Asset_E}'/>")]
-    public async Task ResolveAsync_InvalidReference_RejectsBeforeAnyRead(string invalid)
+    public async Task BuildResourcesAsync_InvalidReference_RejectsBeforeAnyRead(string invalid)
     {
         var axaml = $$"""
             <Grid xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -80,21 +104,21 @@ public sealed class AssetResolverTests
             """;
 
         await Assert.ThrowsAsync<AssetReferenceException>(() =>
-            _resolver.ResolveAsync(_owner, axaml, TestContext.Current.CancellationToken));
+            _resolver.BuildResourcesAsync(_owner, axaml, [], TestContext.Current.CancellationToken));
         _repository.VerifyNoOtherCalls();
     }
 
     [Theory]
     [InlineData("<Grid>")]
     [InlineData("<!DOCTYPE Grid><Grid/>")]
-    public async Task ResolveAsync_InvalidXml_RejectsBeforeReading(string axaml)
+    public async Task BuildResourcesAsync_InvalidXml_RejectsBeforeReading(string axaml)
     {
         await Assert.ThrowsAsync<RenderImageException>(() =>
-            _resolver.ResolveAsync(_owner, axaml, TestContext.Current.CancellationToken));
+            _resolver.BuildResourcesAsync(_owner, axaml, [], TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public async Task ResolveAsync_StorageUnavailable_PropagatesFailure()
+    public async Task BuildResourcesAsync_StorageUnavailable_PropagatesFailure()
     {
         const string axaml = """
             <Image xmlns="https://github.com/avaloniaui" Source="{DynamicResource Asset_Logo}"/>
@@ -102,11 +126,11 @@ public sealed class AssetResolverTests
         var token = TestContext.Current.CancellationToken;
         _repository.Setup(r => r.FindAsync(_owner, "Logo", token)).ThrowsAsync(new AssetUnavailableException());
 
-        await Assert.ThrowsAsync<AssetUnavailableException>(() => _resolver.ResolveAsync(_owner, axaml, token));
+        await Assert.ThrowsAsync<AssetUnavailableException>(() => _resolver.BuildResourcesAsync(_owner, axaml, [], token));
     }
 
     [Fact]
-    public async Task ResolveAsync_MissingAsset_RejectsReference()
+    public async Task BuildResourcesAsync_MissingAsset_RejectsReference()
     {
         const string axaml = """
             <Image xmlns="https://github.com/avaloniaui" Source="{DynamicResource Asset_Logo}"/>
@@ -114,6 +138,6 @@ public sealed class AssetResolverTests
         var token = TestContext.Current.CancellationToken;
         _repository.Setup(r => r.FindAsync(_owner, "Logo", token)).ReturnsAsync((AssetContent?)null);
 
-        await Assert.ThrowsAsync<AssetReferenceException>(() => _resolver.ResolveAsync(_owner, axaml, token));
+        await Assert.ThrowsAsync<AssetReferenceException>(() => _resolver.BuildResourcesAsync(_owner, axaml, [], token));
     }
 }

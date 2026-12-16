@@ -5,6 +5,6 @@ public interface IAxamlRenderer
 {
     Task<RenderImageResult> RenderAsync(
         ReadOnlyMemory<byte> axaml,
-        IReadOnlyDictionary<string, byte[]> assets,
+        IReadOnlyDictionary<string, byte[]> resources,
         CancellationToken cancellationToken);
 }

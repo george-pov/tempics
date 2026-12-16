@@ -17,13 +17,13 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
 
     public async Task<RenderImageResult> RenderAsync(
         ReadOnlyMemory<byte> axaml,
-        IReadOnlyDictionary<string, byte[]> assets,
+        IReadOnlyDictionary<string, byte[]> resources,
         CancellationToken cancellationToken)
     {
         try
         {
             return await renderHost.DispatchAsync(
-                () => Render(axaml, assets), cancellationToken).ConfigureAwait(false);
+                () => Render(axaml, resources), cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -39,11 +39,11 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
     }
 
-    private static RenderImageResult Render(ReadOnlyMemory<byte> axaml, IReadOnlyDictionary<string, byte[]> assets)
+    private static RenderImageResult Render(ReadOnlyMemory<byte> axaml, IReadOnlyDictionary<string, byte[]> resources)
     {
         var control = LoadRootControl(axaml);
         EnsureBundledFont();
-        return RenderWindow(control, assets);
+        return RenderWindow(control, resources);
     }
 
     private static Control LoadRootControl(ReadOnlyMemory<byte> axaml)
@@ -71,13 +71,13 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
     }
 
-    private static RenderImageResult RenderWindow(Control control, IReadOnlyDictionary<string, byte[]> assets)
+    private static RenderImageResult RenderWindow(Control control, IReadOnlyDictionary<string, byte[]> resources)
     {
         var window = CreateWindow();
-        var bitmaps = new List<Bitmap>(assets.Count);
+        var bitmaps = new List<Bitmap>(resources.Count);
         try
         {
-            RegisterAssets(window, assets, bitmaps);
+            RegisterResources(window, resources, bitmaps);
             window.Content = control;
             window.Show();
             return CapturePng(window);
@@ -98,14 +98,14 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
             ShowInTaskbar = false
         };
 
-    private static void RegisterAssets(
-        Window window, IReadOnlyDictionary<string, byte[]> assets, List<Bitmap> bitmaps)
+    private static void RegisterResources(
+        Window window, IReadOnlyDictionary<string, byte[]> resources, List<Bitmap> bitmaps)
     {
-        foreach (var (key, bytes) in assets)
+        foreach (var (key, bytes) in resources)
         {
             var bitmap = LoadBitmap(bytes);
             bitmaps.Add(bitmap);
-            window.Resources[AssetResolver.AssetPrefix + key] = bitmap;
+            window.Resources[key] = bitmap;
         }
     }
 

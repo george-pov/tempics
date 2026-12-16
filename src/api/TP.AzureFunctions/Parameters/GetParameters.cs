@@ -23,7 +23,6 @@ public sealed class GetParameters(ListParametersHandler handler)
         }
 
         var parameters = await handler.HandleAsync(new ListParametersQuery(userId, id), cancellationToken);
-        return new OkObjectResult(new GetParametersResponse(
-            parameters.Select(parameter => new ParameterResponse(parameter.Id, parameter.Name)).ToArray()));
+        return new OkObjectResult(new GetParametersResponse(parameters.Select(ParameterResponse.Map).ToArray()));
     }
 }

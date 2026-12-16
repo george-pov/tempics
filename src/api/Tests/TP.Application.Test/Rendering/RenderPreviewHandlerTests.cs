@@ -21,7 +21,7 @@ public sealed class RenderPreviewHandlerTests
     public RenderPreviewHandlerTests()
     {
         _renderer = new Mock<IAxamlRenderer>(MockBehavior.Strict);
-        _handler = new RenderPreviewHandler(new AssetResolver(_assets.Object), _renderer.Object);
+        _handler = new RenderPreviewHandler(new ImageResourceResolver(_assets.Object), _renderer.Object);
     }
 
     [Fact]

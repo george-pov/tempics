@@ -1,16 +1,10 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 
 namespace TP.AzureFunctions;
 
 internal static class JsonRequestReader
 {
-    private static readonly JsonSerializerOptions RequestJson = new(JsonSerializerDefaults.Web)
-    {
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
-    };
-
     public static async Task<(TRequest? Payload, bool TooLarge)> ReadAsync<TRequest>(
         HttpRequest request,
         CancellationToken cancellationToken,
@@ -42,7 +36,7 @@ internal static class JsonRequestReader
 
         body.Position = 0;
         var payload = await JsonSerializer.DeserializeAsync<TRequest>(
-            body, RequestJson, cancellationToken);
+            body, JsonConfiguration.RequestOptions, cancellationToken);
         return (payload, false);
     }
 }

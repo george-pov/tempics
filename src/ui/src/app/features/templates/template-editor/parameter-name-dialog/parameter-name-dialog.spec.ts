@@ -18,14 +18,23 @@ describe('ParameterNameDialog', () => {
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
     const input = dialog.querySelector('input')!;
     const save = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    return { input, save };
+    return { dialog, input, save };
   }
+
+  it('keeps the type fixed when renaming an image parameter', () => {
+    const { dialog } = open({
+      title: 'Edit parameter',
+      templateId: 'invitation',
+      parameter: { id: 'photo-id', name: 'Photo', parameterType: 'image' },
+    });
+    expect(dialog.querySelector('[role="combobox"]')).toBeNull();
+  });
 
   it('requires a change to the original name before saving', () => {
     const { input, save } = open({
       title: 'Edit parameter',
       templateId: 'invitation',
-      parameter: { id: 'guest-id', name: 'Guest' },
+      parameter: { id: 'guest-id', name: 'Guest', parameterType: 'text' },
     });
     expect(input.value).toBe('Guest');
     input.value = ' Guest ';

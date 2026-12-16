@@ -118,8 +118,8 @@ export const routes: Routes = [
             title: 'Add Asset | Tempics',
             data: { breadcrumb: 'Add Asset' },
             loadComponent: () =>
-              import('@app/features/assets/asset-editor/asset-editor-page').then(
-                (m) => m.AssetEditorPage,
+              import('@app/features/assets/asset-upload/asset-upload-page').then(
+                (m) => m.AssetUploadPage,
               ),
           },
         ],

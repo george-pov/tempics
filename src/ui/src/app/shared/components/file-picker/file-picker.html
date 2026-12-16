@@ -1,0 +1,19 @@
+<label>
+  {{ label() }}
+  <input
+    #picker
+    type="file"
+    name="file"
+    [accept]="accept()"
+    [disabled]="disabled()"
+    hidden
+    required
+    (change)="file.set(picker.files?.[0] ?? null)"
+  />
+</label>
+<div class="app-actions">
+  <app-button appearance="outlined" [disabled]="disabled()" (click)="picker.click()">
+    <ng-content>Choose file</ng-content>
+  </app-button>
+  <span class="filename" role="status">{{ file()?.name ?? 'No file chosen' }}</span>
+</div>

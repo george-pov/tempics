@@ -20,6 +20,21 @@ identifies one blob in `template-assets` regardless of format. The blob
 content type identifies the format. Listing reads dimensions from metadata.
 AXAML previews and generated images remain PNG.
 
+## Image Generation
+
+`POST /api/images` accepts `multipart/form-data`. Send `templateId` as a text
+field and one part per parameter of the caller's template. Use each parameter's
+GUID as the field name. Send text as a string and images as file parts.
+Templates without parameters require only `templateId`.
+
+The API accepts up to four files of 5 MiB each, with 128 KiB for text and
+multipart overhead. It checks the same formats and dimensions as asset uploads.
+Use `<Image Source="{DynamicResource Parameter_Photo}" />` for an image
+parameter named `Photo`. The API matches the uploaded file by parameter ID
+and uses the declared name for the resource. The file is available only
+during generation and is never saved as a reusable asset. Draft previews
+have no uploaded parameter images. Text parameters still use `[[Name]]`.
+
 ## Render Boundaries
 
 Draft previews and generated images resolve uploaded assets from the
@@ -34,9 +49,12 @@ An unavailable asset store returns HTTP 503 (`asset_unavailable`).
 Blob Storage configuration is required at startup. Previews without asset
 references make no asset storage requests.
 
-The shared in-process Avalonia renderer registers each resolved bitmap as
-`Asset_<key>` in the current window before attaching the control and
-disposes the bitmaps when the render finishes.
+The [image resource resolver](../../src/api/TP.Application/Rendering/ImageResourceResolver.cs)
+combines saved assets and decoded image parameters into one case-sensitive
+dictionary. Templates cannot declare local `x:Key` values starting with
+`Asset_` or `Parameter_`.
+The shared in-process Avalonia renderer registers the bitmaps in the current
+window before attaching the control and disposes them when the render finishes.
 
 Rendering is serialized. Once a synchronous render starts, cancellation cannot
 interrupt it. Treat AXAML as untrusted. The current renderer has no sandbox or

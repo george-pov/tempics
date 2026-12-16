@@ -25,9 +25,9 @@ public sealed class RenderPreviewTests
         assets.Setup(store => store.FindAsync(owner, "Logo", token)).ReturnsAsync(new AssetContent(logo, "image/png"));
         var renderer = new Mock<IAxamlRenderer>(MockBehavior.Strict);
         renderer.Setup(r => r.RenderAsync(It.IsAny<ReadOnlyMemory<byte>>(),
-                It.Is<IReadOnlyDictionary<string, byte[]>>(map => map.Count == 1 && map["Logo"] == logo), token))
+                It.Is<IReadOnlyDictionary<string, byte[]>>(map => map.Count == 1 && map["Asset_Logo"] == logo), token))
             .ReturnsAsync(new RenderImageResult([4, 5]));
-        var handler = new RenderPreviewHandler(new AssetResolver(assets.Object), renderer.Object);
+        var handler = new RenderPreviewHandler(new ImageResourceResolver(assets.Object), renderer.Object);
 
         var response = await new RenderPreview(handler).RunAsync(request.Request, token);
 

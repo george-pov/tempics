@@ -14,8 +14,7 @@ Use this hierarchy:
 2. `README.md`: concise human-facing table of contents for durable docs.
 3. `docs/`: durable product, architecture, API, UI, development, and
    operations documentation.
-4. `.work/`: local-only agent workflow records, feature plans, task lists,
-   validation notes, reviews, decisions, and transient artifacts.
+4. `.work/`: optional local records and transient artifacts.
 
 `docs/product.md` owns the future product target. Other durable docs describe
 current behavior, supported procedures, and applicable engineering standards.
@@ -33,21 +32,13 @@ Before changing code:
 1. Read this file.
 2. Read `docs/README.md` and the relevant durable documents.
 3. Inspect the relevant source, project, and test files.
-4. Inspect matching records under `.work/features/` with hidden and ignored
-   files included.
-5. Check the worktree with `git status --short` and preserve unrelated changes.
+4. Check the worktree with `git status --short` and preserve unrelated changes.
 
-For narrow documentation changes, read this file, the files being changed, and
-any directly relevant `.work` record.
+For narrow documentation changes, read this file and the files being changed.
+Existing `.work/` records may provide context when relevant.
 
 ## Task Routing
 
-- Feature planning: inspect durable docs, current source, and the matching
-  `.work/features/` record, then follow the feature-record and approval rules
-  below.
-- Implementation: read the approved `plan.md` and `tasks.md`, confirm execution
-  approval, and update the task checkboxes and validation record as work
-  proceeds.
 - Frontend changes: read `docs/architecture.md`, `docs/ui/architecture.md`,
   `docs/ui/development/development-guidelines.md`,
   `docs/ui/development/naming-conventions.md`, and the relevant testing or
@@ -58,10 +49,8 @@ any directly relevant `.work` record.
   `docs/api/development/naming-conventions.md`, and
   `docs/api/development/testing.md`, then inspect `src/api/` and all
   affected consumers.
-- Reviews: compare source, tests, durable docs, the approved feature plan, and
-  task completion state. Record feature-specific findings in `review.md`.
-- Validation: record feature-specific evidence in `validation.md` and move only
-  durable operational guidance into `docs/`.
+- Reviews: compare source, tests, and durable docs against the user's
+  requirements. Report findings in the response by default.
 
 ## Repository Context
 
@@ -74,8 +63,7 @@ Html2B is historical and technical reference material, not part of the Tempics
 product story. Do not mention Html2B in `README.md`, durable product docs, or
 user-facing product copy.
 
-Do not copy Html2B assumptions without validating them for Tempics. Use
-`docs/product.md` for target ownership requirements and `docs/architecture.md`
+Use `docs/product.md` for target ownership requirements and `docs/architecture.md`
 for implemented boundaries.
 
 ## Repository Boundaries
@@ -91,68 +79,18 @@ Keep repository information in the correct location:
 - Human-facing durable documentation navigation belongs in `README.md`.
 - Agent workflow, implementation gaps, and transition notes belong in
   `AGENTS.md` or `.work/`.
-- Feature-specific plans, task lists, decisions, validation, and reviews belong
-  in `.work/features/`.
 
-## Feature Records
+## Scope And Authorization
 
-Create one numbered folder for each feature:
-
-```text
-.work/features/
-  001-example-feature/
-    plan.md
-    tasks.md
-    decisions.md
-    validation.md
-    review.md
-    notes.md
-```
-
-Folder names use `XXX-feature-name`, where `XXX` is the next zero-padded number
-and the name is short lowercase kebab-case. Start at `001`. Determine the next
-number by inspecting existing directories, including ignored files. Reuse an
-existing folder when refining the same feature.
-
-Required and optional records:
-
-- `plan.md` is the required high-level design and phased delivery plan.
-- `tasks.md` is created only after explicit plan approval and contains
-  implementation-ready tasks with checkboxes.
-- `decisions.md`, `validation.md`, `review.md`, and `notes.md` are optional and
-  should exist only when they carry useful feature-specific information.
-
-Use `P01`, `P02`, and so on for phases. Use sequential `T001`, `T002`, and so
-on for tasks; do not restart task numbering per phase. Checkbox state in
-`tasks.md` is the task-completion record.
-
-Plans must state the goal, current state, target state, non-goals, decisions,
-open questions, constraints, integration effects, security considerations,
-validation, recovery, and explicit approval gate. Organize phases as small
-end-to-end functional slices. `P01` should be the narrowest useful working path.
-
-Tasks must mirror the approved phases and name the files and symbols to create,
-modify, move, or delete. Include focused validation and observable proof in the
-same phase as the behavior.
-
-## Approval Gates
-
-Planning, task design, implementation, live Azure changes, deployment,
-destructive actions, and Git operations are separate authorization boundaries.
-
-- A request to plan a feature authorizes only `plan.md` and required parent
-  directories. Do not create `tasks.md` or modify application code.
-- Create or update `tasks.md` only after the user explicitly approves the plan
-  or directly asks for tasks against it.
-- Do not implement tasks until the user explicitly approves task execution.
-- Clarification, review, or agreement with a design is not implementation
-  approval.
-- Implementation approval does not authorize deployment, live Azure changes,
-  destructive operations, commits, pushes, or pull requests.
-
-During plan or task design, use read-only inspection. Do not run builds, tests,
-restores, formatters, generators, migrations, application hosts, or other
-commands that create artifacts.
+- When the user requests implementation, proceed directly. No feature plan,
+  task list, or separate execution approval is required.
+- Create or update records in `.work/features/` only when the user explicitly
+  requests them. A plan and a task list can each be requested independently.
+- For planning, clarification, or review alone, use read-only inspection and
+  limit edits to any documents the user explicitly requests.
+- Obtain separate authorization for deployment, live Azure changes,
+  destructive actions, and Git operations that change state, including
+  commits, pushes, and pull requests.
 
 ## Product And Operations Routing
 
@@ -199,8 +137,8 @@ commands that create artifacts.
 ## Validation
 
 After implementation changes, run the smallest validation that covers the
-changed surface. Record completed checks and any skipped validation, reason,
-risk, and recovery path in the active feature record when one exists.
+changed surface. Report completed checks in the response. For skipped checks,
+explain the reason, risk, and recovery path.
 
 For documentation-only changes, read back changed files, verify links and paths,
 search for stale names, and run `git diff --check`.

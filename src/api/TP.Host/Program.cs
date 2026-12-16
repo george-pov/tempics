@@ -1,4 +1,5 @@
 using Azure.Monitor.OpenTelemetry.Exporter;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Azure.Functions.Worker.OpenTelemetry;
@@ -12,6 +13,7 @@ using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.Avalonia.Assets;
 using TP.Avalonia.Rendering;
+using TP.AzureFunctions;
 using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
 using TP.BlobStorage;
@@ -20,13 +22,14 @@ using TP.TableStorage;
 var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
+builder.Services.Configure<JsonOptions>(JsonConfiguration.ConfigureResponses);
 builder.UseMiddleware<ApiExceptionMiddleware>();
 builder.UseMiddleware<BearerTokenMiddleware>();
 builder.Services.AddApiAuth(builder.Configuration);
 
 builder.Services.AddSingleton<AvaloniaRenderHost>();
 builder.Services.AddSingleton<IAxamlRenderer, AvaloniaAxamlRenderer>();
-builder.Services.AddTransient<AssetResolver>();
+builder.Services.AddTransient<ImageResourceResolver>();
 builder.Services.AddTransient<RenderPreviewHandler>();
 
 builder.Services.AddTableStorage(builder.Configuration);

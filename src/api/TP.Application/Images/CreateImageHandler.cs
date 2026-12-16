@@ -14,7 +14,8 @@ namespace TP.Application.Images;
 public sealed class CreateImageHandler(
     FindTemplateHandler findTemplate,
     IParameterRepository parameters,
-    AssetResolver assetResolver,
+    IAssetDecoder decoder,
+    ImageResourceResolver resourceResolver,
     IAxamlRenderer renderer,
     IImageRepository repository,
     TimeProvider timeProvider,
@@ -26,45 +27,90 @@ public sealed class CreateImageHandler(
         CreateImageCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(blobStore);
         cancellationToken.ThrowIfCancellationRequested();
 
         var template = await findTemplate.RequireAsync(command.UserId, command.TemplateId, cancellationToken);
-        var axaml = await ExpandTemplateAsync(template, command.Values, cancellationToken);
-        var assets = await assetResolver.ResolveAsync(command.UserId, template.Axaml, cancellationToken);
-        var rendered = await renderer.RenderAsync(axaml, assets, cancellationToken);
+        var (axaml, resources) = await PrepareRenderAsync(template, command.Values, cancellationToken);
+        var rendered = await renderer.RenderAsync(axaml, resources, cancellationToken);
         return await SaveImageAsync(template, rendered, cancellationToken);
     }
 
-    private async Task<byte[]> ExpandTemplateAsync(
+    private async Task<(byte[] Axaml, IReadOnlyDictionary<string, byte[]> Resources)> PrepareRenderAsync(
         Template template, IReadOnlyList<ParameterValue> values, CancellationToken cancellationToken)
     {
         var definitions = await parameters.ListAsync(template.UserId, template.Id, cancellationToken);
-        var replacements = GetReplacements(definitions, values);
-        return Encoding.UTF8.GetBytes(Substitute(template.Axaml, replacements));
+        var bindings = BindParameters(definitions, values, cancellationToken);
+        var axaml = Substitute(template.Axaml, bindings.Replacements);
+        var resources = await resourceResolver.BuildResourcesAsync(
+            template.UserId, template.Axaml, bindings.ImageParameters, cancellationToken);
+        return (Encoding.UTF8.GetBytes(axaml), resources);
     }
 
-    private static Dictionary<string, string> GetReplacements(
-        IReadOnlyList<TemplateParameter> definitions, IReadOnlyList<ParameterValue> values)
+    private TemplateBindings BindParameters(
+        IReadOnlyList<TemplateParameter> definitions, IReadOnlyList<ParameterValue> values,
+        CancellationToken cancellationToken)
     {
         if (definitions.Count != values.Count)
         {
             throw new ImageInputException();
         }
 
-        var names = definitions.ToDictionary(parameter => parameter.Id, parameter => parameter.Name);
-        var replacements = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var item in values)
+        var remaining = definitions.ToDictionary(parameter => parameter.Id);
+        var bindings = new TemplateBindings();
+        foreach (var value in values)
         {
-            if (string.IsNullOrWhiteSpace(item.Value) || !names.Remove(item.ParameterId, out var name))
-            {
-                throw new ImageInputException();
-            }
-
-            replacements[$"[[{name}]]"] = SecurityElement.Escape(item.Value);
+            cancellationToken.ThrowIfCancellationRequested();
+            var parameter = TakeParameter(remaining, value.ParameterId);
+            ApplyParameter(parameter, value, bindings);
         }
 
-        return replacements;
+        return bindings;
+    }
+
+    private static TemplateParameter TakeParameter(
+        Dictionary<Guid, TemplateParameter> remaining, Guid parameterId)
+    {
+        if (!remaining.Remove(parameterId, out var parameter))
+        {
+            throw new ImageInputException();
+        }
+
+        return parameter;
+    }
+
+    private void ApplyParameter(TemplateParameter parameter, ParameterValue value, TemplateBindings bindings)
+    {
+        switch (parameter.ParameterType)
+        {
+            case ParameterType.Text:
+                bindings.Replacements[$"[[{parameter.Name}]]"] = GetEscapedText(value);
+                break;
+            case ParameterType.Image:
+                bindings.ImageParameters.Add((parameter.Name, DecodeImage(value)));
+                break;
+            default:
+                throw new ImageInputException();
+        }
+    }
+
+    private static string GetEscapedText(ParameterValue value)
+    {
+        if (!value.ImageBytes.IsEmpty || string.IsNullOrWhiteSpace(value.Value))
+        {
+            throw new ImageInputException();
+        }
+
+        return SecurityElement.Escape(value.Value);
+    }
+
+    private byte[] DecodeImage(ParameterValue value)
+    {
+        if (value.Value is not null || value.ImageBytes.IsEmpty)
+        {
+            throw new ImageInputException();
+        }
+
+        return decoder.Decode(value.ImageBytes).ImageBytes.ToArray();
     }
 
     private static string Substitute(string axaml, IReadOnlyDictionary<string, string> replacements)
@@ -113,5 +159,11 @@ public sealed class CreateImageHandler(
         await blobStore.UploadAsync(blobName, rendered.PngBytes, ImageContentTypes.Png, cancellationToken);
         await repository.CreateAsync(image.UserId, summary, blobName, cancellationToken);
         return summary;
+    }
+
+    private sealed class TemplateBindings
+    {
+        public Dictionary<string, string> Replacements { get; } = new(StringComparer.Ordinal);
+        public List<(string Name, byte[] Bytes)> ImageParameters { get; } = [];
     }
 }

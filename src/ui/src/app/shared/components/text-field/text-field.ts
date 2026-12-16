@@ -29,6 +29,7 @@ export class TextField {
   readonly showCharacterCount = input(false, { transform: booleanAttribute });
   readonly monospace = input(false, { transform: booleanAttribute });
 
+  protected readonly errorMatcher = { isErrorState: () => !!this.error() };
   protected readonly fieldId = `app-text-field-${++TextField.fieldIdCounter}`;
   protected readonly descriptionId = `${this.fieldId}-description`;
   private readonly controlValue = toSignal(

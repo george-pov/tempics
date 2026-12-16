@@ -1,0 +1,39 @@
+<h1 class="app-mt-0 app-mb-6">Add Asset</h1>
+
+<form
+  class="app-grid app-gap-2"
+  autocomplete="off"
+  novalidate
+  (submit)="$event.preventDefault(); save()"
+  (reset)="discardChanges()"
+>
+  <app-text-field
+    class="app-col-sm-6"
+    label="Key"
+    [control]="keyControl"
+    [hint]="key().hint"
+    [error]="keyError()"
+    (focusout)="keyControl.setValue(key().value)"
+  />
+
+  <app-file-picker
+    class="app-mt-2"
+    label="Image"
+    [accept]="imageTypes"
+    [disabled]="isSaving()"
+    [(file)]="file"
+    >Choose image</app-file-picker
+  >
+  <small>{{ imageHint }}</small>
+
+  @if (previewUrl(); as url) {
+    <img [src]="url" [alt]="file()?.name ?? ''" />
+  }
+
+  <div class="app-actions app-actions-end app-actions-stack-mobile app-mt-2">
+    <app-button type="reset" appearance="text" [disabled]="!canCancel()">Cancel</app-button>
+    <app-button type="submit" [disabled]="!canSave()">{{
+      isSaving() ? messages.saving : 'Save'
+    }}</app-button>
+  </div>
+</form>

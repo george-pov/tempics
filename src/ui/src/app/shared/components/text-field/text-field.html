@@ -6,7 +6,7 @@
       [id]="fieldId"
       [formControl]="control()"
       [class.is-monospace]="monospace()"
-      [attr.aria-invalid]="error() ? 'true' : null"
+      [errorStateMatcher]="errorMatcher"
       rows="8"
     ></textarea>
   } @else {
@@ -16,7 +16,7 @@
       type="text"
       [formControl]="control()"
       [class.is-monospace]="monospace()"
-      [attr.aria-invalid]="error() ? 'true' : null"
+      [errorStateMatcher]="errorMatcher"
     />
   }
   @if (error() || hint()) {

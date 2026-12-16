@@ -16,6 +16,7 @@ public sealed class CreateImageHandlerTests
     private readonly Mock<ITemplateRepository> _templates;
     private readonly Mock<IParameterRepository> _parameters;
     private readonly Mock<IAssetRepository> _assets = new(MockBehavior.Strict);
+    private readonly Mock<IAssetDecoder> _decoder = new(MockBehavior.Strict);
     private readonly Mock<IAxamlRenderer> _renderer;
     private readonly Mock<IImageRepository> _images;
     private readonly Mock<IBlobStore> _blobStore;
@@ -32,14 +33,15 @@ public sealed class CreateImageHandlerTests
         _time = new Mock<TimeProvider>(MockBehavior.Strict);
 
         _handler = new CreateImageHandler(
-            new FindTemplateHandler(_templates.Object), _parameters.Object, new AssetResolver(_assets.Object), _renderer.Object,
+            new FindTemplateHandler(_templates.Object), _parameters.Object, _decoder.Object,
+            new ImageResourceResolver(_assets.Object), _renderer.Object,
             _images.Object, _time.Object, _blobStore.Object);
     }
 
     [Fact]
     public async Task HandleAsync_AssetAndText_ResolvesOriginalKeyAndRendersExpandedText()
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var guest = TextParameter("Guest");
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), [new(guest.Id, "Sam")]);
         const string markup = """
             <Grid xmlns="https://github.com/avaloniaui">
@@ -51,7 +53,7 @@ public sealed class CreateImageHandlerTests
         _assets.Setup(store => store.FindAsync(command.UserId, "Logo", TestContext.Current.CancellationToken))
             .ReturnsAsync(new AssetContent(logo, "image/png"));
 
-        await AssertRenderAsync(command, [guest], markup, markup.Replace("[[Guest]]", "Sam"), logo);
+        await AssertRenderAsync(command, [guest], markup, markup.Replace("[[Guest]]", "Sam"), ("Asset_Logo", logo));
     }
 
     [Fact]
@@ -74,7 +76,7 @@ public sealed class CreateImageHandlerTests
     [Fact]
     public async Task HandleAsync_ParameterizedSource_RejectsBeforeAssetRead()
     {
-        var name = TemplateParameter.Create(Guid.NewGuid(), "Name");
+        var name = TextParameter("Name");
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), [new(name.Id, "Logo")]);
         SetupTemplate(command, [name], """
             <Image xmlns="https://github.com/avaloniaui" Source="{DynamicResource Asset_[[Name]]}" />
@@ -147,9 +149,9 @@ public sealed class CreateImageHandlerTests
     [Fact]
     public async Task HandleAsync_Values_OnlyReplacesMatchingOriginalTokens()
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
-        var greeting = TemplateParameter.Create(Guid.NewGuid(), "Greeting");
-        var unused = TemplateParameter.Create(Guid.NewGuid(), "Unused");
+        var guest = TextParameter("Guest");
+        var greeting = TextParameter("Greeting");
+        var unused = TextParameter("Unused");
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(),
             [new(greeting.Id, "Hi [[Guest]]"), new(unused.Id, "ignored"), new(guest.Id, " Sam & \"Jo\" <3 ")]);
         const string markup = """<TextBlock Text="[[Greeting]]:[[Guest]][[Guest]][[guest]][[Missing]]" />""";
@@ -166,7 +168,7 @@ public sealed class CreateImageHandlerTests
     [InlineData("<TextBlock>Hello</TextBlock>", "<TextBlock>Hello</TextBlock>")]
     public async Task HandleAsync_OptionalMatch_RendersLiteralText(string markup, string expected)
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var guest = TextParameter("Guest");
         var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), [new(guest.Id, "{Binding Name}")]);
 
         await AssertRenderAsync(command, [guest], markup, expected);
@@ -178,38 +180,122 @@ public sealed class CreateImageHandlerTests
     [InlineData("  \t")]
     public async Task HandleAsync_BlankValue_RejectsUnusedParameter(string? value)
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var guest = TextParameter("Guest");
         await AssertInvalidAsync([guest], [new(guest.Id, value!)]);
     }
 
     [Fact]
     public async Task HandleAsync_MissingValue_DoesNotRenderOrSave()
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var guest = TextParameter("Guest");
         await AssertInvalidAsync([guest], []);
     }
 
     [Fact]
     public async Task HandleAsync_DuplicateId_CannotReplaceMissingValue()
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
-        var greeting = TemplateParameter.Create(Guid.NewGuid(), "Greeting");
+        var guest = TextParameter("Guest");
+        var greeting = TextParameter("Greeting");
         await AssertInvalidAsync([guest, greeting], [new(guest.Id, "Sam"), new(guest.Id, "Joe")]);
     }
 
     [Fact]
     public async Task HandleAsync_UnknownId_DoesNotRenderOrSave()
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var guest = TextParameter("Guest");
         await AssertInvalidAsync([guest], [new(Guid.NewGuid(), "Sam")]);
     }
 
     [Fact]
     public async Task HandleAsync_ExcessiveExpansion_DoesNotRenderOrSave()
     {
-        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var guest = TextParameter("Guest");
         var markup = string.Concat(Enumerable.Repeat("[[Guest]]", 1025));
         await AssertInvalidAsync([guest], [new(guest.Id, new string('x', 1024))], markup);
+    }
+
+    [Fact]
+    public async Task HandleAsync_MixedValues_BindsDecodedImageAndOnlySubstitutesText()
+    {
+        var guest = TextParameter("Guest");
+        var photo = TemplateParameter.Create(Guid.NewGuid(), "Photo", ParameterType.Image);
+        ReadOnlyMemory<byte> bytes = new byte[] { 4, 5, 6 };
+        var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(),
+            [new(photo.Id, ImageBytes: bytes), new(guest.Id, "Sam")]);
+        byte[] decoded = [7, 8, 9];
+        _decoder.Setup(decoder => decoder.Decode(bytes)).Returns(new DecodedAsset(1, 1, "image/png", decoded));
+        const string markup = """
+            <Grid xmlns="https://github.com/avaloniaui">
+              <Image Source="{DynamicResource Parameter_Photo}" />
+              <Image Source="{DynamicResource Parameter_Photo}" />
+              <TextBlock Text="[[Guest]] [[Photo]]" />
+            </Grid>
+            """;
+
+        await AssertRenderAsync(command, [guest, photo], markup, markup.Replace("[[Guest]]", "Sam"),
+            ("Parameter_Photo", decoded));
+
+        _decoder.Verify(decoder => decoder.Decode(bytes), Times.Once);
+        _assets.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task HandleAsync_SameName_KeepsAssetAndImageParameterSeparate()
+    {
+        var photo = TemplateParameter.Create(Guid.NewGuid(), "Photo", ParameterType.Image);
+        byte[] saved = [1, 2];
+        byte[] uploaded = [3, 4];
+        var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), [new(photo.Id, ImageBytes: uploaded)]);
+        _decoder.Setup(decoder => decoder.Decode(uploaded)).Returns(new DecodedAsset(1, 1, "image/png", uploaded));
+        _assets.Setup(store => store.FindAsync(command.UserId, "Photo", TestContext.Current.CancellationToken))
+            .ReturnsAsync(new AssetContent(saved, "image/png"));
+        const string markup = """
+            <Grid xmlns="https://github.com/avaloniaui">
+              <Image Source="{DynamicResource Asset_Photo}" />
+              <Image Source="{DynamicResource Parameter_Photo}" />
+            </Grid>
+            """;
+
+        await AssertRenderAsync(command, [photo], markup, markup, ("Asset_Photo", saved), ("Parameter_Photo", uploaded));
+    }
+
+    [Fact]
+    public async Task HandleAsync_FileForText_RejectsBeforeDecoding()
+    {
+        var guest = TextParameter("Guest");
+        await AssertInvalidAsync([guest], [new(guest.Id, ImageBytes: new byte[] { 1 })]);
+        _decoder.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task HandleAsync_InvalidImage_DoesNotRenderOrSave()
+    {
+        var photo = TemplateParameter.Create(Guid.NewGuid(), "Photo", ParameterType.Image);
+        var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(),
+            [new(photo.Id, ImageBytes: new byte[] { 1 })]);
+        SetupTemplate(command, [photo], "<Border />");
+        _decoder.Setup(decoder => decoder.Decode(It.IsAny<ReadOnlyMemory<byte>>()))
+            .Throws(new AssetInputException());
+
+        await Assert.ThrowsAsync<AssetInputException>(() =>
+            _handler.HandleAsync(command, TestContext.Current.CancellationToken));
+
+        _renderer.VerifyNoOtherCalls();
+        _blobStore.VerifyNoOtherCalls();
+        _images.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task HandleAsync_ImageParameter_RejectsTextBeforeAssetLookup()
+    {
+        var photo = TemplateParameter.Create(Guid.NewGuid(), "Photo", ParameterType.Image);
+        const string markup = """
+            <Image xmlns="https://github.com/avaloniaui" Source="{DynamicResource Asset_Logo}" />
+            """;
+
+        await AssertInvalidAsync([photo], [new(photo.Id, "arbitrary text")], markup);
+
+        _assets.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -240,15 +326,20 @@ public sealed class CreateImageHandlerTests
         Assert.Same(failure, actual);
     }
 
+    private static TemplateParameter TextParameter(string name) =>
+        TemplateParameter.Create(Guid.NewGuid(), name, ParameterType.Text);
+
     private async Task AssertRenderAsync(CreateImageCommand command,
-        IReadOnlyList<TemplateParameter> definitions, string markup, string expected, byte[]? logo = null)
+        IReadOnlyList<TemplateParameter> definitions, string markup, string expected,
+        params (string Key, byte[] Bytes)[] expectedResources)
     {
         var token = TestContext.Current.CancellationToken;
         SetupTemplate(command, definitions, markup);
         _renderer.Setup(renderer => renderer.RenderAsync(
                 It.Is<ReadOnlyMemory<byte>>(bytes => Encoding.UTF8.GetString(bytes.ToArray()) == expected),
-                It.Is<IReadOnlyDictionary<string, byte[]>>(assets =>
-                    logo == null ? assets.Count == 0 : assets.Count == 1 && assets["Logo"] == logo), token))
+                It.Is<IReadOnlyDictionary<string, byte[]>>(resources =>
+                    resources.Count == expectedResources.Length &&
+                    expectedResources.All(item => resources[item.Key].SequenceEqual(item.Bytes))), token))
             .ReturnsAsync(new RenderImageResult(new byte[] { 1 }));
         _time.Setup(provider => provider.GetUtcNow()).Returns(DateTimeOffset.UnixEpoch);
         _blobStore.Setup(store => store.UploadAsync(

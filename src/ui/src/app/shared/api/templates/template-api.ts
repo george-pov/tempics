@@ -2,8 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { RUNTIME_CONFIG } from '@app/core/config/config-token';
+import type { CreateParameterRequest } from './models/create-parameter-request';
 import type { ParameterListResponse } from './models/parameter-list-response';
-import type { SaveParameterRequest } from './models/save-parameter-request';
+import type { RenameParameterRequest } from './models/rename-parameter-request';
 import type { SaveTemplateRequest } from './models/save-template-request';
 import type { TemplateDetail } from './models/template-detail';
 import type { TemplateListResponse } from './models/template-list-response';
@@ -33,13 +34,15 @@ export class TemplateApi {
     return this.http.get<ParameterListResponse>(this.parametersUrl(templateId));
   }
 
-  createParameter(templateId: string, name: string): Observable<TemplateParameter> {
-    const request: SaveParameterRequest = { name };
+  createParameter(
+    templateId: string,
+    request: CreateParameterRequest,
+  ): Observable<TemplateParameter> {
     return this.http.post<TemplateParameter>(this.parametersUrl(templateId), request);
   }
 
   updateParameter(templateId: string, parameterId: string, name: string): Observable<void> {
-    const request: SaveParameterRequest = { name };
+    const request: RenameParameterRequest = { name };
     return this.http.put<void>(this.parameterUrl(templateId, parameterId), request);
   }
 

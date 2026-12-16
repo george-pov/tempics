@@ -25,7 +25,7 @@ Preserve API field names such as `template` when mapping requests and responses.
 | Reactive field value | `*Value` | `markupValue` |
 | Validation message | `*Error` | `markupError` |
 | RxJS subscription | `*Subscription` | `previewSubscription` |
-| HTTP request body | `*Request` | `SaveParameterRequest` |
+| HTTP request body | `*Request` | `CreateParameterRequest` |
 | Workflow state type | `*State` | `ParameterListState` |
 | Active operation | `is*` | `isSaving` |
 | Available action | `can*` | `canDelete` |
