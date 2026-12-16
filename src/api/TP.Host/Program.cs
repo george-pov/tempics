@@ -5,10 +5,12 @@ using Microsoft.Azure.Functions.Worker.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenTelemetry;
+using TP.Application.Assets;
 using TP.Application.Images;
 using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Templates;
+using TP.Avalonia.Assets;
 using TP.Avalonia.Rendering;
 using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
@@ -24,16 +26,19 @@ builder.Services.AddApiAuth(builder.Configuration);
 
 builder.Services.AddSingleton<AvaloniaRenderHost>();
 builder.Services.AddSingleton<IAxamlRenderer, AvaloniaAxamlRenderer>();
+builder.Services.AddTransient<AssetResolver>();
 builder.Services.AddTransient<RenderPreviewHandler>();
 
 builder.Services.AddTableStorage(builder.Configuration);
+builder.Services.AddBlobStorage(builder.Configuration, "generated-images");
+builder.Services.AddSingleton<IAssetDecoder, AssetImageDecoder>();
+builder.Services.AddTransient<CreateAssetHandler>();
+builder.Services.AddTransient<ListAssetsHandler>();
+builder.Services.AddTransient<FindAssetHandler>();
 builder.Services.AddTransient<IListImagesHandler, ListImagesHandler>();
-if (builder.Services.TryAddBlobStorage(builder.Configuration, "generated-images"))
-{
-    builder.Services.AddTransient<ICreateImageHandler, CreateImageHandler>();
-    builder.Services.AddTransient<IGetImageHandler, GetImageHandler>();
-    builder.Services.AddTransient<DeleteImageHandler>();
-}
+builder.Services.AddTransient<ICreateImageHandler, CreateImageHandler>();
+builder.Services.AddTransient<IGetImageHandler, GetImageHandler>();
+builder.Services.AddTransient<DeleteImageHandler>();
 
 builder.Services.AddTransient<CreateTemplateHandler>();
 builder.Services.AddTransient<ListTemplatesHandler>();

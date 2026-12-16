@@ -48,12 +48,10 @@ describe('TemplateListPage', () => {
     expect(page().querySelector('[role="progressbar"]')?.getAttribute('aria-label')).toContain(
       'Loading...',
     );
-    expect(page().textContent).not.toContain('no saved templates');
+    expect(page().textContent).not.toContain('No data available.');
     await load([]);
     expect(page().querySelector('[role="progressbar"]')).toBeNull();
-    expect(page().querySelector('[role="status"]')?.textContent).toContain(
-      'You have no saved templates yet.',
-    );
+    expect(page().querySelector('[role="status"]')?.textContent).toContain('No data available.');
   });
 
   it('renders an untrusted name as text', async () => {

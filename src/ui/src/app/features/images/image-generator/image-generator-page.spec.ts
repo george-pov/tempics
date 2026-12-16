@@ -159,7 +159,7 @@ describe('ImageGeneratorPage', () => {
     next.flush({ items: [] });
     fixture.detectChanges();
     expect(page.querySelector('[role="alert"]')).toBeNull();
-    expect(page.textContent).toContain('This template has no parameters.');
+    expect(page.textContent).toContain('No data available.');
     expect(generate.disabled).toBe(false);
   });
 });

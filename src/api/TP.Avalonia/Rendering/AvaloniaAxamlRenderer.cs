@@ -3,6 +3,8 @@ using global::Avalonia.Headless;
 using global::Avalonia.Markup.Xaml;
 using global::Avalonia.Media;
 using global::Avalonia.Media.Imaging;
+using SkiaSharp;
+using TP.Application.Assets;
 using TP.Application.Rendering;
 
 namespace TP.Avalonia.Rendering;
@@ -15,12 +17,13 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
 
     public async Task<RenderImageResult> RenderAsync(
         ReadOnlyMemory<byte> axaml,
+        IReadOnlyDictionary<string, byte[]> assets,
         CancellationToken cancellationToken)
     {
         try
         {
             return await renderHost.DispatchAsync(
-                () => Render(axaml), cancellationToken).ConfigureAwait(false);
+                () => Render(axaml, assets), cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -36,16 +39,16 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
     }
 
-    private static RenderImageResult Render(ReadOnlyMemory<byte> axaml)
+    private static RenderImageResult Render(ReadOnlyMemory<byte> axaml, IReadOnlyDictionary<string, byte[]> assets)
     {
-        using var input = new MemoryStream(axaml.ToArray(), writable: false);
-        var control = LoadRootControl(input);
+        var control = LoadRootControl(axaml);
         EnsureBundledFont();
-        return CapturePng(control);
+        return RenderWindow(control, assets);
     }
 
-    private static Control LoadRootControl(Stream input)
+    private static Control LoadRootControl(ReadOnlyMemory<byte> axaml)
     {
+        using var input = new MemoryStream(axaml.ToArray(), writable: false);
         var loaded = AvaloniaRuntimeXamlLoader.Load(
             input, localAssembly: typeof(AvaloniaAxamlRenderer).Assembly);
 
@@ -68,41 +71,87 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
     }
 
-    private static RenderImageResult CapturePng(Control control)
+    private static RenderImageResult RenderWindow(Control control, IReadOnlyDictionary<string, byte[]> assets)
     {
-        var window = new Window
+        var window = CreateWindow();
+        var bitmaps = new List<Bitmap>(assets.Count);
+        try
+        {
+            RegisterAssets(window, assets, bitmaps);
+            window.Content = control;
+            window.Show();
+            return CapturePng(window);
+        }
+        finally
+        {
+            CloseWindow(window, bitmaps);
+        }
+    }
+
+    private static Window CreateWindow() =>
+        new()
         {
             Width = ImageWidth,
             Height = ImageHeight,
             CanResize = false,
             WindowDecorations = WindowDecorations.None,
-            ShowInTaskbar = false,
-            Content = control
+            ShowInTaskbar = false
         };
 
+    private static void RegisterAssets(
+        Window window, IReadOnlyDictionary<string, byte[]> assets, List<Bitmap> bitmaps)
+    {
+        foreach (var (key, bytes) in assets)
+        {
+            var bitmap = LoadBitmap(bytes);
+            bitmaps.Add(bitmap);
+            window.Resources[AssetResolver.AssetPrefix + key] = bitmap;
+        }
+    }
+
+    private static Bitmap LoadBitmap(byte[] bytes)
+    {
+        var info = SKBitmap.DecodeBounds(bytes);
+        if (info.Width is <= 0 or > CreateAssetHandler.MaxDimension ||
+            info.Height is <= 0 or > CreateAssetHandler.MaxDimension)
+        {
+            throw new RenderImageException();
+        }
+
+        using var stream = new MemoryStream(bytes, writable: false);
+        return new Bitmap(stream);
+    }
+
+    private static RenderImageResult CapturePng(Window window)
+    {
+        using var bitmap = window.CaptureRenderedFrame() ?? throw new RenderImageException();
+        if (bitmap.PixelSize.Width != ImageWidth || bitmap.PixelSize.Height != ImageHeight)
+        {
+            throw new RenderImageException();
+        }
+
+        using var output = new MemoryStream();
+        bitmap.Save(output, PngBitmapEncoderOptions.Default);
+        if (output.Length == 0 || output.Length > MaxPngBytes)
+        {
+            throw new RenderImageException();
+        }
+
+        return new RenderImageResult(output.ToArray());
+    }
+
+    private static void CloseWindow(Window window, List<Bitmap> bitmaps)
+    {
         try
         {
-            window.Show();
-
-            using var bitmap = window.CaptureRenderedFrame()
-                ?? throw new RenderImageException();
-            if (bitmap.PixelSize.Width != ImageWidth || bitmap.PixelSize.Height != ImageHeight)
-            {
-                throw new RenderImageException();
-            }
-
-            using var output = new MemoryStream();
-            bitmap.Save(output, PngBitmapEncoderOptions.Default);
-            if (output.Length == 0 || output.Length > MaxPngBytes)
-            {
-                throw new RenderImageException();
-            }
-
-            return new RenderImageResult(output.ToArray());
+            window.Close();
         }
         finally
         {
-            window.Close();
+            foreach (var bitmap in bitmaps)
+            {
+                bitmap.Dispose();
+            }
         }
     }
 }

@@ -1,0 +1,14 @@
+@use 'src/styles/mixins' as app;
+@use 'src/styles/variables' as *;
+
+@include app.page-host;
+
+.assets-panel {
+  @include app.panel(0, $app-color-surface);
+  overflow: clip;
+}
+
+.status {
+  margin: 0;
+  padding: $app-space-6;
+}

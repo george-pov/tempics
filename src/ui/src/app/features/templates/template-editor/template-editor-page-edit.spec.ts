@@ -19,7 +19,7 @@ describe('TemplateEditorPage edit mode', () => {
   const nextId = '22222222-2222-2222-2222-222222222222';
   const saved: TemplateDetail = {
     id,
-    name: 'Event-invitation',
+    name: 'Event invitation',
     template: '<Border />\n  ',
   };
 
@@ -250,7 +250,7 @@ describe('TemplateEditorPage edit mode', () => {
 
   it('updates the template once with the trimmed name and exact markup while a save is pending', async () => {
     await load();
-    await edit(nameField(), '  Updated_invitation-v2  ');
+    await edit(nameField(), '  Updated invitation_v2  ');
     await edit(markupField(), '<Grid />\n  ');
     button(/save template/i).click();
     page()
@@ -259,7 +259,7 @@ describe('TemplateEditorPage edit mode', () => {
     await fixture.whenStable();
 
     expect(updateTemplate).toHaveBeenCalledExactlyOnceWith(id, {
-      name: 'Updated_invitation-v2',
+      name: 'Updated invitation_v2',
       template: '<Grid />\n  ',
     });
     expect(createTemplate).not.toHaveBeenCalled();
@@ -314,10 +314,10 @@ describe('TemplateEditorPage edit mode', () => {
 
   it('cancels the pending update on route change and saves the newly selected template', async () => {
     await load();
-    await edit(nameField(), 'Updated-first');
+    await edit(nameField(), 'Updated first');
     button(/save template/i).click();
     expect(updateTemplate).toHaveBeenCalledExactlyOnceWith(id, {
-      name: 'Updated-first',
+      name: 'Updated first',
       template: saved.template,
     });
     expect(updateResponse.observed).toBe(true);
@@ -330,11 +330,11 @@ describe('TemplateEditorPage edit mode', () => {
     detailResponses.get(nextId)!.next({ id: nextId, name: 'Second', template: '<Grid />' });
     detailResponses.get(nextId)!.complete();
     await fixture.whenStable();
-    await edit(nameField(), 'Updated-second');
+    await edit(nameField(), 'Updated second');
     button(/save template/i).click();
     expect(updateTemplate).toHaveBeenCalledTimes(2);
     expect(updateTemplate).toHaveBeenLastCalledWith(nextId, {
-      name: 'Updated-second',
+      name: 'Updated second',
       template: '<Grid />',
     });
     expect(updateResponses[1]?.observed).toBe(true);
@@ -408,7 +408,7 @@ describe('TemplateEditorPage edit mode', () => {
       await fixture.whenStable();
       expect(page().textContent).not.toContain('Deleting...');
       expect(button(/delete template/i).disabled).toBe(false);
-      await edit(nameField(), 'Updated-second');
+      await edit(nameField(), 'Updated second');
       expect(button(/save template/i).disabled).toBe(false);
 
       button(/delete template/i).click();

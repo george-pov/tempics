@@ -29,9 +29,7 @@ describe('ImageListPage', () => {
     response.next({ items: [] });
     await fixture.whenStable();
     expect(page.querySelector('[role="progressbar"]')).toBeNull();
-    expect(page.querySelector('[role="status"]')?.textContent).toContain(
-      'You have no generated images yet.',
-    );
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('No data available.');
   });
 
   it('shows the preview link, creation time and template name from the image summary', async () => {

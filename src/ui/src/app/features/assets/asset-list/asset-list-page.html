@@ -1,0 +1,33 @@
+<h1 class="app-mb-6">Assets</h1>
+
+<div class="assets-panel">
+  @if (assets.isLoading()) {
+    <div class="status">
+      <app-progress-bar />
+    </div>
+  } @else if (assets.hasValue()) {
+    @let items = assets.value().items;
+    @if (items.length) {
+      <ng-template #key let-asset>
+        <a routerLink="/assets/preview" [queryParams]="{ key: asset.key }">{{ asset.key }}</a>
+      </ng-template>
+      <app-data-table
+        label="Assets"
+        [rows]="items"
+        [columns]="[
+          { key: 'key', header: 'Key', cell: key },
+          { key: 'width', header: 'Width (px)' },
+          { key: 'height', header: 'Height (px)' },
+        ]"
+      />
+    } @else {
+      <p class="status" role="status">{{ messages.noData }}</p>
+    }
+  }
+
+  <div class="app-actions app-actions-end app-list-actions app-px-4">
+    <app-button-link route="/assets/new" appearance="filled" icon="add">
+      Add Asset
+    </app-button-link>
+  </div>
+</div>

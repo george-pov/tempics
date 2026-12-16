@@ -280,23 +280,23 @@ describe('TemplateEditorPage create mode', () => {
     expect(nameField().getAttribute('aria-invalid')).toBe('true');
     expect(button(/preview/i).disabled).toBe(false);
     expect(button(/cancel/i).disabled).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Enter a template name.');
+    expect(fixture.nativeElement.textContent).toContain('This field is required.');
   });
 
-  it('enforces the 100-character trimmed name limit', async () => {
-    await edit(nameField(), ` ${'x'.repeat(101)} `);
+  it('enforces the 64-character trimmed name limit', async () => {
+    await edit(nameField(), ` ${'x'.repeat(65)} `);
     expect(button(/save template/i).disabled).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('Max 100 characters.');
-    await edit(nameField(), ` ${'x'.repeat(100)} `);
+    expect(fixture.nativeElement.textContent).toContain('Max 64 characters.');
+    await edit(nameField(), ` ${'x'.repeat(64)} `);
     expect(button(/save template/i).disabled).toBe(false);
   });
 
   it('shows a name error and disables Save for unsupported characters', async () => {
-    await edit(nameField(), 'Event invitation!');
+    await edit(nameField(), 'Event-invitation');
     expect(button(/save template/i).disabled).toBe(true);
     expect(nameField().getAttribute('aria-invalid')).toBe('true');
     expect(fixture.nativeElement.textContent).toContain(
-      'Use only A-Z, a-z, 0-9, spaces, hyphens, and underscores.',
+      'Use only A-Z, a-z, 0-9, spaces, and underscores.',
     );
   });
 
@@ -330,7 +330,7 @@ describe('TemplateEditorPage create mode', () => {
 
   it('submits the trimmed name and exact AXAML once', async () => {
     const markup = `${DEFAULT_TEMPLATE.template}\n  `;
-    await edit(nameField(), '  Invitation_updated-v2  ');
+    await edit(nameField(), '  Invitation updated_v2  ');
     await edit(markupField(), markup);
     button(/save template/i).click();
     fixture.nativeElement
@@ -338,7 +338,7 @@ describe('TemplateEditorPage create mode', () => {
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     expect(createTemplate).toHaveBeenCalledExactlyOnceWith({
-      name: 'Invitation_updated-v2',
+      name: 'Invitation updated_v2',
       template: markup,
     });
     expect(updateTemplate).not.toHaveBeenCalled();

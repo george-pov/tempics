@@ -30,7 +30,8 @@ Create `src/api/TP.Host/local.settings.json` only if absent:
 Replace all four auth fixtures with your API settings; see
 [authentication](api/authentication.md#configuration). Preserve existing settings.
 With these settings, the API creates missing application tables and the private
-`generated-images` container in Azurite at startup. For a custom Azurite account,
+`generated-images` and `template-assets` containers in Azurite at startup.
+For a custom Azurite account,
 include its credentials and an explicit `BlobEndpoint` in the Blob connection string.
 
 From `src/ui/`, create the UI configuration only if absent:
@@ -93,7 +94,7 @@ generate an image to verify the setup. Stop each process with Ctrl+C.
 - API startup: check auth settings, the template storage setting, and Azurite.
 - Sign-in: check registration, redirect, user-flow link, and account access.
 - Browser request: check the API port and CORS.
-- 401 or 403: see [API responses](api/endpoints.md#responses).
+- For 401 or 403, check [API authentication](api/authentication.md).
 
 Build/test references: [API](api/development/build-and-test.md),
 [UI](ui/development/build-and-test.md).

@@ -5,8 +5,8 @@
     <app-text-field
       [control]="nameControl"
       label="Template name"
-      [hint]="nameHint"
-      [error]="nameError()"
+      [hint]="name().hint"
+      [error]="name().error"
       [showCharacterCount]="true"
     />
     <app-text-field

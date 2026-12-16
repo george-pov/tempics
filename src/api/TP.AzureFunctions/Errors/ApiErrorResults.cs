@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TP.Application.Assets;
+using TP.AzureFunctions.Assets;
 using TP.Application.Images;
 using TP.Application.Parameters;
 using TP.Domain.Templates;
@@ -15,6 +17,12 @@ namespace TP.AzureFunctions.Errors;
 
 public static class ApiErrorResults
 {
+    public static ObjectResult AssetNotFound(HttpRequest request) =>
+        Create(request, StatusCodes.Status404NotFound, "Asset not found", "asset_not_found");
+
+    public static ObjectResult AssetUnavailable(HttpRequest request) =>
+        Create(request, StatusCodes.Status503ServiceUnavailable, "Asset storage is unavailable", "asset_unavailable");
+
     public static ObjectResult BadRequest(HttpRequest request) =>
         Create(request, StatusCodes.Status400BadRequest, "Invalid template request", "template_invalid");
 
@@ -45,9 +53,6 @@ public static class ApiErrorResults
     public static ObjectResult ImageUnavailable(HttpRequest request) =>
         Create(request, StatusCodes.Status503ServiceUnavailable, "Image creation is unavailable", "image_unavailable");
 
-    public static ObjectResult ImageStoreUnavailable(HttpRequest request) =>
-        Create(request, StatusCodes.Status503ServiceUnavailable, "Image storage is unavailable", "image_unavailable");
-
     public static ObjectResult ImageNotFound(HttpRequest request) =>
         Create(request, StatusCodes.Status404NotFound, "Image not found", "image_not_found");
 
@@ -66,6 +71,11 @@ public static class ApiErrorResults
 
         return (functionName, exception) switch
         {
+            (nameof(CreateAsset) or nameof(GetAssets) or nameof(GetAsset), _) => FromAssetException(request, exception),
+            (nameof(RenderPreview) or nameof(CreateImage), AssetReferenceException) =>
+                Create(request, StatusCodes.Status400BadRequest, "Invalid asset reference", "asset_reference_invalid"),
+            (nameof(RenderPreview) or nameof(CreateImage), AssetUnavailableException) => AssetUnavailable(request),
+            (nameof(RenderPreview), UnauthorizedAccessException) => Unauthorized(request),
             (nameof(RenderPreview), _) => FromPreviewException(request, exception),
             (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
             (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(GetTemplates) or
@@ -81,6 +91,22 @@ public static class ApiErrorResults
                 "API request failed", "api_failed")
         };
     }
+
+    private static ObjectResult FromAssetException(HttpRequest request, Exception exception) =>
+        exception switch
+        {
+            UnauthorizedAccessException => Unauthorized(request),
+            AssetUnavailableException => AssetUnavailable(request),
+            AssetExistsException => Create(request, StatusCodes.Status409Conflict,
+                "Asset key already exists", "asset_exists"),
+            AssetInputException { Error: AssetInputError.TooLarge } => Create(request,
+                StatusCodes.Status413PayloadTooLarge, "Asset is too large", "asset_too_large"),
+            AssetInputException { Error: AssetInputError.Unsupported } => Create(request,
+                StatusCodes.Status415UnsupportedMediaType, "Unsupported asset type", "asset_unsupported"),
+            AssetInputException => Create(request, StatusCodes.Status400BadRequest,
+                "Invalid asset request", "asset_invalid"),
+            _ => Create(request, StatusCodes.Status500InternalServerError, "Asset operation failed", "asset_failed")
+        };
 
     private static ObjectResult FromPreviewException(HttpRequest request, Exception exception) =>
         exception switch

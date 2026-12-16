@@ -1,5 +1,6 @@
 using System.Text;
 using Moq;
+using TP.Application.Assets;
 using TP.Application.Images;
 using TP.Application.Parameters;
 using TP.Application.Rendering;
@@ -14,6 +15,7 @@ public sealed class CreateImageHandlerTests
 {
     private readonly Mock<ITemplateRepository> _templates;
     private readonly Mock<IParameterRepository> _parameters;
+    private readonly Mock<IAssetRepository> _assets = new(MockBehavior.Strict);
     private readonly Mock<IAxamlRenderer> _renderer;
     private readonly Mock<IImageRepository> _images;
     private readonly Mock<IBlobStore> _blobStore;
@@ -30,8 +32,59 @@ public sealed class CreateImageHandlerTests
         _time = new Mock<TimeProvider>(MockBehavior.Strict);
 
         _handler = new CreateImageHandler(
-            new FindTemplateHandler(_templates.Object), _parameters.Object, _renderer.Object,
+            new FindTemplateHandler(_templates.Object), _parameters.Object, new AssetResolver(_assets.Object), _renderer.Object,
             _images.Object, _time.Object, _blobStore.Object);
+    }
+
+    [Fact]
+    public async Task HandleAsync_AssetAndText_ResolvesOriginalKeyAndRendersExpandedText()
+    {
+        var guest = TemplateParameter.Create(Guid.NewGuid(), "Guest");
+        var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), [new(guest.Id, "Sam")]);
+        const string markup = """
+            <Grid xmlns="https://github.com/avaloniaui">
+              <Image Source="{DynamicResource Asset_Logo}" />
+              <TextBlock Text="[[Guest]]" />
+            </Grid>
+            """;
+        byte[] logo = [1, 2, 3];
+        _assets.Setup(store => store.FindAsync(command.UserId, "Logo", TestContext.Current.CancellationToken))
+            .ReturnsAsync(new AssetContent(logo, "image/png"));
+
+        await AssertRenderAsync(command, [guest], markup, markup.Replace("[[Guest]]", "Sam"), logo);
+    }
+
+    [Fact]
+    public async Task HandleAsync_MissingAsset_DoesNotRenderOrSave()
+    {
+        var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), []);
+        var token = TestContext.Current.CancellationToken;
+        SetupTemplate(command, [], """
+            <Image xmlns="https://github.com/avaloniaui" Source="{DynamicResource Asset_Logo}" />
+            """);
+        _assets.Setup(store => store.FindAsync(command.UserId, "Logo", token)).ReturnsAsync((AssetContent?)null);
+
+        await Assert.ThrowsAsync<AssetReferenceException>(() => _handler.HandleAsync(command, token));
+
+        _renderer.VerifyNoOtherCalls();
+        _images.VerifyNoOtherCalls();
+        _blobStore.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task HandleAsync_ParameterizedSource_RejectsBeforeAssetRead()
+    {
+        var name = TemplateParameter.Create(Guid.NewGuid(), "Name");
+        var command = new CreateImageCommand(Guid.NewGuid(), Guid.NewGuid(), [new(name.Id, "Logo")]);
+        SetupTemplate(command, [name], """
+            <Image xmlns="https://github.com/avaloniaui" Source="{DynamicResource Asset_[[Name]]}" />
+            """);
+
+        await Assert.ThrowsAsync<AssetReferenceException>(() =>
+            _handler.HandleAsync(command, TestContext.Current.CancellationToken));
+
+        _assets.VerifyNoOtherCalls();
+        _renderer.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -68,6 +121,7 @@ public sealed class CreateImageHandlerTests
             .ReturnsAsync([]);
         _renderer.Setup(value => value.RenderAsync(
                 It.Is<ReadOnlyMemory<byte>>(axaml => Encoding.UTF8.GetString(axaml.ToArray()) == template.Axaml),
+                It.Is<IReadOnlyDictionary<string, byte[]>>(assets => assets.Count == 0),
                 token))
             .ReturnsAsync(new RenderImageResult(png));
         _blobStore.Setup(store => store.UploadAsync(
@@ -170,7 +224,9 @@ public sealed class CreateImageHandlerTests
             .ReturnsAsync(template);
         _parameters.Setup(store => store.ListAsync(command.UserId, command.TemplateId, token))
             .ReturnsAsync([]);
-        _renderer.Setup(renderer => renderer.RenderAsync(It.IsAny<ReadOnlyMemory<byte>>(), token))
+        _renderer.Setup(renderer => renderer.RenderAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.Is<IReadOnlyDictionary<string, byte[]>>(assets => assets.Count == 0),
+            token))
             .ReturnsAsync(new RenderImageResult(new byte[] { 1 }));
         _time.Setup(provider => provider.GetUtcNow()).Returns(DateTimeOffset.UnixEpoch);
         _blobStore.Setup(store => store.UploadAsync(
@@ -185,12 +241,14 @@ public sealed class CreateImageHandlerTests
     }
 
     private async Task AssertRenderAsync(CreateImageCommand command,
-        IReadOnlyList<TemplateParameter> definitions, string markup, string expected)
+        IReadOnlyList<TemplateParameter> definitions, string markup, string expected, byte[]? logo = null)
     {
         var token = TestContext.Current.CancellationToken;
         SetupTemplate(command, definitions, markup);
         _renderer.Setup(renderer => renderer.RenderAsync(
-                It.Is<ReadOnlyMemory<byte>>(bytes => Encoding.UTF8.GetString(bytes.ToArray()) == expected), token))
+                It.Is<ReadOnlyMemory<byte>>(bytes => Encoding.UTF8.GetString(bytes.ToArray()) == expected),
+                It.Is<IReadOnlyDictionary<string, byte[]>>(assets =>
+                    logo == null ? assets.Count == 0 : assets.Count == 1 && assets["Logo"] == logo), token))
             .ReturnsAsync(new RenderImageResult(new byte[] { 1 }));
         _time.Setup(provider => provider.GetUtcNow()).Returns(DateTimeOffset.UnixEpoch);
         _blobStore.Setup(store => store.UploadAsync(
@@ -200,7 +258,8 @@ public sealed class CreateImageHandlerTests
             .Returns(Task.CompletedTask);
 
         await _handler.HandleAsync(command, token);
-        _renderer.Verify(renderer => renderer.RenderAsync(It.IsAny<ReadOnlyMemory<byte>>(), token), Times.Once);
+        _renderer.Verify(renderer => renderer.RenderAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<IReadOnlyDictionary<string, byte[]>>(), token), Times.Once);
     }
 
     private async Task AssertInvalidAsync(IReadOnlyList<TemplateParameter> definitions,

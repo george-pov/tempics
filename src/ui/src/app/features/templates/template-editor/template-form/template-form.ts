@@ -15,11 +15,11 @@ import { TextField } from '@app/shared/components/text-field/text-field';
 import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
 import { ActionState, type DeleteState } from '@app/shared/models/action-state';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
+import { validateName } from '@app/shared/name-validator';
 import type { EditorTemplate } from '@app/features/templates/models/editor-template';
 import type { TemplateDraft } from '@app/features/templates/models/template-draft';
 import { DraftPreview } from '@app/features/templates/template-editor/draft-preview/draft-preview';
 
-const MAX_TEMPLATE_NAME_LENGTH = 100;
 const MAX_MARKUP_LENGTH = 16_384;
 const FORMATTED_MARKUP_LIMIT = MAX_MARKUP_LENGTH.toLocaleString('en-US');
 
@@ -40,7 +40,6 @@ export class TemplateForm implements OnChanges {
   private submittedRawName = '';
 
   protected readonly messages = COMMON_MESSAGES;
-  protected readonly nameHint = `Use A-Z, a-z, 0-9, spaces, hyphens, and underscores. Max ${MAX_TEMPLATE_NAME_LENGTH} characters.`;
   protected readonly markupHint = `Preview request: max ${MAX_PREVIEW_BODY_BYTES / 1024} KB. Save: max ${FORMATTED_MARKUP_LIMIT} characters.`;
 
   protected readonly nameControl = new FormControl('', { nonNullable: true });
@@ -49,20 +48,10 @@ export class TemplateForm implements OnChanges {
   private readonly nameValue = toSignal(this.nameControl.valueChanges, {
     initialValue: this.nameControl.value,
   });
-  private readonly trimmedName = computed(() => this.nameValue().trim());
+  protected readonly name = computed(() => validateName(this.nameValue(), { allowSpaces: true }));
 
   private readonly markupValue = toSignal(this.markupControl.valueChanges, {
     initialValue: this.markupControl.value,
-  });
-
-  protected readonly nameError = computed(() => {
-    const name = this.trimmedName();
-    if (!name) return 'Enter a template name.';
-    if (name.length > MAX_TEMPLATE_NAME_LENGTH)
-      return `Max ${MAX_TEMPLATE_NAME_LENGTH} characters.`;
-    if (/[^A-Za-z0-9 _-]/.test(name))
-      return 'Use only A-Z, a-z, 0-9, spaces, hyphens, and underscores.';
-    return '';
   });
 
   protected readonly markupError = computed(() => {
@@ -83,7 +72,7 @@ export class TemplateForm implements OnChanges {
   protected readonly canSave = computed(
     () =>
       this.hasPendingChanges() &&
-      !this.nameError() &&
+      !this.name().error &&
       !this.markupError() &&
       this.actionState() === null,
   );
@@ -106,7 +95,7 @@ export class TemplateForm implements OnChanges {
   protected save(): void {
     if (!this.canSave()) return;
     this.submittedRawName = this.nameValue();
-    this.saveRequested.emit({ name: this.trimmedName(), template: this.markupValue() });
+    this.saveRequested.emit({ name: this.name().value, template: this.markupValue() });
   }
 
   protected discardChanges(): void {

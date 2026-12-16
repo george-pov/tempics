@@ -4,20 +4,14 @@ internal sealed record TemplateFields(string Name, string Template)
 {
     public static TemplateFields Parse(string? name, string? template)
     {
-        var normalizedName = name?.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedName))
+        if (!NameValidator.TryParse(name, out var normalizedName, allowSpaces: true))
         {
-            throw new TemplateFieldException(TemplateFieldError.EmptyName);
-        }
-
-        if (normalizedName.Length > 100)
-        {
-            throw new TemplateFieldException(TemplateFieldError.NameTooLong);
-        }
-
-        if (HasInvalidNameCharacters(normalizedName))
-        {
-            throw new TemplateFieldException(TemplateFieldError.InvalidNameCharacters);
+            throw new TemplateFieldException(normalizedName.Length switch
+            {
+                0 => TemplateFieldError.EmptyName,
+                > NameValidator.MaxLength => TemplateFieldError.NameTooLong,
+                _ => TemplateFieldError.InvalidNameCharacters
+            });
         }
 
         if (template?.Length > 16_384)
@@ -32,7 +26,4 @@ internal sealed record TemplateFields(string Name, string Template)
 
         return new TemplateFields(normalizedName, template);
     }
-
-    private static bool HasInvalidNameCharacters(string name) =>
-        name.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not (' ' or '-' or '_'));
 }

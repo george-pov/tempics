@@ -49,7 +49,8 @@ public sealed class CreateImageTests
         var body = JsonSerializer.Serialize(new { templateId = Guid.NewGuid(), values = new object?[] { null } });
         var request = HttpTestRequest.SignedIn(body).Request;
 
-        var response = await new CreateImage().RunAsync(request, TestContext.Current.CancellationToken);
+        var function = new CreateImage(Mock.Of<ICreateImageHandler>(MockBehavior.Strict));
+        var response = await function.RunAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(response).StatusCode);
     }
@@ -59,20 +60,9 @@ public sealed class CreateImageTests
     {
         var request = HttpTestRequest.SignedIn(new string('x', 128 * 1024 + 1)).Request;
 
-        var response = await new CreateImage().RunAsync(request, TestContext.Current.CancellationToken);
+        var function = new CreateImage(Mock.Of<ICreateImageHandler>(MockBehavior.Strict));
+        var response = await function.RunAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status413PayloadTooLarge, Assert.IsType<ObjectResult>(response).StatusCode);
-    }
-
-    [Fact]
-    public async Task RunAsync_NoHandler_ReturnsUnavailable()
-    {
-        var templateId = Guid.NewGuid();
-        var body = JsonSerializer.Serialize(new { templateId });
-        var request = HttpTestRequest.SignedIn(body).Request;
-        var function = new CreateImage();
-
-        var result = Assert.IsType<ObjectResult>(await function.RunAsync(request, CancellationToken.None));
-        Assert.Equal(StatusCodes.Status503ServiceUnavailable, result.StatusCode);
     }
 }

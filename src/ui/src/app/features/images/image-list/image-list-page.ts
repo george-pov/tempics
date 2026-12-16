@@ -22,12 +22,13 @@ export class ImageListPage {
   private readonly api = inject(ImageApi);
   private readonly snackbar = inject(SnackbarService);
 
+  protected readonly messages = COMMON_MESSAGES;
   protected readonly createdTime = (image: ImageSummary) => Date.parse(image.createdUtc);
 
   protected readonly images = rxResource({
     stream: () =>
       this.api
         .getImages()
-        .pipe(tap({ error: () => this.snackbar.openError(COMMON_MESSAGES.loadError) })),
+        .pipe(tap({ error: () => this.snackbar.openError(this.messages.loadError) })),
   });
 }

@@ -28,6 +28,10 @@ describe('ParameterNameDialog', () => {
       parameter: { id: 'guest-id', name: 'Guest' },
     });
     expect(input.value).toBe('Guest');
+    input.value = ' Guest ';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(input.getAttribute('aria-invalid')).not.toBe('true');
     expect(save.disabled).toBe(true);
   });
 
@@ -40,7 +44,7 @@ describe('ParameterNameDialog', () => {
     expect(save.disabled).toBe(false);
   });
 
-  it.each(['1Guest', 'Guest name', 'Guest-name', ' Guest', 'A'.repeat(65)])(
+  it.each(['1Guest', 'Guest name', 'Guest-name', '   ', 'A'.repeat(65)])(
     'marks %j invalid and disables Save',
     (name) => {
       const { input, save } = open({ title: 'Add parameter', templateId: 'invitation' });

@@ -32,11 +32,20 @@ public sealed class CreateParameterHandlerTests
             .Verifiable(Times.Once());
 
         var parameter = await _handler.HandleAsync(
-            new CreateParameterCommand(_userId, _templateId, "Guest_1"), CancellationToken.None);
+            new CreateParameterCommand(_userId, _templateId, "  Guest_1  "), CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, parameter.Id);
         Assert.Equal("Guest_1", parameter.Name);
         _parameters.Verify();
+    }
+
+    [Fact]
+    public async Task HandleAsync_InternalSpace_RejectsBeforeWrite()
+    {
+        await Assert.ThrowsAsync<ParameterInputException>(() => _handler.HandleAsync(
+            new CreateParameterCommand(_userId, _templateId, "Guest Name"), CancellationToken.None));
+
+        _parameters.VerifyNoOtherCalls();
     }
 
     [Fact]

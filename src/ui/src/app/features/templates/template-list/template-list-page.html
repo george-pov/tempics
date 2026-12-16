@@ -13,7 +13,7 @@
     </div>
   } @else if (items) {
     @if (items.length === 0) {
-      <p class="status" role="status">You have no saved templates yet.</p>
+      <p class="status" role="status">{{ messages.noData }}</p>
     } @else {
       <ng-template #name let-template>
         <a

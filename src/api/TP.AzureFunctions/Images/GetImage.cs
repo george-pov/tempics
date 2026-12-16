@@ -8,7 +8,7 @@ using TP.AzureFunctions.Errors;
 
 namespace TP.AzureFunctions.Images;
 
-public sealed class GetImage(IGetImageHandler? handler = null)
+public sealed class GetImage(IGetImageHandler handler)
 {
     [Function(nameof(GetImage))]
     public async Task<IActionResult> RunAsync(
@@ -21,11 +21,6 @@ public sealed class GetImage(IGetImageHandler? handler = null)
         if (!RouteId.TryParse(id, out var imageId))
         {
             return ApiErrorResults.ImageRequestInvalid(request);
-        }
-
-        if (handler is null)
-        {
-            return ApiErrorResults.ImageStoreUnavailable(request);
         }
 
         var image = await handler.HandleAsync(userId, imageId, cancellationToken);

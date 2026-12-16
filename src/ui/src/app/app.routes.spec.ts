@@ -421,6 +421,181 @@ describe('Templates route', () => {
   });
 });
 
+describe('Assets route', () => {
+  it('opens only the selected asset and returns through the Assets breadcrumb', async () => {
+    const { fixture, root, router, http } = await openSignedInApp('/assets');
+    const assetsUrl = `${apiBaseUrl}/assets`;
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = () => 'blob:asset';
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+    try {
+      const list = await expectList(http, assetsUrl);
+      list.flush({
+        items: [
+          { key: 'Logo', width: 100, height: 50 },
+          { key: 'Banner', width: 200, height: 80 },
+        ],
+      });
+      await fixture.whenStable();
+      http.verify();
+      root.querySelector<HTMLAnchorElement>('a[href="/assets/preview?key=Banner"]')!.click();
+      await fixture.whenStable();
+      expect(router.url).toBe('/assets/preview?key=Banner');
+      const request = http.expectOne({ method: 'GET', url: `${assetsUrl}/Banner/content` });
+      expect(request.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      expect(request.request.responseType).toBe('blob');
+      request.flush(new Blob(['banner'], { type: 'image/jpeg' }), {
+        headers: { 'X-Asset-Key': 'Banner' },
+      });
+      await fixture.whenStable();
+      expect(root.querySelector('main h1')?.textContent).toBe('Asset preview');
+      expect(root.querySelector('main img')?.getAttribute('alt')).toBe('Banner');
+      root
+        .querySelector<HTMLAnchorElement>('nav[aria-label="Breadcrumb"] a[href="/assets"]')!
+        .click();
+      (await expectList(http, assetsUrl)).flush({ items: [] });
+      await fixture.whenStable();
+      expect(router.url).toBe('/assets');
+      http.verify();
+    } finally {
+      fixture.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('opens an asset URL directly without loading the list', async () => {
+    const { http, fixture, root } = await openSignedInApp('/assets/preview?key=Missing');
+    const request = http.expectOne(`${apiBaseUrl}/assets/Missing/content`);
+    request.flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    expect(root.querySelector('main h1')?.textContent).toBe('Asset preview');
+    expect(root.querySelector('nav[aria-label="Breadcrumb"] a[href="/assets"]')).not.toBeNull();
+    expect(document.querySelector('app-snackbar')?.textContent).toContain('Could not load data.');
+    http.verify();
+  });
+
+  it('keeps a rejected upload for retry and refreshes Assets after saving', async () => {
+    const { fixture, root, router, http } = await openSignedInApp('/assets/new');
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = () => 'blob:logo';
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+    try {
+      const key = root.querySelector<HTMLInputElement>('#asset-key')!;
+      const picker = root.querySelector<HTMLInputElement>('#asset-image')!;
+      const file = new File(['image'], 'logo.webp', { type: 'image/webp' });
+      key.value = '  Logo  ';
+      key.dispatchEvent(new Event('input'));
+      Object.defineProperty(picker, 'files', { value: [file] });
+      picker.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      const upload = { method: 'POST', url: `${apiBaseUrl}/assets` };
+      button(root, 'Save').click();
+      fixture.detectChanges();
+      expect(button(root, 'Saving...').disabled).toBe(true);
+      expect(button(root, 'Cancel').disabled).toBe(true);
+      const first = await vi.waitFor(() => http.expectOne(upload));
+      expect(first.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      expect(first.request.body).toBeInstanceOf(FormData);
+      expect(first.request.body.get('key')).toBe('Logo');
+      expect(first.request.body.get('file')).toBe(file);
+      first.flush(null, { status: 409, statusText: 'Conflict' });
+      await fixture.whenStable();
+      expect(router.url).toBe('/assets/new');
+      expect(document.querySelector('app-snackbar')?.textContent).toContain('already exists');
+      expect(root.querySelector('main img')?.getAttribute('alt')).toBe(file.name);
+
+      key.value = 'NewLogo';
+      key.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      button(root, 'Save').click();
+      const retry = await vi.waitFor(() => http.expectOne(upload));
+      expect(retry.request.body.get('key')).toBe('NewLogo');
+      expect(retry.request.body.get('file')).toBe(file);
+      const asset = { key: 'NewLogo', width: 320, height: 160 };
+      retry.flush(asset, { status: 201, statusText: 'Created' });
+      const list = await expectList(http, upload.url);
+      list.flush({ items: [asset] });
+      await fixture.whenStable();
+      expect(router.url).toBe('/assets');
+      expect(root.querySelector('main table')?.textContent).toContain('NewLogo');
+      http.verify();
+    } finally {
+      fixture.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('opens Add Asset from an empty list without another request', async () => {
+    const { fixture, root, router, http } = await openSignedInApp('/assets');
+    const list = await expectList(http, `${apiBaseUrl}/assets`);
+    list.flush({ items: [] });
+    await fixture.whenStable();
+
+    const link = root.querySelector<HTMLAnchorElement>('a[href="/assets/new"]')!;
+    expect(link.textContent).toContain('Add Asset');
+    link.click();
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/assets/new');
+    expect(root.querySelector('main h1')?.textContent).toBe('Add Asset');
+    expect(root.querySelector('nav[aria-label="Breadcrumb"] a[href="/assets"]')).not.toBeNull();
+    const key = root.querySelector<HTMLInputElement>('main input[type="text"]')!;
+    const image = root.querySelector<HTMLInputElement>('main input[type="file"]')!;
+    expect(key.labels?.[0]?.textContent).toBe('Key');
+    expect(image.labels?.[0]?.textContent).toBe('Image');
+    expect(image.accept).toBe('image/png,image/jpeg,image/webp,image/bmp');
+    expect(image.multiple).toBe(false);
+    const openPicker = vi.spyOn(image, 'click').mockImplementation(() => {});
+    button(root.querySelector('main')!, 'Choose image').click();
+    expect(openPicker).toHaveBeenCalledOnce();
+
+    http.verify();
+  });
+
+  it('loads asset keys and dimensions through signed-in navigation', async () => {
+    const { fixture, root, router, http } = await openSignedInApp();
+    const link = root.querySelector<HTMLAnchorElement>('nav a[href="/assets"]')!;
+    link.click();
+
+    const list = await expectList(http, `${apiBaseUrl}/assets`);
+    expect(list.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+    list.flush({
+      items: [
+        { key: 'CompanyLogo', width: 320, height: 160 },
+        { key: 'Background', width: 1200, height: 630 },
+      ],
+    });
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/assets');
+    expect(link.getAttribute('aria-current')).toBe('page');
+    const table = root.querySelector('table[aria-label="Assets"]')!;
+    expect(Array.from(table.querySelectorAll('th'), (cell) => cell.textContent.trim())).toEqual([
+      'Key',
+      'Width (px)',
+      'Height (px)',
+    ]);
+    expect(Array.from(table.querySelectorAll('td'), (cell) => cell.textContent.trim())).toEqual([
+      'CompanyLogo',
+      '320',
+      '160',
+      'Background',
+      '1200',
+      '630',
+    ]);
+    http.verify();
+  });
+});
+
 describe('Signed-out routing', () => {
   it.each([
     '/',
@@ -431,6 +606,9 @@ describe('Signed-out routing', () => {
     '/templates',
     '/templates/new',
     '/templates/one/edit',
+    '/assets',
+    '/assets/new',
+    '/assets/preview?key=Logo',
   ])('starts a fresh app at the sign-in page when opening %s', async (url) => {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],

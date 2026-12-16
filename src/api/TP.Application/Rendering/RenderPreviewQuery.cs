@@ -1,3 +1,3 @@
 namespace TP.Application.Rendering;
 
-public sealed record RenderPreviewQuery(string? Template);
+public sealed record RenderPreviewQuery(Guid UserId, string? Template);

@@ -8,6 +8,7 @@ export const COMMON_MESSAGES = {
   saved: 'Saved.',
   deleted: 'Deleted.',
   generated: 'Generated.',
+  noData: 'No data available.',
 
   loadError: 'Could not load data.',
   saveError: 'Save failed.',

@@ -14,14 +14,12 @@ public sealed class TemplateParameter
 
     public static TemplateParameter Create(Guid id, string? name)
     {
-        if (name is not { Length: >= 1 and <= 64 } ||
-            !char.IsAsciiLetter(name[0]) ||
-            name.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_'))
+        if (!NameValidator.TryParse(name, out var normalizedName))
         {
             throw new ParameterInputException();
         }
 
-        return new TemplateParameter(id, name);
+        return new TemplateParameter(id, normalizedName);
     }
 
     public static TemplateParameter Restore(Guid id, string name) => new(id, name);

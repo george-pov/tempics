@@ -45,6 +45,7 @@ export class AppLayout {
   protected readonly navItems = [
     { label: 'Images', link: '/images' },
     { label: 'Templates', link: '/templates' },
+    { label: 'Assets', link: '/assets' },
   ] as const;
 
   protected skipToContent(event: Event): void {

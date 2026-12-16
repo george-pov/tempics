@@ -1,6 +1,7 @@
 using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
+using TP.Application.Assets;
 using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Storage;
@@ -13,6 +14,7 @@ namespace TP.Application.Images;
 public sealed class CreateImageHandler(
     FindTemplateHandler findTemplate,
     IParameterRepository parameters,
+    AssetResolver assetResolver,
     IAxamlRenderer renderer,
     IImageRepository repository,
     TimeProvider timeProvider,
@@ -28,17 +30,18 @@ public sealed class CreateImageHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         var template = await findTemplate.RequireAsync(command.UserId, command.TemplateId, cancellationToken);
-        var definitions = await parameters.ListAsync(template.UserId, template.Id, cancellationToken);
-        var replacements = GetReplacements(definitions, command.Values);
-        var axaml = Encoding.UTF8.GetBytes(Substitute(template.Axaml, replacements));
-        var rendered = await renderer.RenderAsync(axaml, cancellationToken);
-        var image = GeneratedImage.Create(template, Guid.NewGuid(), timeProvider.GetUtcNow());
-        var summary = new ImageSummary(image.Id, image.Filename, image.CreatedUtc, image.TemplateName);
+        var axaml = await ExpandTemplateAsync(template, command.Values, cancellationToken);
+        var assets = await assetResolver.ResolveAsync(command.UserId, template.Axaml, cancellationToken);
+        var rendered = await renderer.RenderAsync(axaml, assets, cancellationToken);
+        return await SaveImageAsync(template, rendered, cancellationToken);
+    }
 
-        var blobName = $"{image.UserId:D}/{image.Id:D}.png";
-        await blobStore.UploadAsync(blobName, rendered.PngBytes, ImageContentTypes.Png, cancellationToken);
-        await repository.CreateAsync(image.UserId, summary, blobName, cancellationToken);
-        return summary;
+    private async Task<byte[]> ExpandTemplateAsync(
+        Template template, IReadOnlyList<ParameterValue> values, CancellationToken cancellationToken)
+    {
+        var definitions = await parameters.ListAsync(template.UserId, template.Id, cancellationToken);
+        var replacements = GetReplacements(definitions, values);
+        return Encoding.UTF8.GetBytes(Substitute(template.Axaml, replacements));
     }
 
     private static Dictionary<string, string> GetReplacements(
@@ -99,5 +102,16 @@ public sealed class CreateImageHandler(
         {
             throw new ImageInputException();
         }
+    }
+
+    private async Task<ImageSummary> SaveImageAsync(
+        Template template, RenderImageResult rendered, CancellationToken cancellationToken)
+    {
+        var image = GeneratedImage.Create(template, Guid.NewGuid(), timeProvider.GetUtcNow());
+        var summary = new ImageSummary(image.Id, image.Filename, image.CreatedUtc, image.TemplateName);
+        var blobName = $"{image.UserId:D}/{image.Id:D}.png";
+        await blobStore.UploadAsync(blobName, rendered.PngBytes, ImageContentTypes.Png, cancellationToken);
+        await repository.CreateAsync(image.UserId, summary, blobName, cancellationToken);
+        return summary;
     }
 }

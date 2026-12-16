@@ -2,6 +2,8 @@
 
 Use the Angular style guide as the baseline and follow these repository conventions.
 
+- Always follow the [shared method design principles](../../development/method-design.md)
+  for SLAP, method decomposition, and the Stepdown Rule.
 - Use strict TypeScript, standalone OnPush components, and lazy routes. Prefer
   functional Angular APIs, typed forms, and declarative templates.
 - Prefer `@app/` for imports from other app folders. Use `./` for files in the

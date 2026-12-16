@@ -20,10 +20,11 @@ export class TemplateListPage {
   private readonly api = inject(TemplateApi);
   private readonly snackbar = inject(SnackbarService);
 
+  protected readonly messages = COMMON_MESSAGES;
   protected readonly templates = rxResource({
     stream: () =>
       this.api
         .getTemplates()
-        .pipe(tap({ error: () => this.snackbar.openError(COMMON_MESSAGES.loadError) })),
+        .pipe(tap({ error: () => this.snackbar.openError(this.messages.loadError) })),
   });
 }

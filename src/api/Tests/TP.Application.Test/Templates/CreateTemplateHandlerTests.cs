@@ -25,13 +25,13 @@ public sealed class CreateTemplateHandlerTests
             .Returns(Task.CompletedTask);
 
         var result = await _handler.HandleAsync(
-            new CreateTemplateCommand(userId, "  Sales Invoice_2026-v2  ", text),
+            new CreateTemplateCommand(userId, "  Sales Invoice_2026_v2  ", text),
             CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, result.Id);
-        Assert.Equal("Sales Invoice_2026-v2", result.Name);
+        Assert.Equal("Sales Invoice_2026_v2", result.Name);
         _repository.Verify(store => store.CreateAsync(
-            Template.Restore(userId, result.Id, "Sales Invoice_2026-v2", text), CancellationToken.None), Times.Once);
+            Template.Restore(userId, result.Id, "Sales Invoice_2026_v2", text), CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class CreateTemplateHandlerTests
     {
         _repository.Setup(store => store.CreateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        var name = new string('n', 100);
+        var name = new string('n', 64);
         var text = new string('x', 16_384);
 
         var result = await _handler.HandleAsync(
@@ -71,6 +71,8 @@ public sealed class CreateTemplateHandlerTests
     [InlineData("Event\tinvitation", "<Border/>", TemplateInputError.InvalidNameCharacters)]
     [InlineData("Caf\u00e9", "<Border/>", TemplateInputError.InvalidNameCharacters)]
     [InlineData("event.png", "<Border/>", TemplateInputError.InvalidNameCharacters)]
+    [InlineData("Event-invitation", "<Border/>", TemplateInputError.InvalidNameCharacters)]
+    [InlineData("1Event", "<Border/>", TemplateInputError.InvalidNameCharacters)]
     [InlineData("Name", null, TemplateInputError.EmptyTemplate)]
     [InlineData("Name", "  \r\n  ", TemplateInputError.EmptyTemplate)]
     public async Task HandleAsync_EmptyFields_RejectsWithoutPersistence(
@@ -92,7 +94,7 @@ public sealed class CreateTemplateHandlerTests
     {
         var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
             _handler.HandleAsync(
-                new CreateTemplateCommand(Guid.NewGuid(), $" {new string('n', 101)} ", "<Border/>"),
+                new CreateTemplateCommand(Guid.NewGuid(), $" {new string('n', 65)} ", "<Border/>"),
                 CancellationToken.None));
 
         Assert.Equal(TemplateInputError.NameTooLong, error.Error);

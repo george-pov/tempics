@@ -42,11 +42,11 @@ public sealed class UpdateTemplateHandlerTests
         using var cancellation = new CancellationTokenSource();
 
         await _handler.HandleAsync(
-            new UpdateTemplateCommand(userId, id, "  Sales Invoice_2026-v2  ", text),
+            new UpdateTemplateCommand(userId, id, "  Sales Invoice_2026_v2  ", text),
             cancellation.Token);
 
         _repository.Verify(store => store.UpdateAsync(
-            Template.Restore(userId, id, "Sales Invoice_2026-v2", text), cancellation.Token), Times.Once);
+            Template.Restore(userId, id, "Sales Invoice_2026_v2", text), cancellation.Token), Times.Once);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class UpdateTemplateHandlerTests
     {
         _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
-        var name = new string('n', 100);
+        var name = new string('n', 64);
         var text = string.Concat(Enumerable.Repeat("\U0001F642", 8_192));
 
         var result = await _handler.HandleAsync(
@@ -93,7 +93,7 @@ public sealed class UpdateTemplateHandlerTests
         var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
             _handler.HandleAsync(
                 new UpdateTemplateCommand(
-                    Guid.NewGuid(), Guid.NewGuid(), $" {new string('n', 101)} ", "<Border/>"),
+                    Guid.NewGuid(), Guid.NewGuid(), $" {new string('n', 65)} ", "<Border/>"),
                 CancellationToken.None));
 
         Assert.Equal(TemplateInputError.NameTooLong, error.Error);

@@ -7,7 +7,7 @@ using TP.AzureFunctions.Errors;
 
 namespace TP.AzureFunctions.Images;
 
-public sealed class DeleteImage(DeleteImageHandler? handler = null)
+public sealed class DeleteImage(DeleteImageHandler handler)
 {
     [Function(nameof(DeleteImage))]
     public async Task<IActionResult> RunAsync(
@@ -20,11 +20,6 @@ public sealed class DeleteImage(DeleteImageHandler? handler = null)
         if (!RouteId.TryParse(id, out var imageId))
         {
             return ApiErrorResults.ImageRequestInvalid(request);
-        }
-
-        if (handler is null)
-        {
-            return ApiErrorResults.ImageStoreUnavailable(request);
         }
 
         var deleted = await handler.HandleAsync(userId, imageId, cancellationToken);

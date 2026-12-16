@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TP.Application.Assets;
 using TP.Application.Images;
 using TP.Application.Parameters;
 using TP.Application.Rendering;
@@ -17,6 +18,23 @@ public sealed class ApiErrorResultsTests
 
     public static IEnumerable<TheoryDataRow<string, Exception, int, string, string>> ErrorCases =>
     [
+        Case("CreateAsset", new AssetInputException(), 400, "asset_invalid", "Invalid asset request"),
+        Case("CreateAsset", new AssetInputException(AssetInputError.TooLarge), 413, "asset_too_large",
+            "Asset is too large"),
+        Case("CreateAsset", new AssetInputException(AssetInputError.Unsupported), 415, "asset_unsupported",
+            "Unsupported asset type"),
+        Case("CreateAsset", new AssetExistsException(), 409, "asset_exists", "Asset key already exists"),
+        Case("CreateAsset", new AssetUnavailableException(), 503, "asset_unavailable", "Asset storage is unavailable"),
+        Case("GetAsset", new AssetInputException(), 400, "asset_invalid", "Invalid asset request"),
+        Case("GetAsset", new UnauthorizedAccessException(PrivateText), 401, "unauthorized", "Authentication required"),
+        Case("GetAsset", new AssetUnavailableException(), 503, "asset_unavailable", "Asset storage is unavailable"),
+        Case("GetAssets", new AssetUnavailableException(), 503, "asset_unavailable", "Asset storage is unavailable"),
+        Case("GetAssets", new UnauthorizedAccessException(PrivateText), 401, "unauthorized", "Authentication required"),
+        Case("RenderPreview", new UnauthorizedAccessException(PrivateText), 401, "unauthorized", "Authentication required"),
+        Case("RenderPreview", new AssetReferenceException(), 400, "asset_reference_invalid", "Invalid asset reference"),
+        Case("CreateImage", new AssetReferenceException(), 400, "asset_reference_invalid", "Invalid asset reference"),
+        Case("RenderPreview", new AssetUnavailableException(), 503, "asset_unavailable", "Asset storage is unavailable"),
+        Case("CreateImage", new AssetUnavailableException(), 503, "asset_unavailable", "Asset storage is unavailable"),
         Case("CreateTemplate", new TemplateInputException(TemplateInputError.TemplateTooLarge), 413, "template_too_large",
             "Template request is too large"),
         Case("CreateTemplate", new TemplateInputException(TemplateInputError.EmptyName), 400, "template_invalid",

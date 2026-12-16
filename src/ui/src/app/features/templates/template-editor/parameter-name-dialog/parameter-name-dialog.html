@@ -4,8 +4,8 @@
   <app-text-field
     [control]="nameControl"
     label="Parameter name"
-    [hint]="nameHint"
-    [error]="nameError()"
+    [hint]="name().hint"
+    [error]="nameControl.pristine ? '' : name().error"
     (input)="saveError.set('')"
   />
 

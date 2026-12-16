@@ -13,7 +13,8 @@ authorization and owns persistence and rendering.
   Each page owns its workflow, request state and cleanup. Keep decisions about
   when to load, save or navigate in the feature.
 - [`shared/api/`](../../src/ui/src/app/shared/api/) owns HTTP requests and
-  transport types. Clients follow the [API contract](../api/endpoints.md).
+  transport types. Clients follow the contracts defined by the
+  [HTTP functions](../../src/api/TP.AzureFunctions/).
 - [`shared/components/`](../../src/ui/src/app/shared/components/) provides
   reusable controls that wrap Angular Material behind app-owned interfaces.
   Features supply data and handle the actions users take through these controls.

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using TP.Application.Rendering;
+using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
 
 namespace TP.AzureFunctions.Rendering;
@@ -48,8 +49,8 @@ public sealed class RenderPreview(RenderPreviewHandler handler)
             return ApiErrorResults.PreviewInvalid(request);
         }
 
-        var result = await handler.HandleAsync(
-            new RenderPreviewQuery(payload.Template), cancellationToken);
+        var query = new RenderPreviewQuery(ApiCaller.GetUserId(request), payload.Template);
+        var result = await handler.HandleAsync(query, cancellationToken);
         return new FileContentResult(result.PngBytes, ImageContentTypes.Png);
     }
 

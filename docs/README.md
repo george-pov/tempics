@@ -17,13 +17,13 @@ supported procedures, or applicable engineering standards except
 
 ## Development
 
+- [Shared method design principles](development/method-design.md)
 - [Shared testing principles](development/testing.md)
 
 ## API
 
 - [API index](api/README.md)
 - [Architecture](api/architecture.md)
-- [HTTP source and retries](api/endpoints.md)
 - [Authentication and settings](api/authentication.md)
 - [Development standards](api/development/development-guidelines.md)
 - [Naming conventions](api/development/naming-conventions.md)

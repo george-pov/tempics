@@ -7,7 +7,7 @@ using TP.AzureFunctions.Errors;
 
 namespace TP.AzureFunctions.Images;
 
-public sealed class CreateImage(ICreateImageHandler? handler = null)
+public sealed class CreateImage(ICreateImageHandler handler)
 {
     [Function(nameof(CreateImage))]
     public async Task<IActionResult> RunAsync(
@@ -27,11 +27,6 @@ public sealed class CreateImage(ICreateImageHandler? handler = null)
             payload.Values?.Any(item => item is null) == true)
         {
             return ApiErrorResults.ImageRequestInvalid(request);
-        }
-
-        if (handler is null)
-        {
-            return ApiErrorResults.ImageUnavailable(request);
         }
 
         var values = payload.Values?

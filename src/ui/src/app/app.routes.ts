@@ -90,6 +90,40 @@ export const routes: Routes = [
           },
         ],
       },
+      {
+        path: 'assets',
+        data: { breadcrumb: 'Assets' },
+        canActivateChild: [signedInGuard],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Assets | Tempics',
+            loadComponent: () =>
+              import('@app/features/assets/asset-list/asset-list-page').then(
+                (m) => m.AssetListPage,
+              ),
+          },
+          {
+            path: 'preview',
+            title: 'Asset preview | Tempics',
+            data: { breadcrumb: 'Asset preview' },
+            loadComponent: () =>
+              import('@app/features/assets/asset-viewer/asset-viewer-page').then(
+                (m) => m.AssetViewerPage,
+              ),
+          },
+          {
+            path: 'new',
+            title: 'Add Asset | Tempics',
+            data: { breadcrumb: 'Add Asset' },
+            loadComponent: () =>
+              import('@app/features/assets/asset-editor/asset-editor-page').then(
+                (m) => m.AssetEditorPage,
+              ),
+          },
+        ],
+      },
     ],
   },
 ];

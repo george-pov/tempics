@@ -9,9 +9,8 @@ import { Button } from '@app/shared/components/button/button';
 import { injectDialogForm } from '@app/shared/components/dialog/dialog-form';
 import { TextField } from '@app/shared/components/text-field/text-field';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
+import { validateName } from '@app/shared/name-validator';
 import type { ParameterNameDialogData } from '@app/features/templates/models/parameter-name-dialog-data';
-
-const MAX_PARAMETER_NAME_LENGTH = 64;
 
 @Component({
   selector: 'app-parameter-name-dialog',
@@ -24,7 +23,6 @@ export class ParameterNameDialog {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly messages = COMMON_MESSAGES;
   protected readonly dialog = injectDialogForm<ParameterNameDialogData>();
-  protected readonly nameHint = `Start with a letter. Use letters, digits, and underscores. Max ${MAX_PARAMETER_NAME_LENGTH} characters.`;
   protected readonly nameControl = new FormControl(this.dialog.data.parameter?.name ?? '', {
     nonNullable: true,
   });
@@ -34,20 +32,10 @@ export class ParameterNameDialog {
 
   protected readonly isSaving = signal(false);
   protected readonly saveError = signal('');
-  protected readonly nameError = computed(() => {
-    const name = this.nameValue();
-    if (name.length > MAX_PARAMETER_NAME_LENGTH)
-      return `Max ${MAX_PARAMETER_NAME_LENGTH} characters.`;
-    if (name && (!/^[A-Za-z]/.test(name) || /[^A-Za-z0-9_]/.test(name))) {
-      return 'Start with a letter. Use only A-Z, a-z, 0-9, and underscores.';
-    }
-    return '';
-  });
+  protected readonly name = computed(() => validateName(this.nameValue()));
   protected readonly canSave = computed(() => {
-    const name = this.nameValue();
-    return (
-      !!name && name !== this.dialog.data.parameter?.name && !this.nameError() && !this.isSaving()
-    );
+    const { value, error } = this.name();
+    return !error && value !== this.dialog.data.parameter?.name && !this.isSaving();
   });
 
   protected save(event: Event): void {
@@ -55,7 +43,7 @@ export class ParameterNameDialog {
     if (!this.canSave()) return;
 
     const { templateId, parameter } = this.dialog.data;
-    const name = this.nameValue();
+    const name = this.name().value;
     this.saveError.set('');
     this.setSaving(true);
 

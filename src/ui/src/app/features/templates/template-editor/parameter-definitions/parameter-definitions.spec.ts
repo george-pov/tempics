@@ -95,7 +95,7 @@ describe('ParameterDefinitions', () => {
 
     fixture.componentRef.setInput('templateId', templateId);
     await load([]);
-    expect(panel.textContent).toContain('No parameters yet.');
+    expect(panel.textContent).toContain('No data available.');
     expect(addButton().disabled).toBe(false);
   });
 
@@ -139,7 +139,7 @@ describe('ParameterDefinitions', () => {
   it('locks the dialog while adding a parameter and refreshes after creation', async () => {
     await load([]);
     await openDialog(addButton());
-    await enterName('Guest_1');
+    await enterName('  Guest_1  ');
     action('Save').click();
     await fixture.whenStable();
     const post = http.expectOne({ method: 'POST', url });

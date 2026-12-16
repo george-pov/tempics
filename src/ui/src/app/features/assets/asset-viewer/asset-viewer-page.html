@@ -1,0 +1,13 @@
+<section class="app-grid" aria-labelledby="preview-title">
+  <h1 id="preview-title" class="app-m-0">Asset preview</h1>
+  @let current = assetViewer();
+  @switch (current.state) {
+    @case (states.Loading) {
+      <app-progress-bar />
+    }
+    @case (states.Ready) {
+      <h2 class="app-m-0">{{ current.key }}</h2>
+      <img [src]="current.url" [alt]="current.key" />
+    }
+  }
+</section>

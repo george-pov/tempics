@@ -12,14 +12,15 @@ Use the intended Azure login/subscription and completed [Entra setup](entra-setu
   application-data account, and monitoring.
 - [storage-access.bicep](../../bicep/storage-access.bicep): runtime grants,
   including Table Data Contributor on the application-data account and Blob
-  Data Contributor scoped to `generated-images` for the Function identity.
+  Data Contributor scoped to each of `generated-images` and `template-assets`
+  for the Function identity.
 - [ui-storage.bicep](../../bicep/ui-storage.bicep): static website settings.
 
 These definitions support dev only. They own the Function app-settings collection,
 including auth settings and `TemplateStore__TableServiceUri` and
 `BlobStore__BlobServiceUri` from the application-data account. Shared Key is
 disabled. Bicep provisions the `Templates`, `TemplateParameters`, and `Images`
-tables and the private `generated-images` container. Keep both startup creation
+tables and both private blob containers. Keep both startup creation
 switches off when hosted. Publication, manual CORS, GitHub access, operator
 grants, and undeclared alerts are separate. Recreating infrastructure does
 not restore application packages, UI files, template rows, or manual settings.

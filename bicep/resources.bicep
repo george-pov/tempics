@@ -120,6 +120,14 @@ resource generatedImages 'Microsoft.Storage/storageAccounts/blobServices/contain
   }
 }
 
+resource templateAssets 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
+  parent: appBlobService
+  name: 'template-assets'
+  properties: {
+    publicAccess: 'None'
+  }
+}
+
 resource workspace 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
   name: workspaceName
   location: location
@@ -249,6 +257,7 @@ module storageAccess './storage-access.bicep' = {
     storageName: storage.name
     templateStorageName: templateStorage.name
     imageContainerName: generatedImages.name
+    assetContainerName: templateAssets.name
     principalId: functionApp.identity.principalId
   }
 }

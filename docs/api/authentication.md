@@ -10,7 +10,8 @@ object ID, and the exact delegated scope. App-only roles do not substitute.
 
 `AuthorizationLevel.Anonymous` disables the Functions key gate; worker
 middleware still enforces bearer authentication. Function keys grant no access.
-See [responses](endpoints.md#responses) and [auth source](../../src/api/TP.AzureFunctions/Auth/).
+The [authentication middleware](../../src/api/TP.AzureFunctions/Auth/BearerTokenMiddleware.cs)
+returns 401 for missing or invalid tokens and 403 for missing scope.
 
 ## Configuration
 
@@ -26,17 +27,18 @@ App settings:
 | `TemplateStore__TableServiceUri` | Absolute HTTPS table service URI for identity-based storage access. |
 | `TemplateStore__ConnectionString` | Alternative connection-string mode; use `UseDevelopmentStorage=true` for local Azurite. |
 | `TemplateStore__CreateResourcesIfMissing` | Create missing [application tables](../../src/api/TP.TableStorage/TableStoreInitializer.cs) at startup. Defaults to `false`. Enable only for local setup. |
-| `BlobStore__BlobServiceUri` | Absolute HTTPS Blob service URI for identity-based access to `generated-images`. |
+| `BlobStore__BlobServiceUri` | Absolute HTTPS Blob service URI for identity-based access to `generated-images` and `template-assets`. |
 | `BlobStore__ConnectionString` | Connection string for Blob Storage. |
-| `BlobStore__CreateResourcesIfMissing` | Create the private `generated-images` container at startup if missing. Defaults to `false`. Enable only for local setup. |
+| `BlobStore__CreateResourcesIfMissing` | Create missing private image and asset containers at startup. Defaults to `false`. Enable only for local setup. |
 
-Auth settings are validated at startup. For each storage service, supply a
-connection string or a service URI with `DefaultAzureCredential`. A nonblank
-connection string takes precedence.
+The API validates auth settings and requires Blob Storage configuration at
+startup. For each storage service, supply a connection string or an HTTPS
+service URI with `DefaultAzureCredential`. A nonblank connection string
+takes precedence.
 
 `AzureWebJobsStorage` serves the Functions host. Hosted Bicep supplies the
 application-data service URIs and managed identity grants, provisions the
-tables and container, and leaves both startup creation switches off. Shared
+tables and containers, and leaves both startup creation switches off. Shared
 Key is disabled in the hosted application-data account.
 
 Read the issuer from discovery; its host can differ from

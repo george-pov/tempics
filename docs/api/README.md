@@ -5,7 +5,7 @@ Start with [local setup](../getting-started.md) to run the application.
 ## Reference
 
 - [Architecture](architecture.md)
-- [HTTP source and retries](endpoints.md)
+- [HTTP functions](../../src/api/TP.AzureFunctions/) and [tests](../../src/api/Tests/TP.AzureFunctions.Test/)
 - [Authentication](authentication.md)
 
 ## Development

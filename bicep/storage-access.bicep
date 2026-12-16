@@ -3,6 +3,7 @@ targetScope = 'resourceGroup'
 param storageName string
 param templateStorageName string
 param imageContainerName string
+param assetContainerName string
 param principalId string
 
 resource storage 'Microsoft.Storage/storageAccounts@2025-08-01' existing = {
@@ -21,6 +22,11 @@ resource appBlobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-
 resource generatedImages 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' existing = {
   parent: appBlobService
   name: imageContainerName
+}
+
+resource templateAssets 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' existing = {
+  parent: appBlobService
+  name: assetContainerName
 }
 
 var blobOwnerRoleId = subscriptionResourceId(
@@ -73,6 +79,16 @@ resource templateTableAccess 'Microsoft.Authorization/roleAssignments@2022-04-01
 resource imageBlobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(generatedImages.id, principalId, blobWriterRoleId)
   scope: generatedImages
+  properties: {
+    principalId: principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: blobWriterRoleId
+  }
+}
+
+resource assetBlobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(templateAssets.id, principalId, blobWriterRoleId)
+  scope: templateAssets
   properties: {
     principalId: principalId
     principalType: 'ServicePrincipal'
