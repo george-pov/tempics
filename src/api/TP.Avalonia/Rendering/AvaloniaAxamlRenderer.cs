@@ -11,8 +11,6 @@ namespace TP.Avalonia.Rendering;
 
 public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxamlRenderer
 {
-    public const int ImageWidth = 1200;
-    public const int ImageHeight = 630;
     public const int MaxPngBytes = 5 * 1024 * 1024;
 
     public async Task<RenderImageResult> RenderAsync(
@@ -25,15 +23,8 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
             return await renderHost.DispatchAsync(
                 () => Render(axaml, resources), cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (RenderImageException)
-        {
-            throw;
-        }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not
+            (OperationCanceledException or RenderImageException or InvalidRenderSizeException))
         {
             throw new RenderImageException(exception);
         }
@@ -41,20 +32,20 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
 
     private static RenderImageResult Render(ReadOnlyMemory<byte> axaml, IReadOnlyDictionary<string, byte[]> resources)
     {
-        var control = LoadRootControl(axaml);
+        using var input = new MemoryStream(axaml.ToArray(), writable: false);
+        var size = RenderSize.Read(input);
+        input.Position = 0;
+        var control = LoadRootControl(input, size);
         EnsureBundledFont();
-        return RenderWindow(control, resources);
+        return RenderWindow(control, size, resources);
     }
 
-    private static Control LoadRootControl(ReadOnlyMemory<byte> axaml)
+    private static Control LoadRootControl(Stream input, RenderSize size)
     {
-        using var input = new MemoryStream(axaml.ToArray(), writable: false);
         var loaded = AvaloniaRuntimeXamlLoader.Load(
             input, localAssembly: typeof(AvaloniaAxamlRenderer).Assembly);
 
-        if (loaded is not Control control ||
-            !double.IsFinite(control.Width) || !double.IsFinite(control.Height) ||
-            Math.Abs(control.Width - ImageWidth) > 0.1 || Math.Abs(control.Height - ImageHeight) > 0.1)
+        if (loaded is not Control control || control.Width != size.Width || control.Height != size.Height)
         {
             throw new RenderImageException();
         }
@@ -71,16 +62,17 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
     }
 
-    private static RenderImageResult RenderWindow(Control control, IReadOnlyDictionary<string, byte[]> resources)
+    private static RenderImageResult RenderWindow(
+        Control control, RenderSize size, IReadOnlyDictionary<string, byte[]> resources)
     {
-        var window = CreateWindow();
+        var window = CreateWindow(size);
         var bitmaps = new List<Bitmap>(resources.Count);
         try
         {
             RegisterResources(window, resources, bitmaps);
             window.Content = control;
             window.Show();
-            return CapturePng(window);
+            return CapturePng(window, size);
         }
         finally
         {
@@ -88,11 +80,11 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
     }
 
-    private static Window CreateWindow() =>
+    private static Window CreateWindow(RenderSize size) =>
         new()
         {
-            Width = ImageWidth,
-            Height = ImageHeight,
+            Width = size.Width,
+            Height = size.Height,
             CanResize = false,
             WindowDecorations = WindowDecorations.None,
             ShowInTaskbar = false
@@ -122,10 +114,10 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         return new Bitmap(stream);
     }
 
-    private static RenderImageResult CapturePng(Window window)
+    private static RenderImageResult CapturePng(Window window, RenderSize size)
     {
         using var bitmap = window.CaptureRenderedFrame() ?? throw new RenderImageException();
-        if (bitmap.PixelSize.Width != ImageWidth || bitmap.PixelSize.Height != ImageHeight)
+        if (bitmap.PixelSize.Width != size.Width || bitmap.PixelSize.Height != size.Height)
         {
             throw new RenderImageException();
         }

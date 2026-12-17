@@ -27,6 +27,10 @@ The template editor sends `name` and `parameterType` (`text` or `image`) when
 Rename sends only `name`. The generator sends text values and selected files
 in one [multipart generation request](../api/architecture.md#image-generation).
 
+New templates start at 1200 x 630 pixels. Edit `Width` and `Height` on the
+AXAML root to change the [render size](../api/architecture.md#render-boundaries).
+Both preview screens preserve the PNG's aspect ratio.
+
 ## Startup And Security
 
 [Public runtime configuration](development/configuration.md) must load before

@@ -67,6 +67,12 @@ describe('ImageViewerPage', () => {
     return http.expectOne({ method: 'DELETE', url: `${imagesUrl}/${id}` });
   }
 
+  it('uses the generated PNG dimensions', () => {
+    const image = page.querySelector('img')!;
+    expect(image.hasAttribute('width')).toBe(false);
+    expect(image.hasAttribute('height')).toBe(false);
+  });
+
   it('releases the displayed preview URL when the viewer closes', () => {
     expect(URL.createObjectURL).toHaveBeenCalledExactlyOnceWith(png);
     expect(page.querySelector('img')?.getAttribute('src')).toBe('blob:preview');

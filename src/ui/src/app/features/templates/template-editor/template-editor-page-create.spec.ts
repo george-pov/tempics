@@ -103,6 +103,12 @@ describe('TemplateEditorPage create mode', () => {
   it('opens with the default draft', () => {
     expect(nameField().value).toBe(DEFAULT_TEMPLATE.name);
     expect(markupField().value).toBe(DEFAULT_TEMPLATE.template);
+    const root = new DOMParser().parseFromString(
+      markupField().value,
+      'application/xml',
+    ).documentElement;
+    expect(root.getAttribute('Width')).toBe('1200');
+    expect(root.getAttribute('Height')).toBe('630');
     expect(fixture.nativeElement.textContent).not.toContain('Delete template');
     expect(getTemplate).not.toHaveBeenCalled();
     expect(button(/cancel/i).disabled).toBe(true);
@@ -129,6 +135,8 @@ describe('TemplateEditorPage create mode', () => {
     const image = preview.querySelector('img') as HTMLImageElement;
     expect(image.getAttribute('src')).toBe('blob:first');
     expect(image.alt).toMatch(/current template markup/i);
+    expect(image.hasAttribute('width')).toBe(false);
+    expect(image.hasAttribute('height')).toBe(false);
     expect(preview.querySelector('[role="status"]')?.textContent).toBe('Preview is ready.');
   });
 

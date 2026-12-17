@@ -72,6 +72,8 @@ public static class ApiErrorResults
         return (functionName, exception) switch
         {
             (nameof(CreateAsset) or nameof(GetAssets) or nameof(GetAsset), _) => FromAssetException(request, exception),
+            (nameof(RenderPreview) or nameof(CreateImage), InvalidRenderSizeException error) =>
+                Create(request, StatusCodes.Status400BadRequest, error.Message, "render_size_invalid"),
             (nameof(RenderPreview) or nameof(CreateImage), AssetReferenceException) =>
                 Create(request, StatusCodes.Status400BadRequest, "Invalid asset reference", "asset_reference_invalid"),
             (nameof(RenderPreview) or nameof(CreateImage), AssetUnavailableException) => AssetUnavailable(request),

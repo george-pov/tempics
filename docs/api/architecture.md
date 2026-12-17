@@ -37,6 +37,21 @@ have no uploaded parameter images. Text parameters still use `[[Name]]`.
 
 ## Render Boundaries
 
+Draft previews and generated PNGs use the AXAML root element's `Width`
+and `Height` attributes. Both are required, in whole pixels from 1 to 4096.
+Their product cannot exceed 8,294,400 pixels (3840 x 2160). Invalid sizes
+return HTTP 400 (`render_size_invalid`). Encoded PNGs are limited to 5 MiB.
+
+Previews and generated images use Inter by default. To select another
+bundled font, set `FontFamily` in AXAML.
+
+| Font | `FontFamily` value |
+| --- | --- |
+| Inter | `fonts:Inter#Inter` |
+| Roboto Condensed | `avares://Fonts.Avalonia.RobotoCondensed/Assets#Roboto Condensed` |
+| Oswald | `avares://Fonts.Avalonia.Oswald/Assets#Oswald` |
+| Manrope | `avares://Fonts.Avalonia.Manrope/Assets#Manrope` |
+
 Draft previews and generated images resolve uploaded assets from the
 original AXAML before rendering. Reference a key such as `Logo` with
 `<Image Source="{DynamicResource Asset_Logo}" />` in the Avalonia namespace.

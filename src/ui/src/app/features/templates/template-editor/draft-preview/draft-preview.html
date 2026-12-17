@@ -5,12 +5,7 @@
   @if (isRendering()) {
     <app-progress-bar [label]="messages.previewing" />
   } @else if (url) {
-    <img
-      [src]="url"
-      alt="Rendered preview of the current template markup"
-      width="1200"
-      height="630"
-    />
+    <img [src]="url" alt="Rendered preview of the current template markup" />
   } @else {
     <p class="app-m-0">Use Preview to render the current markup.</p>
   }

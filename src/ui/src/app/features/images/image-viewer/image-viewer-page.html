@@ -7,7 +7,7 @@
     }
     @case (states.Ready) {
       @let deleting = isDeleting();
-      <img [src]="current.url" [alt]="current.filename" width="1200" height="630" />
+      <img [src]="current.url" [alt]="current.filename" />
       <div class="app-actions app-actions-end">
         <app-button (click)="downloadImage(current.url, current.filename)"
           >Download image</app-button
