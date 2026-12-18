@@ -25,6 +25,29 @@ describe('AssetUploadPage', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('shows the naming rules in the asset key tooltip', async () => {
+    const fixture = TestBed.createComponent(AssetUploadPage);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const help = page.querySelector('button[aria-label="Key help"]')!;
+    const rules = document.getElementById(help.getAttribute('aria-describedby')!)?.textContent;
+    expect(rules).toContain('Start with a letter.');
+    expect(rules).toContain('Max 64 characters.');
+    expect(page.textContent).not.toContain('Start with a letter.');
+  });
+
+  it('shows image requirements in the file picker tooltip', async () => {
+    const fixture = TestBed.createComponent(AssetUploadPage);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const help = page.querySelector('button[aria-label="Image help"]')!;
+    const requirements = document.getElementById(help.getAttribute('aria-describedby')!);
+    expect(requirements?.textContent).toBe(
+      'Choose a PNG, JPEG, WebP or BMP up to 5 MiB and 2048 x 2048 pixels.',
+    );
+    expect(page.textContent).not.toContain('Choose a PNG');
+  });
+
   it('enables Cancel for changes and Save for a valid key and image', () => {
     const fixture = TestBed.createComponent(AssetUploadPage);
     fixture.detectChanges();

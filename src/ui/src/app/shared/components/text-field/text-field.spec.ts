@@ -10,6 +10,7 @@ import { TextField } from './text-field';
     [label]="label()"
     [multiline]="multiline()"
     [hint]="hint()"
+    [tooltip]="tooltip()"
     [error]="error()"
     [showCharacterCount]="showCount()"
   />`,
@@ -19,6 +20,7 @@ class TextFieldHost {
   readonly label = signal('Template name');
   readonly multiline = signal(false);
   readonly hint = signal('Choose a clear name.');
+  readonly tooltip = signal('');
   readonly error = signal('');
   readonly showCount = signal(false);
 }
@@ -46,6 +48,24 @@ describe('TextField', () => {
     );
     expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(description()?.id);
     expect(description()?.textContent).toContain('Choose a clear name.');
+  });
+
+  it('offers optional help without replacing the hint or focusing the input', async () => {
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('button')).toBeNull();
+
+    fixture.componentInstance.tooltip.set('Start with a letter.');
+    await fixture.whenStable();
+    const help = host.querySelector<HTMLButtonElement>('button[aria-label="Template name help"]')!;
+    help.focus();
+    help.click();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(help);
+    expect(description()?.textContent).toContain('Choose a clear name.');
+    expect(document.getElementById(help.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Start with a letter.',
+    );
   });
 
   it('keeps its text field and form control in sync', async () => {

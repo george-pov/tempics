@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, type ParamMap } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, type ParamMap } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 import { CONFIG_FIXTURE } from '@app/core/config/config-fixture';
 import { RUNTIME_CONFIG } from '@app/core/config/config-token';
+import { DialogService } from '@app/shared/components/dialog/dialog-service';
 import { AssetViewerPage } from './asset-viewer-page';
 
 describe('AssetViewerPage', () => {
@@ -28,6 +29,7 @@ describe('AssetViewerPage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: RUNTIME_CONFIG, useValue: CONFIG_FIXTURE },
         { provide: ActivatedRoute, useValue: { queryParamMap } },
       ],
@@ -42,6 +44,50 @@ describe('AssetViewerPage', () => {
     fixture.destroy();
     vi.unstubAllGlobals();
     http.verify();
+  });
+
+  function showPreview() {
+    http.expectOne(`${assetsUrl}/Logo/content`).flush(blob, {
+      headers: { 'X-Asset-Key': 'Logo' },
+    });
+    fixture.detectChanges();
+    return page.querySelector('button')!;
+  }
+
+  it('keeps the asset when deletion is cancelled', () => {
+    vi.spyOn(TestBed.inject(DialogService), 'open').mockReturnValue(of('cancel'));
+    showPreview().click();
+    http.expectNone({ method: 'DELETE', url: `${assetsUrl}/Logo` });
+    expect(page.querySelector('img')?.alt).toBe('Logo');
+  });
+
+  it('disables deletion while pending and keeps the preview usable after failure', async () => {
+    vi.spyOn(TestBed.inject(DialogService), 'open').mockReturnValue(of('delete'));
+    const button = showPreview();
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toContain('Deleting...');
+    http
+      .expectOne({ method: 'DELETE', url: `${assetsUrl}/Logo` })
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+    expect(document.querySelector('app-snackbar')?.textContent).toContain('Delete failed.');
+    expect(button.disabled).toBe(false);
+    expect(page.querySelector('img')?.alt).toBe('Logo');
+  });
+
+  it('stops waiting for an old delete when the preview changes', () => {
+    vi.spyOn(TestBed.inject(DialogService), 'open').mockReturnValue(of('delete'));
+    showPreview().click();
+    const pending = http.expectOne({ method: 'DELETE', url: `${assetsUrl}/Logo` });
+    queryParamMap.next(convertToParamMap({ key: 'Banner' }));
+    expect(pending.cancelled).toBe(true);
+    http
+      .expectOne(`${assetsUrl}/Banner/content`)
+      .flush(blob, { headers: { 'X-Asset-Key': 'Banner' } });
+    fixture.detectChanges();
+    expect(page.querySelector('button')?.disabled).toBe(false);
   });
 
   it('shows progress, displays the response key and releases the preview on exit', () => {

@@ -36,6 +36,7 @@ builder.Services.AddTableStorage(builder.Configuration);
 builder.Services.AddBlobStorage(builder.Configuration, "generated-images");
 builder.Services.AddSingleton<IAssetDecoder, AssetImageDecoder>();
 builder.Services.AddTransient<CreateAssetHandler>();
+builder.Services.AddTransient<DeleteAssetHandler>();
 builder.Services.AddTransient<ListAssetsHandler>();
 builder.Services.AddTransient<FindAssetHandler>();
 builder.Services.AddTransient<IListImagesHandler, ListImagesHandler>();

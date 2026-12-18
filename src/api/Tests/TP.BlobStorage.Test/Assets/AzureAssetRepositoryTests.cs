@@ -81,6 +81,40 @@ public sealed class AzureAssetRepositoryTests
     }
 
     [Fact]
+    public async Task DeleteAsync_OwnedKey_DeletesOnlyOwnersBlob()
+    {
+        var token = TestContext.Current.CancellationToken;
+        _container.Setup(client => client.GetBlobClient($"{_owner:D}/Logo")).Returns(_blob.Object);
+        _blob.Setup(blob => blob.DeleteAsync(DeleteSnapshotsOption.None, null, token))
+            .ReturnsAsync(Mock.Of<Response>());
+
+        Assert.True(await _repository.DeleteAsync(_owner, _key, token));
+        _blob.Verify(blob => blob.DeleteAsync(DeleteSnapshotsOption.None, null, token), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_MissingBlob_ReturnsFalse()
+    {
+        var token = TestContext.Current.CancellationToken;
+        _container.Setup(client => client.GetBlobClient($"{_owner:D}/Logo")).Returns(_blob.Object);
+        _blob.Setup(blob => blob.DeleteAsync(DeleteSnapshotsOption.None, null, token))
+            .ThrowsAsync(new RequestFailedException(404, "Missing", "BlobNotFound", null));
+
+        Assert.False(await _repository.DeleteAsync(_owner, _key, token));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_MissingContainer_ThrowsAssetUnavailable()
+    {
+        var token = TestContext.Current.CancellationToken;
+        _container.Setup(client => client.GetBlobClient($"{_owner:D}/Logo")).Returns(_blob.Object);
+        _blob.Setup(blob => blob.DeleteAsync(DeleteSnapshotsOption.None, null, token))
+            .ThrowsAsync(new RequestFailedException(404, "Missing", "ContainerNotFound", null));
+
+        await Assert.ThrowsAsync<AssetUnavailableException>(() => _repository.DeleteAsync(_owner, _key, token));
+    }
+
+    [Fact]
     public async Task FindAsync_SameKey_UsesSeparateOwnerPaths()
     {
         var other = Guid.NewGuid();

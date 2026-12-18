@@ -1,16 +1,21 @@
-<label>
-  {{ label() }}
-  <input
-    #picker
-    type="file"
-    name="file"
-    [accept]="accept()"
-    [disabled]="disabled()"
-    hidden
-    required
-    (change)="file.set(picker.files?.[0] ?? null)"
-  />
-</label>
+<div class="app-actions app-gap-1">
+  <label>
+    {{ label() }}
+    <input
+      #picker
+      type="file"
+      name="file"
+      [accept]="accept()"
+      [disabled]="disabled()"
+      hidden
+      required
+      (change)="file.set(picker.files?.[0] ?? null)"
+    />
+  </label>
+  @if (tooltip(); as text) {
+    <app-tooltip-icon [label]="label() + ' help'" [text]="text" />
+  }
+</div>
 <div class="app-actions">
   <app-button appearance="outlined" [disabled]="disabled()" (click)="picker.click()">
     <ng-content>Choose file</ng-content>

@@ -4,7 +4,7 @@
   <app-text-field
     [control]="nameControl"
     label="Parameter name"
-    [hint]="name().hint"
+    [tooltip]="name().hint"
     [error]="nameControl.pristine ? '' : name().error"
     (input)="saveError.set('')"
   />

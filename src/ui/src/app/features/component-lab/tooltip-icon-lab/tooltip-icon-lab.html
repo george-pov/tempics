@@ -1,0 +1,32 @@
+<app-lab-section titleId="tooltip-icon-lab-title" title="Tooltip Icon">
+  <app-lab-example titleId="tooltip-label-title" title="Field label">
+    <div class="app-actions app-gap-1">
+      <label for="tooltip-asset-key">Asset key</label>
+      <app-tooltip-icon
+        label="About the asset key"
+        text="Use this key to refer to the image in your template."
+      />
+    </div>
+    <input id="tooltip-asset-key" type="text" value="Logo" />
+  </app-lab-example>
+
+  <app-lab-example titleId="tooltip-heading-title" title="Section heading">
+    <div class="app-actions app-gap-1">
+      <h4 class="app-m-0">Template parameters</h4>
+      <app-tooltip-icon
+        label="About template parameters"
+        text="Parameters let you change text or images each time you generate an image."
+      />
+    </div>
+  </app-lab-example>
+
+  <app-lab-example titleId="tooltip-multiline-title" title="Multiline description">
+    <div class="app-actions app-gap-1">
+      <span>Image size</span>
+      <app-tooltip-icon
+        label="About image size"
+        text="New templates start at 1200 by 630 pixels. To change the image size, edit Width and Height on the root element."
+      />
+    </div>
+  </app-lab-example>
+</app-lab-section>

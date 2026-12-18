@@ -11,7 +11,7 @@
     class="app-col-sm-6"
     label="Key"
     [control]="keyControl"
-    [hint]="key().hint"
+    [tooltip]="key().hint"
     [error]="keyError()"
     (focusout)="keyControl.setValue(key().value)"
   />
@@ -19,12 +19,12 @@
   <app-file-picker
     class="app-mt-2"
     label="Image"
+    [tooltip]="imageHint"
     [accept]="imageTypes"
     [disabled]="isSaving()"
     [(file)]="file"
     >Choose image</app-file-picker
   >
-  <small>{{ imageHint }}</small>
 
   @if (previewUrl(); as url) {
     <img [src]="url" [alt]="file()?.name ?? ''" />

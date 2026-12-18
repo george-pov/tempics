@@ -1,0 +1,12 @@
+<button
+  type="button"
+  [attr.aria-label]="label()"
+  #tooltip="matTooltip"
+  [matTooltip]="text()"
+  matTooltipClass="app-tooltip"
+  matTooltipShowDelay="300"
+  matTooltipTouchGestures="off"
+  (click)="tooltip.show(0)"
+>
+  <app-icon name="info" />
+</button>

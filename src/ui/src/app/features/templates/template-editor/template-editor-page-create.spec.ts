@@ -275,6 +275,16 @@ describe('TemplateEditorPage create mode', () => {
     expect(button(/save template/i).disabled).toBe(true);
   });
 
+  it('keeps naming rules in the tooltip and the character count visible', () => {
+    const field: HTMLElement = fixture.nativeElement.querySelector('app-text-field');
+    const help = field.querySelector('button[aria-label="Template name help"]')!;
+    const rules = document.getElementById(help.getAttribute('aria-describedby')!)?.textContent;
+    expect(rules).toContain('Start with a letter.');
+    expect(rules).toContain('Max 64 characters.');
+    expect(field.textContent).not.toContain('Start with a letter.');
+    expect(field.textContent).toContain(`${DEFAULT_TEMPLATE.name.length} characters`);
+  });
+
   it('requires a name to save but allows previewing and cancelling', async () => {
     await edit(nameField(), '   ');
     expect(button(/save template/i).disabled).toBe(true);

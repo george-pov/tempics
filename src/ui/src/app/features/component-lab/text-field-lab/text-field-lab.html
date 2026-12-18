@@ -15,6 +15,16 @@
     </div>
   </app-lab-example>
 
+  <app-lab-example titleId="text-field-tooltip-title" title="Tooltip and character count">
+    <app-text-field
+      [control]="nameControl"
+      label="Template name"
+      [tooltip]="name().hint"
+      [error]="name().error"
+      [showCharacterCount]="true"
+    />
+  </app-lab-example>
+
   <app-lab-example titleId="text-field-invalid-title" title="Caller validation">
     <app-text-field
       [control]="requiredNameControl"

@@ -10,10 +10,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { startWith, switchMap } from 'rxjs';
+import { TooltipIcon } from '@app/shared/components/tooltip-icon/tooltip-icon';
 
 @Component({
   selector: 'app-text-field',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, TooltipIcon],
   templateUrl: './text-field.html',
   styleUrl: './text-field.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +26,7 @@ export class TextField {
   readonly label = input.required<string>();
   readonly multiline = input(false, { transform: booleanAttribute });
   readonly hint = input('');
+  readonly tooltip = input('');
   readonly error = input('');
   readonly showCharacterCount = input(false, { transform: booleanAttribute });
   readonly monospace = input(false, { transform: booleanAttribute });

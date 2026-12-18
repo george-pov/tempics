@@ -38,6 +38,24 @@ public sealed class AzureAssetRepository(BlobContainerClient container) : IAsset
         }
     }
 
+    public async Task<bool> DeleteAsync(Guid userId, AssetKey key, CancellationToken cancellationToken)
+    {
+        var blob = GetAssetBlob(userId, key);
+        try
+        {
+            await blob.DeleteAsync(cancellationToken: cancellationToken);
+            return true;
+        }
+        catch (RequestFailedException exception) when (exception.ErrorCode == BlobErrorCode.BlobNotFound)
+        {
+            return false;
+        }
+        catch (Exception exception) when (IsStorageFailure(exception))
+        {
+            throw new AssetUnavailableException();
+        }
+    }
+
     public async Task<AssetContent?> FindAsync(Guid userId, AssetKey key, CancellationToken cancellationToken)
     {
         var blob = GetAssetBlob(userId, key);

@@ -36,4 +36,8 @@ export class AssetApi {
     body.append('file', file);
     return this.http.post<AssetSummary>(`${this.config.apiBaseUrl}/assets`, body);
   }
+
+  deleteAsset(key: string): Observable<void> {
+    return this.http.delete<void>(`${this.config.apiBaseUrl}/assets/${encodeURIComponent(key)}`);
+  }
 }

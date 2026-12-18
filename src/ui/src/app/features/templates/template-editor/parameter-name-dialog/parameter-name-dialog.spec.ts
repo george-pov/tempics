@@ -44,9 +44,17 @@ describe('ParameterNameDialog', () => {
     expect(save.disabled).toBe(true);
   });
 
+  it('shows the naming rules in the parameter name tooltip', () => {
+    const { dialog } = open({ title: 'Add parameter', templateId: 'invitation' });
+    const help = dialog.querySelector('button[aria-label="Parameter name help"]')!;
+    const rules = document.getElementById(help.getAttribute('aria-describedby')!)?.textContent;
+    expect(rules).toContain('Start with a letter.');
+    expect(rules).toContain('Max 64 characters.');
+    expect(dialog.textContent).not.toContain('Start with a letter.');
+  });
+
   it('accepts a name at the advertised 64-character limit', () => {
     const { input, save } = open({ title: 'Add parameter', templateId: 'invitation' });
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Max 64 characters.');
     input.value = 'A'.repeat(64);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     TestBed.tick();
@@ -56,12 +64,13 @@ describe('ParameterNameDialog', () => {
   it.each(['1Guest', 'Guest name', 'Guest-name', '   ', 'A'.repeat(65)])(
     'marks %j invalid and disables Save',
     (name) => {
-      const { input, save } = open({ title: 'Add parameter', templateId: 'invitation' });
+      const { dialog, input, save } = open({ title: 'Add parameter', templateId: 'invitation' });
       input.value = name;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       TestBed.tick();
       expect(save.disabled).toBe(true);
       expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(dialog.querySelector('[role="alert"]')).not.toBeNull();
     },
   );
 });

@@ -1,4 +1,4 @@
-<mat-form-field appearance="outline">
+<mat-form-field appearance="outline" [subscriptSizing]="error() ? 'dynamic' : 'fixed'">
   <mat-label>{{ label() }}</mat-label>
   @if (multiline()) {
     <textarea
@@ -17,6 +17,15 @@
       [formControl]="control()"
       [class.is-monospace]="monospace()"
       [errorStateMatcher]="errorMatcher"
+    />
+  }
+  @if (tooltip(); as text) {
+    <app-tooltip-icon
+      matIconSuffix
+      class="app-mr-2"
+      [label]="label() + ' help'"
+      [text]="text"
+      (click)="$event.stopPropagation()"
     />
   }
   @if (error() || hint()) {

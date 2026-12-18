@@ -14,9 +14,11 @@ import 'prism-code-editor/languages/xml';
 import { matchTags } from 'prism-code-editor/match-tags';
 import 'prism-code-editor/prism/languages/xml';
 import type { Subscription } from 'rxjs';
+import { TooltipIcon } from '@app/shared/components/tooltip-icon/tooltip-icon';
 
 @Component({
   selector: 'app-markup-editor',
+  imports: [TooltipIcon],
   templateUrl: './markup-editor.html',
   styleUrl: './markup-editor.scss',
   host: { '[class.is-error]': '!!error()' },

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { TextField } from '@app/shared/components/text-field/text-field';
+import { validateName } from '@app/shared/name-validator';
 import { LabExample } from '@app/features/component-lab/shared/lab-example/lab-example';
 import { LabSection } from '@app/features/component-lab/shared/lab-section/lab-section';
 
@@ -29,6 +30,12 @@ export class TextFieldLab {
     validators: [Validators.required],
   });
   protected readonly markupControl = new FormControl(SAMPLE_MARKUP, { nonNullable: true });
+  protected readonly nameControl = new FormControl('Event invitation', { nonNullable: true });
+
+  private readonly nameValue = toSignal(this.nameControl.valueChanges, {
+    initialValue: this.nameControl.value,
+  });
+  protected readonly name = computed(() => validateName(this.nameValue(), { allowSpaces: true }));
 
   private readonly requiredNameStatus = toSignal(this.requiredNameControl.statusChanges, {
     initialValue: this.requiredNameControl.status,

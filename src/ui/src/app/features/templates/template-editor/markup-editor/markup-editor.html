@@ -1,4 +1,10 @@
-<label for="template-markup">Template markup (AXAML)</label>
+<div class="app-actions app-gap-1">
+  <label for="template-markup">Template markup (AXAML)</label>
+  <app-tooltip-icon
+    label="About template markup"
+    text="Use AXAML to lay out your image. Set Width and Height on the root element to change the image size."
+  />
+</div>
 <div #editor class="editor" (focusout)="control().markAsTouched()"></div>
 <div class="details">
   <span id="markup-hint" class="hint" [attr.role]="error() ? 'alert' : null">

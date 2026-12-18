@@ -1,0 +1,18 @@
+@use '@angular/material' as mat;
+@use './variables' as *;
+
+.app-tooltip {
+  padding: $app-space-1;
+  border-radius: $app-radius-sm;
+  background: $app-color-text;
+
+  @include mat.tooltip-overrides(
+    (
+      container-color: transparent,
+      supporting-text-color: $app-color-white,
+      supporting-text-size: 0.875rem,
+      supporting-text-line-height: 1.25rem,
+      supporting-text-weight: 400,
+    )
+  );
+}

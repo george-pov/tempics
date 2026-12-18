@@ -428,6 +428,34 @@ describe('Templates route', () => {
 });
 
 describe('Assets route', () => {
+  it('deletes the confirmed asset and returns to the refreshed list', async () => {
+    const { fixture, root, router, http } = await openSignedInApp('/assets/preview?key=Logo');
+    const assetsUrl = `${apiBaseUrl}/assets`;
+    try {
+      http.expectOne(`${assetsUrl}/Logo/content`).flush(new Blob(['logo'], { type: 'image/png' }), {
+        headers: { 'X-Asset-Key': 'Logo' },
+      });
+      await fixture.whenStable();
+      button(root, 'Delete asset').click();
+      await fixture.whenStable();
+      const dialog = document.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).toContain('"Logo"');
+      const request = { method: 'DELETE', url: `${assetsUrl}/Logo` };
+      http.expectNone(request);
+      button(dialog, 'Delete asset').click();
+      const deletion = await vi.waitFor(() => http.expectOne(request));
+      expect(deletion.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+      deletion.flush(null, { status: 204, statusText: 'No Content' });
+      (await expectList(http, assetsUrl)).flush({ items: [] });
+      await fixture.whenStable();
+      expect(router.url).toBe('/assets');
+      expect(document.querySelector('app-snackbar')?.textContent).toContain('Deleted.');
+      http.verify();
+    } finally {
+      fixture.destroy();
+    }
+  });
+
   it('opens only the selected asset and returns through the Assets breadcrumb', async () => {
     const { fixture, root, router, http } = await openSignedInApp('/assets');
     const assetsUrl = `${apiBaseUrl}/assets`;

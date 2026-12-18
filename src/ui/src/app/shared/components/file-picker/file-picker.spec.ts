@@ -9,7 +9,7 @@ describe('FilePicker', () => {
     const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
     const button = host.querySelector('button')!;
     const status = host.querySelector('[role="status"]')!;
-    return { fixture, input, button, status };
+    return { fixture, host, input, button, status };
   }
 
   it('opens the single-file input from the Choose file button', () => {
@@ -19,6 +19,24 @@ describe('FilePicker', () => {
     expect(input.multiple).toBe(false);
     button.click();
     expect(openPicker).toHaveBeenCalledOnce();
+  });
+
+  it('keeps optional help separate from the file chooser', async () => {
+    const { fixture, host, input } = setup();
+    expect(host.querySelectorAll('button')).toHaveLength(1);
+    fixture.componentRef.setInput('label', 'Logo');
+    fixture.componentRef.setInput('tooltip', 'Choose an image.');
+    await fixture.whenStable();
+
+    const openPicker = vi.fn();
+    input.addEventListener('click', openPicker);
+    const help = host.querySelector<HTMLButtonElement>('button[aria-label="Logo help"]')!;
+    help.click();
+    expect(openPicker).not.toHaveBeenCalled();
+    expect(input.labels?.[0]?.textContent?.trim()).toBe('Logo');
+    expect(document.getElementById(help.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Choose an image.',
+    );
   });
 
   it('emits the selected file and announces its name', () => {

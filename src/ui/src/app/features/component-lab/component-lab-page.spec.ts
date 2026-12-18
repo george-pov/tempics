@@ -3,7 +3,9 @@ import { provideRouter } from '@angular/router';
 import { ComponentLabPage } from './component-lab-page';
 
 describe('ComponentLabPage', () => {
-  it.each(['Data Table', 'File Picker', 'Select'])('marks only %s as current', (label) => {
+  const examples = ['Data Table', 'File Picker', 'Select', 'Tooltip Icon'];
+
+  it.each(examples)('marks only %s as current', (label) => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(ComponentLabPage);
     const page: HTMLElement = fixture.nativeElement;

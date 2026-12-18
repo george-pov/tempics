@@ -25,9 +25,16 @@ async function setup(markup: string) {
   return { fixture, root, textarea, control, edit, history };
 }
 
+it('keeps markup help separate from the editor label and validation hint', async () => {
+  const { root, textarea } = await setup('<Canvas />');
+  expect(root.querySelector('label')?.control).toBe(textarea);
+  expect(root.querySelector('label')?.textContent).toBe('Template markup (AXAML)');
+  expect(root.querySelector('button[aria-label="About template markup"]')).not.toBeNull();
+  expect(textarea.getAttribute('aria-describedby')).toBe('markup-hint');
+});
+
 it('highlights XML while keeping the edited AXAML as plain text', async () => {
   const { fixture, root, textarea, control, edit } = await setup('<Canvas />');
-  expect(root.querySelector('label')?.control).toBe(textarea);
   expect(root.querySelector('.token.tag')?.textContent).toContain('Canvas');
 
   const markup = '<TextBlock Text="[[Name]] &amp; friends" />';

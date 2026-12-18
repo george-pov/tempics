@@ -8,6 +8,11 @@
     @case (states.Ready) {
       <h2 class="app-m-0">{{ current.key }}</h2>
       <img [src]="current.url" [alt]="current.key" />
+      <div class="app-actions app-actions-end">
+        <app-button intent="destructive" [disabled]="isDeleting()" (click)="deleteAsset()">
+          {{ isDeleting() ? messages.deleting : 'Delete asset' }}
+        </app-button>
+      </div>
     }
   }
 </section>

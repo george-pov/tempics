@@ -2,6 +2,7 @@
 @use './styles/layout';
 @use './styles/markup-editor-theme';
 @use './styles/snackbar-theme';
+@use './styles/tooltip-theme';
 @use './styles/variables' as *;
 
 @font-face {
@@ -56,12 +57,16 @@ html {
   color-scheme: light;
   background: $app-color-background;
 
-  @include mat.theme((color: (primary: mat.$azure-palette,
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
       typography: Roboto,
       density: 0,
-    ));
+    )
+  );
 }
 
 body {
