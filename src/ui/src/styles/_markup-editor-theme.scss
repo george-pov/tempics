@@ -1,0 +1,23 @@
+@use 'sass:meta';
+@use './variables' as *;
+
+app-markup-editor {
+  @include meta.load-css('prism-code-editor/layout.css');
+  @include meta.load-css('prism-code-editor/themes/github-light.css');
+
+  .prism-code-editor {
+    height: 100%;
+    font-family: $app-font-mono;
+    --pce-bg-highlight: transparent;
+
+    &:focus-within {
+      --pce-border-highlight: #{$app-border-default};
+    }
+  }
+
+  .token.active-tagname {
+    color: $app-color-text;
+    background: $app-color-info-border;
+    box-shadow: inset 0 -2px $app-color-action-primary;
+  }
+}

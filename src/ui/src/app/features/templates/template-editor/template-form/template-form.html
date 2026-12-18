@@ -9,15 +9,7 @@
       [error]="name().error"
       [showCharacterCount]="true"
     />
-    <app-text-field
-      [control]="markupControl"
-      label="Template markup (AXAML)"
-      [hint]="markupHint"
-      [error]="markupError()"
-      [showCharacterCount]="true"
-      [multiline]="true"
-      [monospace]="true"
-    />
+    <app-markup-editor [control]="markupControl" [hint]="markupHint" [error]="markupError()" />
 
     @if (isSaving()) {
       <app-progress-bar [label]="messages.saving" />

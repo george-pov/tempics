@@ -119,7 +119,7 @@ describe('TemplateEditorPage edit mode', () => {
   }
 
   function markupField(): HTMLTextAreaElement {
-    return page().querySelector('app-text-field textarea') as HTMLTextAreaElement;
+    return page().querySelector('app-markup-editor textarea') as HTMLTextAreaElement;
   }
 
   function button(label: RegExp): HTMLButtonElement {

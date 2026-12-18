@@ -1,0 +1,8 @@
+<label for="template-markup">Template markup (AXAML)</label>
+<div #editor class="editor" (focusout)="control().markAsTouched()"></div>
+<div class="details">
+  <span id="markup-hint" class="hint" [attr.role]="error() ? 'alert' : null">
+    {{ error() || hint() }}
+  </span>
+  <span>{{ characterCount() }} characters</span>
+</div>

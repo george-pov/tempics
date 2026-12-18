@@ -353,7 +353,7 @@ describe('Templates route', () => {
       'app-template-editor-page app-text-field input',
     )!;
     const markup = root.querySelector<HTMLTextAreaElement>(
-      'app-template-editor-page app-text-field textarea',
+      'app-template-editor-page app-markup-editor textarea',
     )!;
     expect(name.value).toBe('Event invitation!');
     expect(markup.value).toBe('<Border />\n');

@@ -76,7 +76,7 @@ describe('TemplateEditorPage create mode', () => {
   }
 
   function markupField(): HTMLTextAreaElement {
-    return fixture.nativeElement.querySelector('app-text-field textarea');
+    return fixture.nativeElement.querySelector('app-markup-editor textarea');
   }
 
   function button(label: RegExp): HTMLButtonElement {

@@ -18,12 +18,13 @@ import { validateName } from '@app/shared/name-validator';
 import type { EditorTemplate } from '@app/features/templates/models/editor-template';
 import type { TemplateDraft } from '@app/features/templates/models/template-draft';
 import { DraftPreview } from '@app/features/templates/template-editor/draft-preview/draft-preview';
+import { MarkupEditor } from '@app/features/templates/template-editor/markup-editor/markup-editor';
 
 const MAX_MARKUP_LENGTH = 32_768;
 
 @Component({
   selector: 'app-template-form',
-  imports: [Button, TextField, ProgressBar, DraftPreview],
+  imports: [Button, TextField, MarkupEditor, ProgressBar, DraftPreview],
   templateUrl: './template-form.html',
   styleUrl: './template-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
