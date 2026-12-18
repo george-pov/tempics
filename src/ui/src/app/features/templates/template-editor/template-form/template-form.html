@@ -42,7 +42,7 @@
       <app-button
         appearance="outlined"
         [disabled]="!canPreview()"
-        (click)="preview.renderPreview()"
+        (click)="canPreview() && preview.renderPreview()"
       >
         {{ preview.isRendering() ? messages.previewing : 'Preview' }}
       </app-button>

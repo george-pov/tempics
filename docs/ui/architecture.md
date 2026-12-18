@@ -24,8 +24,13 @@ and [Component Lab](development/component-lab.md) for examples.
 
 The template editor sends `name` and `parameterType` (`text` or `image`) when
 [adding a parameter](../../src/ui/src/app/shared/api/templates/template-api.ts).
-Rename sends only `name`. The generator sends text values and selected files
-in one [multipart generation request](../api/architecture.md#image-generation).
+Rename sends only `name`. The editor reports the
+[image parameter limit](../api/architecture.md#template-limits) when the
+API rejects another image parameter. The generator sends text values and
+selected files in one [multipart generation request](../api/architecture.md#image-generation).
+
+Save and Preview share the same [markup limit](../api/architecture.md#template-limits).
+Only Save requires a template name.
 
 New templates start at 1200 x 630 pixels. Edit `Width` and `Height` on the
 AXAML root to change the [render size](../api/architecture.md#render-boundaries).

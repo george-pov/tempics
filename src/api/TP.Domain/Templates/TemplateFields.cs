@@ -1,6 +1,6 @@
 namespace TP.Domain.Templates;
 
-internal sealed record TemplateFields(string Name, string Template)
+internal sealed record TemplateFields(string Name, TemplateMarkup Markup)
 {
     public static TemplateFields Parse(string? name, string? template)
     {
@@ -14,16 +14,6 @@ internal sealed record TemplateFields(string Name, string Template)
             });
         }
 
-        if (template?.Length > 16_384)
-        {
-            throw new TemplateFieldException(TemplateFieldError.TemplateTooLarge);
-        }
-
-        if (string.IsNullOrWhiteSpace(template))
-        {
-            throw new TemplateFieldException(TemplateFieldError.EmptyTemplate);
-        }
-
-        return new TemplateFields(normalizedName, template);
+        return new TemplateFields(normalizedName, TemplateMarkup.Parse(template));
     }
 }

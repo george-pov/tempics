@@ -4,6 +4,7 @@ using Azure.Storage.Blobs.Models;
 using Moq;
 using TP.Application.Assets;
 using TP.BlobStorage.Assets;
+using TP.Domain.Assets;
 using Xunit;
 
 namespace TP.BlobStorage.Test.Assets;
@@ -11,6 +12,7 @@ namespace TP.BlobStorage.Test.Assets;
 public sealed class AzureAssetRepositoryTests
 {
     private readonly Guid _owner = Guid.NewGuid();
+    private readonly AssetKey _key = AssetKey.Parse("Logo");
     private readonly Mock<BlobContainerClient> _container = new(MockBehavior.Strict);
     private readonly Mock<BlobClient> _blob = new(MockBehavior.Strict);
     private readonly AzureAssetRepository _repository;
@@ -40,18 +42,9 @@ public sealed class AzureAssetRepositoryTests
                 token))
             .ReturnsAsync(Mock.Of<Response<BlobContentInfo>>());
 
-        await _repository.CreateAsync(_owner, "Logo_1", image, token);
+        await _repository.CreateAsync(_owner, AssetKey.Parse("Logo_1"), image, token);
 
         _blob.VerifyAll();
-    }
-
-    [Fact]
-    public async Task CreateAsync_NestedKey_RejectsBeforeStorage()
-    {
-        var image = new DecodedAsset(32, 16, "image/png", new byte[] { 1 });
-
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _repository.CreateAsync(_owner, "nested/Logo", image, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -66,7 +59,7 @@ public sealed class AzureAssetRepositoryTests
             .ThrowsAsync(new RequestFailedException(status, "Conflict", code, null));
 
         await Assert.ThrowsAsync<AssetExistsException>(() =>
-            _repository.CreateAsync(_owner, "Logo", image, token));
+            _repository.CreateAsync(_owner, _key, image, token));
     }
 
     [Theory]
@@ -80,7 +73,7 @@ public sealed class AzureAssetRepositoryTests
         using var stream = new MemoryStream(bytes);
         SetupDownload(stream, bytes.Length, contentType);
 
-        var result = await _repository.FindAsync(_owner, "Logo", TestContext.Current.CancellationToken);
+        var result = await _repository.FindAsync(_owner, _key, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(bytes, result.ImageBytes);
@@ -95,8 +88,8 @@ public sealed class AzureAssetRepositoryTests
         SetupRead().ThrowsAsync(new RequestFailedException(404, "Missing", "BlobNotFound", null));
         _container.Setup(client => client.GetBlobClient($"{other:D}/Logo")).Returns(_blob.Object);
 
-        await _repository.FindAsync(_owner, "Logo", token);
-        await _repository.FindAsync(other, "Logo", token);
+        await _repository.FindAsync(_owner, _key, token);
+        await _repository.FindAsync(other, _key, token);
 
         _container.Verify(client => client.GetBlobClient($"{_owner:D}/Logo"), Times.Once);
         _container.Verify(client => client.GetBlobClient($"{other:D}/Logo"), Times.Once);
@@ -110,7 +103,7 @@ public sealed class AzureAssetRepositoryTests
         SetupDownload(Stream.Null, length);
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
-            _repository.FindAsync(_owner, "Logo", TestContext.Current.CancellationToken));
+            _repository.FindAsync(_owner, _key, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -119,7 +112,7 @@ public sealed class AzureAssetRepositoryTests
         SetupDownload(Stream.Null, 10);
 
         await Assert.ThrowsAsync<AssetUnavailableException>(() =>
-            _repository.FindAsync(_owner, "Logo", TestContext.Current.CancellationToken));
+            _repository.FindAsync(_owner, _key, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -127,7 +120,7 @@ public sealed class AzureAssetRepositoryTests
     {
         SetupRead().ThrowsAsync(new RequestFailedException(404, "Missing", "BlobNotFound", null));
 
-        Assert.Null(await _repository.FindAsync(_owner, "Logo", TestContext.Current.CancellationToken));
+        Assert.Null(await _repository.FindAsync(_owner, _key, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -136,7 +129,7 @@ public sealed class AzureAssetRepositoryTests
         SetupRead().ThrowsAsync(new RequestFailedException(404, "Missing", "ContainerNotFound", null));
 
         await Assert.ThrowsAsync<AssetUnavailableException>(() =>
-            _repository.FindAsync(_owner, "Logo", TestContext.Current.CancellationToken));
+            _repository.FindAsync(_owner, _key, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -144,9 +137,7 @@ public sealed class AzureAssetRepositoryTests
     {
         var token = TestContext.Current.CancellationToken;
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            _repository.FindAsync(Guid.Empty, "Logo", token));
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _repository.FindAsync(_owner, "../Logo", token));
+            _repository.FindAsync(Guid.Empty, _key, token));
     }
 
     private Moq.Language.Flow.ISetup<BlobClient, Task<Response<BlobDownloadStreamingResult>>> SetupRead()

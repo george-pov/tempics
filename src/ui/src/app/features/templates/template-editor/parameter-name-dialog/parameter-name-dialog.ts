@@ -65,7 +65,7 @@ export class ParameterNameDialog {
       )
       .subscribe({
         next: () => this.dialog.close(true),
-        error: (error: unknown) => this.showSaveError(error),
+        error: (error: unknown) => this.saveError.set(this.saveErrorMessage(error)),
       });
   }
 
@@ -81,11 +81,24 @@ export class ParameterNameDialog {
     }
   }
 
-  private showSaveError(error: unknown): void {
-    const isDuplicateName =
-      error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict;
-    this.saveError.set(
-      isDuplicateName ? 'A parameter with this name already exists.' : this.messages.saveError,
+  private saveErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === HttpStatusCode.Conflict) {
+        return 'A parameter with this name already exists.';
+      }
+      if (error.status === HttpStatusCode.BadRequest && this.isImageLimit(error.error)) {
+        return 'A template can have up to 4 image parameters.';
+      }
+    }
+    return this.messages.saveError;
+  }
+
+  private isImageLimit(problem: unknown): boolean {
+    return (
+      typeof problem === 'object' &&
+      problem !== null &&
+      'code' in problem &&
+      problem.code === 'image_parameter_limit'
     );
   }
 }

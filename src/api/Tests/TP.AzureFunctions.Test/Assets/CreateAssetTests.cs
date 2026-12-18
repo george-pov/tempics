@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using TP.Application.Assets;
 using TP.AzureFunctions.Assets;
+using TP.Domain.Assets;
 using Xunit;
 
 namespace TP.AzureFunctions.Test.Assets;
@@ -33,13 +34,26 @@ public sealed class CreateAssetTests
         var image = new DecodedAsset(100, 80, "image/jpeg", new byte[] { 3, 4 });
         _decoder.Setup(decoder => decoder.Decode(It.Is<ReadOnlyMemory<byte>>(
             bytes => bytes.ToArray().SequenceEqual(new byte[] { 1, 2 })))).Returns(image);
-        _repository.Setup(store => store.CreateAsync(owner, "Logo", image, token)).Returns(Task.CompletedTask);
+        _repository.Setup(store => store.CreateAsync(owner, AssetKey.Parse("Logo"), image, token))
+            .Returns(Task.CompletedTask);
 
         var result = Assert.IsType<ObjectResult>(await _function.RunAsync(request, token));
 
         Assert.Equal(201, result.StatusCode);
         Assert.Equal(new AssetSummaryResponse("Logo", 100, 80), result.Value);
         _repository.VerifyAll();
+    }
+
+    [Fact]
+    public async Task RunAsync_InvalidKey_RejectsBeforeDecoding()
+    {
+        var request = HttpTestRequest.SignedIn().Request;
+        using var body = Upload(key: "nested/Logo");
+        await SetBodyAsync(request, body);
+
+        await Assert.ThrowsAsync<AssetInputException>(() =>
+            _function.RunAsync(request, TestContext.Current.CancellationToken));
+        _decoder.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -74,10 +88,10 @@ public sealed class CreateAssetTests
         Assert.Equal(AssetInputError.TooLarge, error.Error);
     }
 
-    private static MultipartFormDataContent Upload(byte[]? content = null) =>
+    private static MultipartFormDataContent Upload(byte[]? content = null, string key = "  Logo  ") =>
         new()
         {
-            { new StringContent("  Logo  "), "key" },
+            { new StringContent(key), "key" },
             { new ByteArrayContent(content ?? [1, 2]), "file", "unrelated.png" }
         };
 

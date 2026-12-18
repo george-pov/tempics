@@ -36,7 +36,9 @@ public sealed class CreateParameterTests
         var request = HttpTestRequest.SignedIn(json, userId: _owner).Request;
         _templates.Setup(store => store.FindAsync(_owner, _templateId, token))
             .ReturnsAsync(Template.Restore(_owner, _templateId, "Event", "<Grid />"));
-        _parameters.Setup(store => store.CreateAsync(_owner, _templateId, It.IsAny<TemplateParameter>(), token))
+        _parameters.Setup(store => store.GetAsync(_owner, _templateId, token))
+            .ReturnsAsync(new ParameterSnapshot(new TemplateParameters([]), null));
+        _parameters.Setup(store => store.CreateAsync(_owner, _templateId, It.IsAny<TemplateParameter>(), null, token))
             .Returns(Task.CompletedTask);
 
         var result = await _function.RunAsync(request, _templateId.ToString("D"), token);

@@ -11,7 +11,9 @@ public sealed class CreateParameterHandler(
         ArgumentNullException.ThrowIfNull(command);
         var parameter = TemplateParameter.Create(Guid.NewGuid(), command.Name, command.ParameterType);
         await findTemplate.RequireAsync(command.UserId, command.TemplateId, cancellationToken);
-        await repository.CreateAsync(command.UserId, command.TemplateId, parameter, cancellationToken);
+        var snapshot = await repository.GetAsync(command.UserId, command.TemplateId, cancellationToken);
+        snapshot.Parameters.ValidateAddition(parameter);
+        await repository.CreateAsync(command.UserId, command.TemplateId, parameter, snapshot.Version, cancellationToken);
         return parameter;
     }
 }

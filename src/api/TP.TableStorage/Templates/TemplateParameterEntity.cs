@@ -20,4 +20,7 @@ public sealed class TemplateParameterEntity : ITableEntity
         Name = parameter.Name,
         ParameterType = parameter.ParameterType.ToString()
     };
+
+    internal TemplateParameter ToParameter() =>
+        TemplateParameter.Restore(Guid.Parse(RowKey), Name, Enum.Parse<ParameterType>(ParameterType));
 }

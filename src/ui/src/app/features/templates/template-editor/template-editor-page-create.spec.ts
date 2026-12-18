@@ -140,21 +140,14 @@ describe('TemplateEditorPage create mode', () => {
     expect(preview.querySelector('[role="status"]')?.textContent).toBe('Preview is ready.');
   });
 
-  it('honors the 2 KB encoded preview body cap', async () => {
-    const maxAsciiLength = 2_048 - JSON.stringify({ template: '' }).length;
-    await edit(markupField(), 'x'.repeat(maxAsciiLength));
-    expect(button(/preview/i).disabled).toBe(false);
+  it('allows saving and previewing multibyte markup at the character limit', async () => {
+    const markup = '\u00e9'.repeat(32_768);
+    await edit(markupField(), markup);
 
-    await edit(markupField(), 'x'.repeat(maxAsciiLength + 1));
-    expect(button(/preview/i).disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Max 32,768 characters.');
     expect(button(/save template/i).disabled).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Preview request: max 2 KB');
-  });
-
-  it('counts UTF-8 bytes when limiting Preview', async () => {
-    const maxAsciiLength = 2_048 - JSON.stringify({ template: '' }).length;
-    await edit(markupField(), '\u00e9'.repeat(maxAsciiLength));
-    expect(button(/preview/i).disabled).toBe(true);
+    button(/preview/i).click();
+    expect(renderPreview).toHaveBeenCalledExactlyOnceWith(markup);
   });
 
   it('keeps the draft and valid Save state after a failed preview', async () => {
@@ -316,12 +309,12 @@ describe('TemplateEditorPage create mode', () => {
     expect(fixture.nativeElement.textContent).toContain('Enter template markup.');
   });
 
-  it('enforces the 16,384-character AXAML limit', async () => {
-    await edit(markupField(), 'x'.repeat(16_385));
+  it('blocks saving and previewing markup over 32,768 characters', async () => {
+    await edit(markupField(), 'x'.repeat(32_769));
     expect(button(/save template/i).disabled).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('Max 16,384 characters.');
-    await edit(markupField(), 'x'.repeat(16_384));
-    expect(button(/save template/i).disabled).toBe(false);
+    expect(button(/preview/i).disabled).toBe(true);
+    expect(markupField().getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain('Max 32,768 characters.');
   });
 
   it('resets both controls and their validation state on Cancel', async () => {

@@ -25,7 +25,7 @@ public sealed class TemplateParameter
     public static TemplateParameter Restore(Guid id, string name, ParameterType parameterType) =>
         new(id, name, parameterType);
 
-    public static string ParseName(string? name)
+    private static string ParseName(string? name)
     {
         if (!NameValidator.TryParse(name, out var normalizedName))
         {

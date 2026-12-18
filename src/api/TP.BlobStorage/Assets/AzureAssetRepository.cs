@@ -4,7 +4,7 @@ using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using TP.Application.Assets;
-using TP.Domain;
+using TP.Domain.Assets;
 
 namespace TP.BlobStorage.Assets;
 
@@ -14,7 +14,7 @@ public sealed class AzureAssetRepository(BlobContainerClient container) : IAsset
     private const string HeightKey = "height";
 
     public async Task CreateAsync(
-        Guid userId, string key, DecodedAsset image, CancellationToken cancellationToken)
+        Guid userId, AssetKey key, DecodedAsset image, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(image.Width);
@@ -38,7 +38,7 @@ public sealed class AzureAssetRepository(BlobContainerClient container) : IAsset
         }
     }
 
-    public async Task<AssetContent?> FindAsync(Guid userId, string key, CancellationToken cancellationToken)
+    public async Task<AssetContent?> FindAsync(Guid userId, AssetKey key, CancellationToken cancellationToken)
     {
         var blob = GetAssetBlob(userId, key);
         try
@@ -46,7 +46,7 @@ public sealed class AzureAssetRepository(BlobContainerClient container) : IAsset
             var response = await blob.DownloadStreamingAsync(new BlobDownloadOptions(), cancellationToken);
             using var download = response.Value;
             var length = download.Details.ContentLength;
-            if (length is <= 0 or > CreateAssetHandler.MaxImageBytes)
+            if (length is <= 0 or > ImageUploadPolicy.MaxImageBytes)
             {
                 throw new InvalidDataException("Invalid asset size.");
             }
@@ -100,15 +100,8 @@ public sealed class AzureAssetRepository(BlobContainerClient container) : IAsset
         return $"{userId:D}/";
     }
 
-    private BlobClient GetAssetBlob(Guid userId, string key)
-    {
-        if (!NameValidator.TryParse(key, out var normalizedKey))
-        {
-            throw new ArgumentException("Invalid asset key.", nameof(key));
-        }
-
-        return container.GetBlobClient(GetPrefix(userId) + normalizedKey);
-    }
+    private BlobClient GetAssetBlob(Guid userId, AssetKey key) =>
+        container.GetBlobClient(GetPrefix(userId) + key.Value);
 
     private static BlobUploadOptions CreateUploadOptions(DecodedAsset image) =>
         new()

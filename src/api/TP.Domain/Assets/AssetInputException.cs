@@ -1,11 +1,4 @@
-namespace TP.Application.Assets;
-
-public enum AssetInputError
-{
-    Invalid,
-    TooLarge,
-    Unsupported
-}
+namespace TP.Domain.Assets;
 
 public sealed class AssetInputException(AssetInputError error = AssetInputError.Invalid)
     : Exception("Invalid asset input.")

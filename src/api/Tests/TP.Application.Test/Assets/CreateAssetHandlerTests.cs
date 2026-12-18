@@ -1,5 +1,6 @@
 using Moq;
 using TP.Application.Assets;
+using TP.Domain.Assets;
 using Xunit;
 
 namespace TP.Application.Test.Assets;
@@ -15,18 +16,12 @@ public sealed class CreateAssetHandlerTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("1Logo")]
-    [InlineData("Logo.png")]
-    [InlineData("nested/Logo")]
-    [InlineData("My Logo")]
-    [InlineData("A1234567890123456789012345678901234567890123456789012345678901234")]
-    public async Task HandleAsync_InvalidKey_RejectsBeforeDecoding(string key)
+    [InlineData(0)]
+    [InlineData(5 * 1024 * 1024 + 1)]
+    public async Task HandleAsync_InvalidSize_RejectsBeforeDecoding(int size)
     {
-        var error = await Assert.ThrowsAsync<AssetInputException>(() =>
-            _handler.HandleAsync(Guid.NewGuid(), key, new byte[] { 1 }, TestContext.Current.CancellationToken));
-
-        Assert.Equal(AssetInputError.Invalid, error.Error);
+        await Assert.ThrowsAsync<AssetInputException>(() => _handler.HandleAsync(
+            Guid.NewGuid(), AssetKey.Parse("Logo"), new byte[size], TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -35,8 +30,8 @@ public sealed class CreateAssetHandlerTests
         _decoder.Setup(decoder => decoder.Decode(It.IsAny<ReadOnlyMemory<byte>>()))
             .Returns(new DecodedAsset(2048, 2048, "image/png", new byte[5 * 1024 * 1024 + 1]));
 
-        var error = await Assert.ThrowsAsync<AssetInputException>(() =>
-            _handler.HandleAsync(Guid.NewGuid(), "Logo", new byte[] { 1 }, TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAsync<AssetInputException>(() => _handler.HandleAsync(
+            Guid.NewGuid(), AssetKey.Parse("Logo"), new byte[] { 1 }, TestContext.Current.CancellationToken));
 
         Assert.Equal(AssetInputError.TooLarge, error.Error);
     }

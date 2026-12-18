@@ -31,7 +31,12 @@ public sealed class RenameParameterTests
         var request = HttpTestRequest.SignedIn("""{"name":" Portrait "}""", userId: _owner).Request;
         _templates.Setup(store => store.FindAsync(_owner, _templateId, token))
             .ReturnsAsync(Template.Restore(_owner, _templateId, "Event", "<Grid />"));
-        _parameters.Setup(store => store.RenameAsync(_owner, _templateId, _parameterId, "Portrait", token))
+        var photo = TemplateParameter.Create(_parameterId, "Photo", ParameterType.Image);
+        _parameters.Setup(store => store.GetAsync(_owner, _templateId, token))
+            .ReturnsAsync(new ParameterSnapshot(new TemplateParameters([photo]), "v1"));
+        _parameters.Setup(store => store.RenameAsync(_owner, _templateId,
+                It.Is<TemplateParameter>(item => item.Id == _parameterId && item.Name == "Portrait" &&
+                    item.ParameterType == ParameterType.Image), "v1", token))
             .ReturnsAsync(true).Verifiable(Times.Once());
 
         var result = await _function.RunAsync(request, _templateId.ToString("D"), _parameterId.ToString("D"), token);

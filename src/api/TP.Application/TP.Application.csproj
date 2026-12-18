@@ -7,5 +7,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../TP.Domain/TP.Domain.csproj" />
+    <EmbeddedResource Include="Rendering/ImagePlaceholder.png" />
   </ItemGroup>
 </Project>

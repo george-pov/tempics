@@ -21,7 +21,7 @@ public sealed record Template
     public static Template Create(Guid userId, Guid id, string? name, string? axaml)
     {
         var fields = TemplateFields.Parse(name, axaml);
-        return new Template(userId, id, fields.Name, fields.Template);
+        return new Template(userId, id, fields.Name, fields.Markup.Value);
     }
 
     // Stored templates may predate the current write rules.

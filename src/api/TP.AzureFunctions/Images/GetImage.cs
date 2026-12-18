@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using TP.Application.Images;
-using TP.Application.Rendering;
 using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
+using TP.Domain.Assets;
 
 namespace TP.AzureFunctions.Images;
 

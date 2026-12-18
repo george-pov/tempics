@@ -6,6 +6,7 @@ using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Storage;
 using TP.Application.Templates;
+using TP.Domain.Assets;
 using TP.Domain.Images;
 using TP.Domain.Templates;
 
@@ -38,88 +39,36 @@ public sealed class CreateImageHandler(
     private async Task<(byte[] Axaml, IReadOnlyDictionary<string, byte[]> Resources)> PrepareRenderAsync(
         Template template, IReadOnlyList<ParameterValue> values, CancellationToken cancellationToken)
     {
-        var definitions = await parameters.ListAsync(template.UserId, template.Id, cancellationToken);
-        var bindings = BindParameters(definitions, values, cancellationToken);
-        var axaml = Substitute(template.Axaml, bindings.Replacements);
-        var resources = await resourceResolver.BuildResourcesAsync(
-            template.UserId, template.Axaml, bindings.ImageParameters, cancellationToken);
+        var snapshot = await parameters.GetAsync(template.UserId, template.Id, cancellationToken);
+        var bindings = snapshot.Parameters.Bind(values);
+        var images = DecodeImages(bindings, cancellationToken);
+        var axaml = Substitute(template.Axaml, bindings.Text);
+        var resources = await resourceResolver.ResolveForGenerationAsync(
+            template.UserId, template.Axaml, images, cancellationToken);
         return (Encoding.UTF8.GetBytes(axaml), resources);
     }
 
-    private TemplateBindings BindParameters(
-        IReadOnlyList<TemplateParameter> definitions, IReadOnlyList<ParameterValue> values,
-        CancellationToken cancellationToken)
+    private List<(string Name, byte[] Bytes)> DecodeImages(
+        TemplateBindings bindings, CancellationToken cancellationToken)
     {
-        if (definitions.Count != values.Count)
-        {
-            throw new ImageInputException();
-        }
-
-        var remaining = definitions.ToDictionary(parameter => parameter.Id);
-        var bindings = new TemplateBindings();
-        foreach (var value in values)
+        var images = new List<(string, byte[])>();
+        foreach (var (name, bytes) in bindings.Images)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var parameter = TakeParameter(remaining, value.ParameterId);
-            ApplyParameter(parameter, value, bindings);
+            images.Add((name, decoder.Decode(bytes).ImageBytes.ToArray()));
         }
 
-        return bindings;
+        return images;
     }
 
-    private static TemplateParameter TakeParameter(
-        Dictionary<Guid, TemplateParameter> remaining, Guid parameterId)
+    private static string Substitute(string axaml, IReadOnlyDictionary<string, string> values)
     {
-        if (!remaining.Remove(parameterId, out var parameter))
-        {
-            throw new ImageInputException();
-        }
-
-        return parameter;
-    }
-
-    private void ApplyParameter(TemplateParameter parameter, ParameterValue value, TemplateBindings bindings)
-    {
-        switch (parameter.ParameterType)
-        {
-            case ParameterType.Text:
-                bindings.Replacements[$"[[{parameter.Name}]]"] = GetEscapedText(value);
-                break;
-            case ParameterType.Image:
-                bindings.ImageParameters.Add((parameter.Name, DecodeImage(value)));
-                break;
-            default:
-                throw new ImageInputException();
-        }
-    }
-
-    private static string GetEscapedText(ParameterValue value)
-    {
-        if (!value.ImageBytes.IsEmpty || string.IsNullOrWhiteSpace(value.Value))
-        {
-            throw new ImageInputException();
-        }
-
-        return SecurityElement.Escape(value.Value);
-    }
-
-    private byte[] DecodeImage(ParameterValue value)
-    {
-        if (value.Value is not null || value.ImageBytes.IsEmpty)
-        {
-            throw new ImageInputException();
-        }
-
-        return decoder.Decode(value.ImageBytes).ImageBytes.ToArray();
-    }
-
-    private static string Substitute(string axaml, IReadOnlyDictionary<string, string> replacements)
-    {
-        if (replacements.Count == 0)
+        if (values.Count == 0)
         {
             return axaml;
         }
 
+        var replacements = values.ToDictionary(pair => $"[[{pair.Key}]]", pair => SecurityElement.Escape(pair.Value));
         var length = axaml.Length;
         return Regex.Replace(axaml, @"\[\[\w+\]\]", match =>
         {
@@ -159,11 +108,5 @@ public sealed class CreateImageHandler(
         await blobStore.UploadAsync(blobName, rendered.PngBytes, ImageContentTypes.Png, cancellationToken);
         await repository.CreateAsync(image.UserId, summary, blobName, cancellationToken);
         return summary;
-    }
-
-    private sealed class TemplateBindings
-    {
-        public Dictionary<string, string> Replacements { get; } = new(StringComparer.Ordinal);
-        public List<(string Name, byte[] Bytes)> ImageParameters { get; } = [];
     }
 }

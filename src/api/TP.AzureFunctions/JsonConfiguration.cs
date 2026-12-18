@@ -16,6 +16,12 @@ public static class JsonConfiguration
         Converters = { ParameterTypes }
     };
 
+    internal static JsonSerializerOptions PreviewOptions { get; } = new(JsonSerializerDefaults.Strict)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        MaxDepth = 4
+    };
+
     public static void ConfigureResponses(JsonOptions options) =>
         options.JsonSerializerOptions.Converters.Add(ParameterTypes);
 }

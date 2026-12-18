@@ -6,8 +6,10 @@ dependency registration. `TP.AzureFunctions` contains the HTTP triggers and
 authentication. The application owns use cases and ports. Adapters implement
 those ports and contain provider and rendering framework dependencies.
 
-Domain owns template field validation and generated image naming.
-Application uses Domain to apply those rules. Storage restores saved templates
+[Domain](../../src/api/TP.Domain/) owns template fields, parameter declarations
+and binding, asset keys and upload rules, template references, output dimensions
+and generated image naming. Application coordinates these rules with storage,
+AXAML parsing, text escaping and rendering. Storage restores saved templates
 using the fields as stored so older templates can still be read.
 
 Every user-data operation must derive ownership from the authenticated identity.
@@ -20,11 +22,30 @@ identifies one blob in `template-assets` regardless of format. The blob
 content type identifies the format. Listing reads dimensions from metadata.
 AXAML previews and generated images remain PNG.
 
+## Template Limits
+
+Create, update and draft preview accept up to 32,768 UTF-16 code units of
+AXAML. All three check length before rejecting blank markup and preserve
+the original text. Create and update also require a name of up to 64 characters
+after trimming. All three endpoints limit the JSON request body to 128 KiB.
+
+Parameter names are unique within a template, case-sensitive across both
+types. Renaming preserves the ID and type. Adding a fifth image parameter
+returns HTTP 400 (`image_parameter_limit`). Older templates above the limit
+remain editable. Reduce their image parameters to four before generating.
+
+The [parameter repository](../../src/api/TP.TableStorage/Templates/TemplateParameterRepository.cs)
+stores a `!version` row alongside each template's parameter rows on the first
+write. Each change updates that row in the same transaction, checking its
+ETag to prevent concurrent writes from bypassing the rules. Readers must
+exclude this row from the parameter list.
+
 ## Image Generation
 
 `POST /api/images` accepts `multipart/form-data`. Send `templateId` as a text
-field and one part per parameter of the caller's template. Use each parameter's
-GUID as the field name. Send text as a string and images as file parts.
+field and exactly one part per declared parameter of the caller's template,
+including unused parameters. Use each parameter's GUID as the field name.
+Send nonblank text as a string and images as file parts.
 Templates without parameters require only `templateId`.
 
 The API accepts up to four files of 5 MiB each, with 128 KiB for text and
@@ -32,10 +53,15 @@ multipart overhead. It checks the same formats and dimensions as asset uploads.
 Use `<Image Source="{DynamicResource Parameter_Photo}" />` for an image
 parameter named `Photo`. The API matches the uploaded file by parameter ID
 and uses the declared name for the resource. The file is available only
-during generation and is never saved as a reusable asset. Draft previews
-have no uploaded parameter images. Text parameters still use `[[Name]]`.
+during generation and is never saved as a reusable asset. Text parameters
+use `[[Name]]`.
 
 ## Render Boundaries
+
+Draft previews accept AXAML alone. Each `Image` with a source such as
+`{DynamicResource Parameter_Photo}` shows a built-in placeholder, even
+before the parameter is saved. The template controls size and stretch.
+Text tokens stay literal. Generation still requires the declared files.
 
 Draft previews and generated PNGs use the AXAML root element's `Width`
 and `Height` attributes. Both are required, in whole pixels from 1 to 4096.

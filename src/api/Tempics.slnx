@@ -7,6 +7,7 @@
   <Project Path="TP.AzureFunctions/TP.AzureFunctions.csproj" />
   <Project Path="TP.Host/TP.Host.csproj" />
   <Folder Name="/Tests/">
+    <Project Path="Tests/TP.Domain.Test/TP.Domain.Test.csproj" />
     <Project Path="Tests/TP.Application.Test/TP.Application.Test.csproj" />
     <Project Path="Tests/TP.BlobStorage.Test/TP.BlobStorage.Test.csproj" />
     <Project Path="Tests/TP.TableStorage.Test/TP.TableStorage.Test.csproj" />

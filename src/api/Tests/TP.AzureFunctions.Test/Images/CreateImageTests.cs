@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using TP.Application.Assets;
 using TP.Application.Images;
 using TP.AzureFunctions.Images;
+using TP.Domain.Assets;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.AzureFunctions.Test.Images;
@@ -27,7 +28,7 @@ public sealed class CreateImageTests
         using var body = CreateBody();
         foreach (var value in values)
         {
-            body.Add(new StringContent(value.Value!), value.ParameterId.ToString());
+            body.Add(new StringContent(value.Text!), value.ParameterId.ToString());
         }
         var token = TestContext.Current.CancellationToken;
         _handler.Setup(mock => mock.HandleAsync(It.Is<CreateImageCommand>(command =>
@@ -63,9 +64,18 @@ public sealed class CreateImageTests
         Assert.Equal(_owner, command.UserId);
         Assert.Equal(_templateId, command.TemplateId);
         var values = command.Values.ToDictionary(item => item.ParameterId);
-        Assert.Equal(" Sam ", values[guest].Value);
+        Assert.Equal(" Sam ", values[guest].Text);
         Assert.Equal(new byte[] { 1, 2 }, values[logo].ImageBytes.ToArray());
         Assert.Equal(bannerBytes, values[banner].ImageBytes.ToArray());
+    }
+
+    [Fact]
+    public async Task RunAsync_BlankText_RejectsRequest()
+    {
+        using var body = CreateBody();
+        body.Add(new StringContent("  "), Guid.NewGuid().ToString());
+
+        await Assert.ThrowsAsync<ParameterInputException>(() => SendAsync(body));
     }
 
     [Fact]

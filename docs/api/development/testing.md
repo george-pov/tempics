@@ -6,6 +6,8 @@ the shared [testing principles](../../development/testing.md) and
 [test commands](build-and-test.md).
 
 - Exercise production behavior within the test project's own source project.
+- Test business rules directly in `TP.Domain.Test` without infrastructure or
+  mocks. Cover orchestration and error mapping in the consuming projects.
 - Use Moq for repository, blob, renderer, Azure SDK, and authentication service
   dependencies. Pass cross-project models and exceptions as test inputs.
 - Test request validation, safe HTTP failures, cancellation, and caller scope

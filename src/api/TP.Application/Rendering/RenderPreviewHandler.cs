@@ -1,4 +1,5 @@
 using System.Text;
+using TP.Domain.Templates;
 
 namespace TP.Application.Rendering;
 
@@ -6,8 +7,6 @@ public sealed class RenderPreviewHandler(
     ImageResourceResolver resourceResolver,
     IAxamlRenderer renderer)
 {
-    public const int MaxTemplateLength = 2_048;
-
     public async Task<RenderImageResult> HandleAsync(
         RenderPreviewQuery query,
         CancellationToken cancellationToken)
@@ -15,9 +14,9 @@ public sealed class RenderPreviewHandler(
         ArgumentNullException.ThrowIfNull(query);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var template = RequireTemplate(query.Template);
-        var resources = await resourceResolver.BuildResourcesAsync(query.UserId, template, [], cancellationToken);
-        var result = await renderer.RenderAsync(Encoding.UTF8.GetBytes(template), resources, cancellationToken);
+        var markup = ParseMarkup(query.Template);
+        var resources = await resourceResolver.ResolveForPreviewAsync(query.UserId, markup.Value, cancellationToken);
+        var result = await renderer.RenderAsync(Encoding.UTF8.GetBytes(markup.Value), resources, cancellationToken);
         if (result?.PngBytes is not { Length: > 0 })
         {
             throw new RenderImageException();
@@ -26,18 +25,17 @@ public sealed class RenderPreviewHandler(
         return result;
     }
 
-    private static string RequireTemplate(string? template)
+    private static TemplateMarkup ParseMarkup(string? axaml)
     {
-        if (string.IsNullOrWhiteSpace(template))
+        try
         {
-            throw new PreviewInputException(PreviewInputError.Invalid);
+            return TemplateMarkup.Parse(axaml);
         }
-
-        if (template.Length > MaxTemplateLength)
+        catch (TemplateFieldException exception)
         {
-            throw new PreviewInputException(PreviewInputError.TooLarge);
+            throw new PreviewInputException(exception.Error == TemplateFieldError.TemplateTooLarge
+                ? PreviewInputError.TooLarge
+                : PreviewInputError.Invalid);
         }
-
-        return template;
     }
 }

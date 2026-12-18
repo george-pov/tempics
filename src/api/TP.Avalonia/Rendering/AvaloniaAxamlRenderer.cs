@@ -4,8 +4,9 @@ using global::Avalonia.Markup.Xaml;
 using global::Avalonia.Media;
 using global::Avalonia.Media.Imaging;
 using SkiaSharp;
-using TP.Application.Assets;
 using TP.Application.Rendering;
+using TP.Domain.Assets;
+using TP.Domain.Rendering;
 
 namespace TP.Avalonia.Rendering;
 
@@ -33,7 +34,7 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
     private static RenderImageResult Render(ReadOnlyMemory<byte> axaml, IReadOnlyDictionary<string, byte[]> resources)
     {
         using var input = new MemoryStream(axaml.ToArray(), writable: false);
-        var size = RenderSize.Read(input);
+        var size = RenderSizeReader.Read(input);
         input.Position = 0;
         var control = LoadRootControl(input, size);
         EnsureBundledFont();
@@ -66,7 +67,7 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         Control control, RenderSize size, IReadOnlyDictionary<string, byte[]> resources)
     {
         var window = CreateWindow(size);
-        var bitmaps = new List<Bitmap>(resources.Count);
+        var bitmaps = new Dictionary<byte[], Bitmap>(ReferenceEqualityComparer.Instance);
         try
         {
             RegisterResources(window, resources, bitmaps);
@@ -76,7 +77,7 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         }
         finally
         {
-            CloseWindow(window, bitmaps);
+            CloseWindow(window, bitmaps.Values);
         }
     }
 
@@ -91,12 +92,16 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         };
 
     private static void RegisterResources(
-        Window window, IReadOnlyDictionary<string, byte[]> resources, List<Bitmap> bitmaps)
+        Window window, IReadOnlyDictionary<string, byte[]> resources, Dictionary<byte[], Bitmap> bitmaps)
     {
         foreach (var (key, bytes) in resources)
         {
-            var bitmap = LoadBitmap(bytes);
-            bitmaps.Add(bitmap);
+            if (!bitmaps.TryGetValue(bytes, out var bitmap))
+            {
+                bitmap = LoadBitmap(bytes);
+                bitmaps.Add(bytes, bitmap);
+            }
+
             window.Resources[key] = bitmap;
         }
     }
@@ -104,8 +109,7 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
     private static Bitmap LoadBitmap(byte[] bytes)
     {
         var info = SKBitmap.DecodeBounds(bytes);
-        if (info.Width is <= 0 or > CreateAssetHandler.MaxDimension ||
-            info.Height is <= 0 or > CreateAssetHandler.MaxDimension)
+        if (!ImageUploadPolicy.HasValidDimensions(info.Width, info.Height))
         {
             throw new RenderImageException();
         }
@@ -132,7 +136,7 @@ public sealed class AvaloniaAxamlRenderer(AvaloniaRenderHost renderHost) : IAxam
         return new RenderImageResult(output.ToArray());
     }
 
-    private static void CloseWindow(Window window, List<Bitmap> bitmaps)
+    private static void CloseWindow(Window window, IEnumerable<Bitmap> bitmaps)
     {
         try
         {

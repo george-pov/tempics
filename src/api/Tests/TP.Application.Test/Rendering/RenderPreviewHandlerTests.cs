@@ -2,6 +2,7 @@ using System.Text;
 using Moq;
 using TP.Application.Assets;
 using TP.Application.Rendering;
+using TP.Domain.Assets;
 using Xunit;
 
 namespace TP.Application.Test.Rendering;
@@ -25,10 +26,35 @@ public sealed class RenderPreviewHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ImageParameter_RendersOriginalMarkupWithPlaceholder()
+    {
+        const string markup = """
+            <Grid xmlns="https://github.com/avaloniaui">
+              <Image Source="{DynamicResource Parameter_Photo}" />
+              <TextBlock Text="[[Name]]" />
+            </Grid>
+            """;
+        var token = TestContext.Current.CancellationToken;
+        byte[] pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+        _renderer.Setup(r => r.RenderAsync(
+                It.Is<ReadOnlyMemory<byte>>(bytes => Encoding.UTF8.GetString(bytes.ToArray()) == markup),
+                It.Is<IReadOnlyDictionary<string, byte[]>>(resources =>
+                    resources["Parameter_Photo"].Take(pngSignature.Length).SequenceEqual(pngSignature)), token))
+            .ReturnsAsync(new RenderImageResult([1]))
+            .Verifiable();
+
+        await _handler.HandleAsync(new RenderPreviewQuery(_owner, markup), token);
+
+        _renderer.Verify();
+        _assets.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task HandleAsync_StorageUnavailable_RejectsBeforeRender()
     {
         var token = TestContext.Current.CancellationToken;
-        _assets.Setup(store => store.FindAsync(_owner, "Logo", token)).ThrowsAsync(new AssetUnavailableException());
+        _assets.Setup(store => store.FindAsync(_owner, AssetKey.Parse("Logo"), token))
+            .ThrowsAsync(new AssetUnavailableException());
 
         await Assert.ThrowsAsync<AssetUnavailableException>(() =>
             _handler.HandleAsync(new RenderPreviewQuery(_owner, WithLogo), token));
@@ -89,7 +115,7 @@ public sealed class RenderPreviewHandlerTests
             It.IsAny<ReadOnlyMemory<byte>>(), It.Is<IReadOnlyDictionary<string, byte[]>>(assets => assets.Count == 0),
             CancellationToken.None))
             .ReturnsAsync(new RenderImageResult([1]));
-        var markup = "<Border />".PadRight(2_048);
+        var markup = "<Border />".PadRight(32_768);
 
         await _handler.HandleAsync(new RenderPreviewQuery(_owner, markup), CancellationToken.None);
 
@@ -98,10 +124,12 @@ public sealed class RenderPreviewHandlerTests
             It.IsAny<IReadOnlyDictionary<string, byte[]>>(), CancellationToken.None), Times.Once);
     }
 
-    [Fact]
-    public async Task HandleAsync_TemplateAboveCharacterLimit_RejectsWithoutRendering()
+    [Theory]
+    [InlineData('a')]
+    [InlineData(' ')]
+    public async Task HandleAsync_TemplateAboveCharacterLimit_RejectsWithoutRendering(char character)
     {
-        var markup = new string('a', 2_049);
+        var markup = new string(character, 32_769);
 
         var error = await Assert.ThrowsAsync<PreviewInputException>(() =>
             _handler.HandleAsync(new RenderPreviewQuery(_owner, markup), CancellationToken.None));

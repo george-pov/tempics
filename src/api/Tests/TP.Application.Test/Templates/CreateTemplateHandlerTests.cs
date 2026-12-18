@@ -54,7 +54,7 @@ public sealed class CreateTemplateHandlerTests
         _repository.Setup(store => store.CreateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         var name = new string('n', 64);
-        var text = new string('x', 16_384);
+        var text = new string('x', 32_768);
 
         var result = await _handler.HandleAsync(
             new CreateTemplateCommand(Guid.NewGuid(), name, text),
@@ -104,7 +104,7 @@ public sealed class CreateTemplateHandlerTests
     [Fact]
     public async Task HandleAsync_OversizedTemplate_RejectsUtf16Length()
     {
-        var text = string.Concat(Enumerable.Repeat("\U0001F642", 8_193));
+        var text = string.Concat(Enumerable.Repeat("\U0001F642", 16_384)) + "x";
 
         var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
             _handler.HandleAsync(

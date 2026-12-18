@@ -55,7 +55,7 @@ public sealed class UpdateTemplateHandlerTests
         _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         var name = new string('n', 64);
-        var text = string.Concat(Enumerable.Repeat("\U0001F642", 8_192));
+        var text = string.Concat(Enumerable.Repeat("\U0001F642", 16_384));
 
         var result = await _handler.HandleAsync(
             new UpdateTemplateCommand(Guid.NewGuid(), Guid.NewGuid(), name, text),
@@ -103,7 +103,7 @@ public sealed class UpdateTemplateHandlerTests
     [Fact]
     public async Task HandleAsync_OversizedText_RejectsUtf16Length()
     {
-        var text = string.Concat(Enumerable.Repeat("\U0001F642", 8_193));
+        var text = string.Concat(Enumerable.Repeat("\U0001F642", 16_384)) + "x";
 
         var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
             _handler.HandleAsync(

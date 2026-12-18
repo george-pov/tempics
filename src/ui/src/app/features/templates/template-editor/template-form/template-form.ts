@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { canRequestPreview, MAX_PREVIEW_BODY_BYTES } from '@app/shared/api/preview/preview-api';
 import { Button } from '@app/shared/components/button/button';
 import { TextField } from '@app/shared/components/text-field/text-field';
 import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
@@ -20,8 +19,7 @@ import type { EditorTemplate } from '@app/features/templates/models/editor-templ
 import type { TemplateDraft } from '@app/features/templates/models/template-draft';
 import { DraftPreview } from '@app/features/templates/template-editor/draft-preview/draft-preview';
 
-const MAX_MARKUP_LENGTH = 16_384;
-const FORMATTED_MARKUP_LIMIT = MAX_MARKUP_LENGTH.toLocaleString('en-US');
+const MAX_MARKUP_LENGTH = 32_768;
 
 @Component({
   selector: 'app-template-form',
@@ -40,7 +38,7 @@ export class TemplateForm implements OnChanges {
   private submittedRawName = '';
 
   protected readonly messages = COMMON_MESSAGES;
-  protected readonly markupHint = `Preview request: max ${MAX_PREVIEW_BODY_BYTES / 1024} KB. Save: max ${FORMATTED_MARKUP_LIMIT} characters.`;
+  protected readonly markupHint = `Max ${MAX_MARKUP_LENGTH.toLocaleString('en-US')} characters.`;
 
   protected readonly nameControl = new FormControl('', { nonNullable: true });
   protected readonly markupControl = new FormControl('', { nonNullable: true });
@@ -57,7 +55,7 @@ export class TemplateForm implements OnChanges {
   protected readonly markupError = computed(() => {
     const markup = this.markupValue();
     if (!markup.trim()) return 'Enter template markup.';
-    if (markup.length > MAX_MARKUP_LENGTH) return `Max ${FORMATTED_MARKUP_LIMIT} characters.`;
+    if (markup.length > MAX_MARKUP_LENGTH) return this.markupHint;
     return '';
   });
 
@@ -77,7 +75,7 @@ export class TemplateForm implements OnChanges {
       this.actionState() === null,
   );
 
-  protected readonly canPreview = computed(() => canRequestPreview(this.markupValue()));
+  protected readonly canPreview = computed(() => !this.markupError());
   protected readonly isDeleting = computed(() => this.actionState() === ActionState.Deleting);
 
   ngOnChanges(changes: SimpleChanges<TemplateForm>): void {

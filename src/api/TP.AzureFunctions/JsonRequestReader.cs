@@ -8,7 +8,8 @@ internal static class JsonRequestReader
     public static async Task<(TRequest? Payload, bool TooLarge)> ReadAsync<TRequest>(
         HttpRequest request,
         CancellationToken cancellationToken,
-        int maxBodyBytes = 128 * 1024)
+        int maxBodyBytes = 128 * 1024,
+        JsonSerializerOptions? options = null)
         where TRequest : class
     {
         if (request.ContentLength > maxBodyBytes)
@@ -36,7 +37,7 @@ internal static class JsonRequestReader
 
         body.Position = 0;
         var payload = await JsonSerializer.DeserializeAsync<TRequest>(
-            body, JsonConfiguration.RequestOptions, cancellationToken);
+            body, options ?? JsonConfiguration.RequestOptions, cancellationToken);
         return (payload, false);
     }
 }

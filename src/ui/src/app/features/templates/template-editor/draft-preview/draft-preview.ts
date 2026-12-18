@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import type { FormControl } from '@angular/forms';
 import { finalize, type Subscription } from 'rxjs';
 import { isNonEmptyPng } from '@app/shared/api/image-formats';
-import { canRequestPreview, PreviewApi } from '@app/shared/api/preview/preview-api';
+import { PreviewApi } from '@app/shared/api/preview/preview-api';
 import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
 import { SnackbarService } from '@app/shared/components/snackbar/snackbar-service';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
@@ -37,13 +37,10 @@ export class DraftPreview {
   }
 
   renderPreview(): void {
-    const markup = this.markupControl().value;
-    if (!canRequestPreview(markup)) return;
-
     this.clearPreview();
     this.isRendering.set(true);
     this.previewSubscription = this.previewApi
-      .renderPreview(markup)
+      .renderPreview(this.markupControl().value)
       .pipe(finalize(() => this.isRendering.set(false)))
       .subscribe({
         next: (blob) => this.showPreview(blob),

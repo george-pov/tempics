@@ -14,6 +14,7 @@ The root global.json selects Microsoft.Testing.Platform. If the runner reports
 zero tests, invoke each xUnit project directly:
 
 ```powershell
+dotnet run --project src/api/Tests/TP.Domain.Test -c Release -- -noLogo
 dotnet run --project src/api/Tests/TP.Application.Test -c Release -- -noLogo
 dotnet run --project src/api/Tests/TP.BlobStorage.Test -c Release -- -noLogo
 dotnet run --project src/api/Tests/TP.TableStorage.Test -c Release -- -noLogo

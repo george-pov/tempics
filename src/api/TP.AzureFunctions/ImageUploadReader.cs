@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Net.Http.Headers;
-using TP.Application.Assets;
+using TP.Domain.Assets;
 
 namespace TP.AzureFunctions;
 
@@ -57,16 +57,7 @@ internal static class ImageUploadReader
 
     public static async Task<byte[]> ReadFileAsync(IFormFile file, CancellationToken cancellationToken)
     {
-        if (file.Length == 0)
-        {
-            throw new AssetInputException();
-        }
-
-        if (file.Length > CreateAssetHandler.MaxImageBytes)
-        {
-            throw new AssetInputException(AssetInputError.TooLarge);
-        }
-
+        ImageUploadPolicy.ValidateSize(file.Length);
         var imageBytes = new byte[file.Length];
         using var stream = file.OpenReadStream();
         await stream.ReadExactlyAsync(imageBytes, cancellationToken);

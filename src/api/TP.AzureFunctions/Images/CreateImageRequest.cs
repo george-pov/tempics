@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Http;
-using TP.Application.Assets;
 using TP.Application.Images;
+using TP.Domain.Assets;
+using TP.Domain.Templates;
 
 namespace TP.AzureFunctions.Images;
 
 internal sealed record CreateImageRequest(Guid TemplateId, IReadOnlyList<ParameterValue> Values)
 {
-    private const int MaxFiles = 4;
     private const int MaxFormBytes = 128 * 1024;
-    private const int MaxRequestBytes = MaxFiles * CreateAssetHandler.MaxImageBytes + MaxFormBytes;
+    private const int MaxRequestBytes = TemplateParameters.MaxImages * ImageUploadPolicy.MaxImageBytes + MaxFormBytes;
 
     public static async Task<CreateImageRequest> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
     {
@@ -20,7 +20,7 @@ internal sealed record CreateImageRequest(Guid TemplateId, IReadOnlyList<Paramet
         {
             var id = ParseId(file.Name);
             var bytes = await ImageUploadReader.ReadFileAsync(file, cancellationToken);
-            values.Add(new ParameterValue(id, ImageBytes: bytes));
+            values.Add(new ParameterValue(id, bytes));
         }
 
         return new CreateImageRequest(templateId, values);
@@ -28,7 +28,7 @@ internal sealed record CreateImageRequest(Guid TemplateId, IReadOnlyList<Paramet
 
     private static void ValidateSize(long requestBytes, IFormFileCollection files)
     {
-        if (files.Count > MaxFiles || requestBytes - files.Sum(file => file.Length) > MaxFormBytes)
+        if (files.Count > TemplateParameters.MaxImages || requestBytes - files.Sum(file => file.Length) > MaxFormBytes)
         {
             throw new AssetInputException(AssetInputError.TooLarge);
         }

@@ -165,7 +165,11 @@ describe('ParameterDefinitions', () => {
     expect(panel.querySelector('button[aria-label="Edit parameter Guest_1"]')).not.toBeNull();
   });
 
-  it('posts the selected image type and preserves it if saving fails', async () => {
+  it.each([
+    [400, 'image_parameter_limit', 'A template can have up to 4 image parameters.'],
+    [400, 'parameter_invalid', 'Save failed.'],
+    [409, 'parameter_exists', 'A parameter with this name already exists.'],
+  ])('keeps the selected image type after HTTP %i %s', async (status, code, message) => {
     await load([]);
     await openDialog(addButton());
     await enterName('Photo');
@@ -180,8 +184,9 @@ describe('ParameterDefinitions', () => {
     const post = http.expectOne({ method: 'POST', url });
     expect(post.request.body).toEqual({ name: 'Photo', parameterType: 'image' });
     expect(await type.isDisabled()).toBe(true);
-    post.flush(null, { status: 409, statusText: 'Conflict' });
+    post.flush({ code }, { status, statusText: status === 409 ? 'Conflict' : 'Bad Request' });
     await fixture.whenStable();
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(message);
     expect(await type.isDisabled()).toBe(false);
     expect(await type.getValueText()).toBe('Image');
     http.expectNone(list);

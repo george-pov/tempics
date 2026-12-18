@@ -1,6 +1,6 @@
 using SkiaSharp;
 using TP.Application.Assets;
-using TP.Application.Rendering;
+using TP.Domain.Assets;
 
 namespace TP.Avalonia.Assets;
 
@@ -10,17 +10,9 @@ public sealed class AssetImageDecoder : IAssetDecoder
     {
         using var data = SKData.CreateCopy(imageBytes.Span);
         using var codec = SKCodec.Create(data) ?? throw new AssetInputException();
-        var contentType = codec.EncodedFormat switch
-        {
-            SKEncodedImageFormat.Png => ImageContentTypes.Png,
-            SKEncodedImageFormat.Jpeg => ImageContentTypes.Jpeg,
-            SKEncodedImageFormat.Webp => ImageContentTypes.Webp,
-            SKEncodedImageFormat.Bmp => ImageContentTypes.Bmp,
-            _ => throw new AssetInputException(AssetInputError.Unsupported)
-        };
-
+        var contentType = GetContentType(codec.EncodedFormat);
         var info = codec.Info;
-        if (info.Width > CreateAssetHandler.MaxDimension || info.Height > CreateAssetHandler.MaxDimension)
+        if (!ImageUploadPolicy.HasValidDimensions(info.Width, info.Height))
         {
             throw new AssetInputException();
         }
@@ -33,6 +25,22 @@ public sealed class AssetImageDecoder : IAssetDecoder
 
         var bytes = Encode(bitmap, codec.EncodedFormat);
         return new DecodedAsset(bitmap.Width, bitmap.Height, contentType, bytes);
+    }
+
+    private static string GetContentType(SKEncodedImageFormat format)
+    {
+        var contentType = format switch
+        {
+            SKEncodedImageFormat.Png => ImageContentTypes.Png,
+            SKEncodedImageFormat.Jpeg => ImageContentTypes.Jpeg,
+            SKEncodedImageFormat.Webp => ImageContentTypes.Webp,
+            SKEncodedImageFormat.Bmp => ImageContentTypes.Bmp,
+            _ => null
+        };
+
+        return ImageUploadPolicy.Supports(contentType)
+            ? contentType
+            : throw new AssetInputException(AssetInputError.Unsupported);
     }
 
     private static byte[] Encode(SKBitmap bitmap, SKEncodedImageFormat format)

@@ -11,6 +11,9 @@ and explicit resource ownership. Current boundaries are in
 - Use braces for every C# `if` body, even for a single statement. Put each
   brace on its own line and indent the body.
 - Prefer small types, immutable records, constructor injection, and pure mapping.
+- Put business concepts, invariants and decisions in Domain, even when a single
+  use case needs them. Reuse alone does not make a model a domain concept.
+  Keep workflow, transport and provider details outside Domain.
 - Model absence explicitly; do not suppress nullable warnings without evidence.
 - Define interfaces for external capabilities or meaningful alternatives,
   not automatically for every class.

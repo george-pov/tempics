@@ -2,16 +2,17 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TP.Application.Assets;
-using TP.AzureFunctions.Assets;
 using TP.Application.Images;
-using TP.Application.Parameters;
-using TP.Domain.Templates;
 using TP.Application.Rendering;
 using TP.Application.Templates;
+using TP.AzureFunctions.Assets;
 using TP.AzureFunctions.Images;
 using TP.AzureFunctions.Parameters;
 using TP.AzureFunctions.Rendering;
 using TP.AzureFunctions.Templates;
+using TP.Domain.Assets;
+using TP.Domain.Rendering;
+using TP.Domain.Templates;
 
 namespace TP.AzureFunctions.Errors;
 
@@ -89,7 +90,8 @@ public static class ApiErrorResults
             (nameof(CreateImage), AssetInputException { Error: AssetInputError.TooLarge }) => ImageRequestTooLarge(request),
             (nameof(CreateImage), AssetInputException { Error: AssetInputError.Unsupported }) =>
                 Create(request, StatusCodes.Status415UnsupportedMediaType, "Unsupported image type", "image_unsupported"),
-            (nameof(CreateImage), AssetInputException or ImageInputException) => ImageRequestInvalid(request),
+            (nameof(CreateImage), AssetInputException or ImageInputException or ParameterInputException) =>
+                ImageRequestInvalid(request),
             (nameof(CreateImage), TemplateNotFoundException) => NotFound(request),
             (nameof(CreateImage), TemplateUnavailableException) => ImageUnavailable(request),
             _ => Create(request, StatusCodes.Status500InternalServerError,
@@ -141,6 +143,8 @@ public static class ApiErrorResults
             TemplateNotFoundException => NotFound(request),
             ParameterExistsException => Create(request, StatusCodes.Status409Conflict,
                 "Template parameter already exists", "parameter_exists"),
+            ParameterLimitException limit => Create(request, StatusCodes.Status400BadRequest,
+                limit.Message, "image_parameter_limit"),
             _ => FromTemplateException(request, exception)
         };
 

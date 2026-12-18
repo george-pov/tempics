@@ -1,4 +1,4 @@
-namespace TP.Application.Rendering;
+namespace TP.Domain.Rendering;
 
 public sealed class InvalidRenderSizeException() : Exception(
     $"Root Width and Height must be whole numbers from 1 to {RenderSize.MaxDimension} pixels, " +

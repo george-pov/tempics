@@ -1,6 +1,7 @@
 using System.Xml;
 using TP.Application.Assets;
-using TP.Domain;
+using TP.Domain.Assets;
+using TP.Domain.Templates;
 
 namespace TP.Application.Rendering;
 
@@ -11,49 +12,60 @@ public sealed class ImageResourceResolver(IAssetRepository repository)
     private const string AvaloniaNamespace = "https://github.com/avaloniaui";
     private const string XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
     private const string AssetReferencePrefix = "{DynamicResource " + AssetPrefix;
-    private const int MaxAssets = 4;
+    private const string ParameterReferencePrefix = "{DynamicResource " + ParameterPrefix;
 
-    public async Task<IReadOnlyDictionary<string, byte[]>> BuildResourcesAsync(
-        Guid userId, string axaml, IReadOnlyList<(string Name, byte[] Bytes)> imageParameters,
-        CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, byte[]>> ResolveForPreviewAsync(
+        Guid userId, string axaml, CancellationToken cancellationToken)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var resources = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        foreach (var (name, bytes) in imageParameters)
+        var references = ReadReferences(axaml, cancellationToken);
+        var resources = await LoadAssetsAsync(userId, references.AssetKeys, cancellationToken);
+        byte[]? placeholder = null;
+        foreach (var name in references.ImageParameters)
         {
-            resources[ParameterPrefix + name] = bytes;
-        }
-
-        foreach (var key in ExtractAssetKeys(axaml))
-        {
-            var asset = await repository.FindAsync(userId, key, cancellationToken)
-                ?? throw new AssetReferenceException();
-            resources[AssetPrefix + key] = asset.ImageBytes;
+            placeholder ??= await LoadPlaceholderAsync(cancellationToken);
+            resources[ParameterPrefix + name] = placeholder;
         }
 
         return resources;
     }
 
-    private static HashSet<string> ExtractAssetKeys(string axaml)
+    private static async Task<byte[]> LoadPlaceholderAsync(CancellationToken cancellationToken)
     {
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var type = typeof(ImageResourceResolver);
+        using var stream = type.Assembly.GetManifestResourceStream(type, "ImagePlaceholder.png")
+            ?? throw new RenderImageException();
+        var bytes = new byte[stream.Length];
+        await stream.ReadExactlyAsync(bytes, cancellationToken);
+        return bytes;
+    }
+
+    public async Task<IReadOnlyDictionary<string, byte[]>> ResolveForGenerationAsync(
+        Guid userId, string axaml, IReadOnlyList<(string Name, byte[] Bytes)> imageParameters,
+        CancellationToken cancellationToken)
+    {
+        var references = ReadReferences(axaml, cancellationToken);
+        var resources = await LoadAssetsAsync(userId, references.AssetKeys, cancellationToken);
+        foreach (var (name, bytes) in imageParameters)
+        {
+            resources[ParameterPrefix + name] = bytes;
+        }
+
+        return resources;
+    }
+
+    private static TemplateReferences ReadReferences(string axaml, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var references = new TemplateReferences();
         using var reader = CreateReader(axaml);
 
         try
         {
             while (reader.Read())
             {
-                if (reader.NodeType != XmlNodeType.Element || ReadAssetKey(reader) is not string key)
+                if (reader.NodeType == XmlNodeType.Element && ReadImageSource(reader) is string source)
                 {
-                    continue;
-                }
-
-                keys.Add(key);
-                if (keys.Count > MaxAssets)
-                {
-                    throw new AssetReferenceException();
+                    AddReference(source, references);
                 }
             }
         }
@@ -62,7 +74,7 @@ public sealed class ImageResourceResolver(IAssetRepository repository)
             throw new RenderImageException();
         }
 
-        return keys;
+        return references;
     }
 
     private static XmlReader CreateReader(string axaml)
@@ -76,7 +88,7 @@ public sealed class ImageResourceResolver(IAssetRepository repository)
         return XmlReader.Create(new StringReader(axaml), settings);
     }
 
-    private static string? ReadAssetKey(XmlReader reader)
+    private static string? ReadImageSource(XmlReader reader)
     {
         var localKey = reader.GetAttribute("Key", XamlNamespace)?.Trim();
         if (localKey?.StartsWith(AssetPrefix, StringComparison.Ordinal) == true ||
@@ -90,34 +102,40 @@ public sealed class ImageResourceResolver(IAssetRepository repository)
             return null;
         }
 
-        var source = reader.GetAttribute("Source");
-        return source is null ? null : ParseAssetKey(source);
+        return reader.GetAttribute("Source");
     }
 
-    private static string? ParseAssetKey(string source)
+    private static void AddReference(string source, TemplateReferences references)
     {
-        if (source.Contains("[[", StringComparison.Ordinal))
+        TemplateReferences.ValidateImageSource(source);
+
+        if (source.StartsWith(AssetPrefix, StringComparison.Ordinal) ||
+            source.Contains(" " + AssetPrefix, StringComparison.Ordinal))
         {
-            throw new AssetReferenceException();
+            var key = ReadReferenceName(source, AssetReferencePrefix) ?? throw new AssetReferenceException();
+            references.AddAsset(key);
+        }
+        else if (ReadReferenceName(source, ParameterReferencePrefix) is string name)
+        {
+            references.AddImageParameter(name);
+        }
+    }
+
+    private static string? ReadReferenceName(string source, string prefix) =>
+        source.StartsWith(prefix, StringComparison.Ordinal) && source.EndsWith('}') ? source[prefix.Length..^1] : null;
+
+    private async Task<Dictionary<string, byte[]>> LoadAssetsAsync(
+        Guid userId, IReadOnlySet<AssetKey> keys, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
+        var resources = new Dictionary<string, byte[]>();
+        foreach (var key in keys)
+        {
+            var asset = await repository.FindAsync(userId, key, cancellationToken)
+                ?? throw new AssetReferenceException();
+            resources[AssetPrefix + key.Value] = asset.ImageBytes;
         }
 
-        if (!source.StartsWith(AssetPrefix, StringComparison.Ordinal) &&
-            !source.Contains(" " + AssetPrefix, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        if (!source.StartsWith(AssetReferencePrefix, StringComparison.Ordinal) || !source.EndsWith('}'))
-        {
-            throw new AssetReferenceException();
-        }
-
-        var key = source[AssetReferencePrefix.Length..^1];
-        if (!NameValidator.TryParse(key, out var normalized) || key != normalized)
-        {
-            throw new AssetReferenceException();
-        }
-
-        return key;
+        return resources;
     }
 }

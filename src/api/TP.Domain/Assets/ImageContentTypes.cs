@@ -1,4 +1,4 @@
-namespace TP.Application.Rendering;
+namespace TP.Domain.Assets;
 
 public static class ImageContentTypes
 {

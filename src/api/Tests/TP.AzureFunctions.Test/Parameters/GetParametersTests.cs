@@ -29,7 +29,8 @@ public sealed class GetParametersTests
         templates.Setup(store => store.FindAsync(owner, templateId, token))
             .ReturnsAsync(Template.Restore(owner, templateId, "Event", "<Grid />"));
         var parameters = new Mock<IParameterRepository>(MockBehavior.Strict);
-        parameters.Setup(store => store.ListAsync(owner, templateId, token)).ReturnsAsync([guest, photo]);
+        parameters.Setup(store => store.GetAsync(owner, templateId, token))
+            .ReturnsAsync(new ParameterSnapshot(new TemplateParameters([guest, photo]), null));
         var function = new GetParameters(new ListParametersHandler(
             new FindTemplateHandler(templates.Object), parameters.Object));
 

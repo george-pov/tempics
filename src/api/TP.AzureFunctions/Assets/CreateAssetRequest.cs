@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
-using TP.Application.Assets;
+using TP.Domain.Assets;
 
 namespace TP.AzureFunctions.Assets;
 
-internal sealed record CreateAssetRequest(string Key, byte[] ImageBytes)
+internal sealed record CreateAssetRequest(AssetKey Key, byte[] ImageBytes)
 {
-    private const int MaxRequestBytes = CreateAssetHandler.MaxImageBytes + 16 * 1024;
+    private const int MaxRequestBytes = ImageUploadPolicy.MaxImageBytes + 16 * 1024;
 
     public static async Task<CreateAssetRequest> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
     {
@@ -19,6 +19,6 @@ internal sealed record CreateAssetRequest(string Key, byte[] ImageBytes)
         }
 
         var imageBytes = await ImageUploadReader.ReadFileAsync(file, cancellationToken);
-        return new CreateAssetRequest(form["key"].ToString(), imageBytes);
+        return new CreateAssetRequest(AssetKey.Parse(form["key"].ToString()), imageBytes);
     }
 }

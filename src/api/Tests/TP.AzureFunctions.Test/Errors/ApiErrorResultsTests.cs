@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TP.Application.Assets;
 using TP.Application.Images;
-using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Templates;
 using TP.AzureFunctions.Errors;
+using TP.Domain.Assets;
+using TP.Domain.Rendering;
 using TP.Domain.Templates;
 using Xunit;
 
@@ -65,6 +66,8 @@ public sealed class ApiErrorResultsTests
             "Invalid template parameter request"),
         Case("RenameParameter", new JsonException(PrivateText), 400, "parameter_invalid",
             "Invalid template parameter request"),
+        Case("CreateParameter", new ParameterLimitException(), 400, "image_parameter_limit",
+            "A template can have up to 4 image parameters."),
         Case("RenameParameter", new ParameterExistsException(), 409, "parameter_exists",
             "Template parameter already exists"),
         Case("GetParameters", new TemplateNotFoundException(), 404, "template_not_found",
@@ -73,6 +76,7 @@ public sealed class ApiErrorResultsTests
             "Authentication required"),
         Case("GetImages", new InvalidOperationException(PrivateText), 500, "api_failed",
             "API request failed"),
+        Case("CreateImage", new ParameterInputException(), 400, "image_invalid", "Invalid image request"),
         Case("CreateImage", new ImageInputException(), 400, "image_invalid",
             "Invalid image request"),
         Case("CreateImage", new InvalidRenderSizeException(), 400, "render_size_invalid",

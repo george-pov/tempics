@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using TP.Application.Assets;
 using TP.AzureFunctions.Assets;
+using TP.Domain.Assets;
 using Xunit;
 
 namespace TP.AzureFunctions.Test.Assets;
@@ -29,8 +30,9 @@ public sealed class GetAssetTests
         var second = Guid.NewGuid();
         var png = new AssetContent([1, 2], "image/png");
         var jpeg = new AssetContent([3, 4], "image/jpeg");
-        _repository.Setup(r => r.FindAsync(first, "Logo", token)).ReturnsAsync(png);
-        _repository.Setup(r => r.FindAsync(second, "Logo", token)).ReturnsAsync(jpeg);
+        var key = AssetKey.Parse("Logo");
+        _repository.Setup(r => r.FindAsync(first, key, token)).ReturnsAsync(png);
+        _repository.Setup(r => r.FindAsync(second, key, token)).ReturnsAsync(jpeg);
 
         foreach (var (owner, asset) in new[] { (first, png), (second, jpeg) })
         {
@@ -55,9 +57,9 @@ public sealed class GetAssetTests
         var owner = Guid.NewGuid();
         var context = HttpTestRequest.SignedIn(userId: owner);
         var other = Guid.NewGuid();
-        _repository.Setup(r => r.FindAsync(other, "Foreign", token))
+        _repository.Setup(r => r.FindAsync(other, AssetKey.Parse("Foreign"), token))
             .ReturnsAsync(new AssetContent([1], "image/png"));
-        _repository.Setup(r => r.FindAsync(owner, key, token)).ReturnsAsync((AssetContent?)null);
+        _repository.Setup(r => r.FindAsync(owner, AssetKey.Parse(key), token)).ReturnsAsync((AssetContent?)null);
 
         var result = await _function.RunAsync(context.Request, key, token);
 
@@ -66,6 +68,16 @@ public sealed class GetAssetTests
         Assert.Equal("asset_not_found", Assert.IsType<ProblemDetails>(error.Value).Extensions["code"]);
         Assert.False(context.Response.Headers.ContainsKey("X-Asset-Key"));
         Assert.Single(_repository.Invocations);
+    }
+
+    [Fact]
+    public async Task RunAsync_InvalidKey_SkipsStorage()
+    {
+        var request = HttpTestRequest.SignedIn().Request;
+
+        await Assert.ThrowsAsync<AssetInputException>(() =>
+            _function.RunAsync(request, "../Logo", TestContext.Current.CancellationToken));
+        _repository.VerifyNoOtherCalls();
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 using SkiaSharp;
-using TP.Application.Assets;
+using TP.Domain.Assets;
 
 namespace TP.Avalonia.Assets;
 
@@ -14,10 +14,7 @@ internal static class BmpEncoder
     public static byte[] Encode(SKBitmap bitmap)
     {
         var size = PixelOffset + bitmap.ByteCount;
-        if (size > CreateAssetHandler.MaxImageBytes)
-        {
-            throw new AssetInputException(AssetInputError.TooLarge);
-        }
+        ImageUploadPolicy.ValidateSize(size);
 
         var bytes = new byte[size];
         using var stream = new MemoryStream(bytes);

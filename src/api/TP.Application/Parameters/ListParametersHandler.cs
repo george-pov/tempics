@@ -11,6 +11,7 @@ public sealed class ListParametersHandler(
     {
         ArgumentNullException.ThrowIfNull(query);
         await findTemplate.RequireAsync(query.UserId, query.TemplateId, cancellationToken);
-        return await repository.ListAsync(query.UserId, query.TemplateId, cancellationToken);
+        var snapshot = await repository.GetAsync(query.UserId, query.TemplateId, cancellationToken);
+        return snapshot.Parameters.Items;
     }
 }

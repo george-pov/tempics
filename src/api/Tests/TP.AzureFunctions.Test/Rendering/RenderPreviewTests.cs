@@ -5,6 +5,7 @@ using Moq;
 using TP.Application.Assets;
 using TP.Application.Rendering;
 using TP.AzureFunctions.Rendering;
+using TP.Domain.Assets;
 using Xunit;
 
 namespace TP.AzureFunctions.Test.Rendering;
@@ -22,7 +23,8 @@ public sealed class RenderPreviewTests
         var request = HttpTestRequest.SignedIn(JsonSerializer.Serialize(new { template = markup }), userId: owner);
         byte[] logo = [1, 2, 3];
         var assets = new Mock<IAssetRepository>(MockBehavior.Strict);
-        assets.Setup(store => store.FindAsync(owner, "Logo", token)).ReturnsAsync(new AssetContent(logo, "image/png"));
+        assets.Setup(store => store.FindAsync(owner, AssetKey.Parse("Logo"), token))
+            .ReturnsAsync(new AssetContent(logo, "image/png"));
         var renderer = new Mock<IAxamlRenderer>(MockBehavior.Strict);
         renderer.Setup(r => r.RenderAsync(It.IsAny<ReadOnlyMemory<byte>>(),
                 It.Is<IReadOnlyDictionary<string, byte[]>>(map => map.Count == 1 && map["Asset_Logo"] == logo), token))
@@ -62,12 +64,32 @@ public sealed class RenderPreviewTests
         Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
+    [Fact]
+    public async Task RunAsync_BodyAtLimit_ReturnsPreview()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var json = JsonSerializer.Serialize(new { template = "<Border />".PadRight(32_768) });
+        var context = HttpTestRequest.SignedIn(json.PadRight(128 * 1024));
+        var renderer = new Mock<IAxamlRenderer>();
+        renderer.Setup(r => r.RenderAsync(It.IsAny<ReadOnlyMemory<byte>>(),
+                It.IsAny<IReadOnlyDictionary<string, byte[]>>(), token))
+            .ReturnsAsync(new RenderImageResult([1]));
+        var resources = new ImageResourceResolver(Mock.Of<IAssetRepository>());
+        var handler = new RenderPreviewHandler(resources, renderer.Object);
+
+        var response = await new RenderPreview(handler).RunAsync(context.Request, token);
+
+        Assert.IsType<FileContentResult>(response);
+    }
+
     [Theory]
     [InlineData(null)]
-    [InlineData(2_049L)]
+    [InlineData(128 * 1024 + 1L)]
     public async Task RunAsync_OversizedBody_RejectsWhileReadingOrFromLength(long? contentLength)
     {
-        var context = HttpTestRequest.Create(new string('x', 2_049), contentLength: contentLength);
+        var context = HttpTestRequest.Create(
+            body: contentLength is null ? new string('x', 128 * 1024 + 1) : "{}",
+            contentLength: contentLength);
 
         var result = await new RenderPreview(null!).RunAsync(
             context.Request, CancellationToken.None);
