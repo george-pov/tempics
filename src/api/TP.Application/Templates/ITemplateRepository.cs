@@ -15,7 +15,7 @@ public interface ITemplateRepository
         Guid id,
         CancellationToken cancellationToken);
 
-    Task<bool> UpdateAsync(Template template, CancellationToken cancellationToken);
+    Task UpdateAsync(Template template, CancellationToken cancellationToken);
 
     Task<bool> DeleteAsync(Guid userId, Guid id, CancellationToken cancellationToken);
 }

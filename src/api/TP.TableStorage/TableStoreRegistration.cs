@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using TP.Application.Images;
-using TP.Application.Parameters;
 using TP.Application.Templates;
 using TP.TableStorage.Images;
 using TP.TableStorage.Templates;
@@ -29,9 +28,6 @@ public static class TableStoreRegistration
             provider.GetRequiredService<TableServiceClient>()
                 .GetTableClient(TableRepository.TableName));
         services.AddSingleton<ITemplateRepository, TableRepository>();
-        services.AddSingleton(provider => new TemplateParameterRepository(
-            provider.GetRequiredService<TableServiceClient>().GetTableClient(TemplateParameterRepository.TableName)));
-        services.AddSingleton<IParameterRepository>(provider => provider.GetRequiredService<TemplateParameterRepository>());
         services.AddSingleton<IImageRepository>(provider => new ImageRepository(
             provider.GetRequiredService<TableServiceClient>().GetTableClient(ImageRepository.TableName)));
         services.AddHostedService<TableStoreInitializer>();

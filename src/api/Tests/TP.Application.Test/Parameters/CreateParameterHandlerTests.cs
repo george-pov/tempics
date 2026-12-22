@@ -9,14 +9,13 @@ namespace TP.Application.Test.Parameters;
 public sealed class CreateParameterHandlerTests
 {
     private readonly Mock<ITemplateRepository> _templates = new(MockBehavior.Strict);
-    private readonly Mock<IParameterRepository> _parameters = new(MockBehavior.Strict);
     private readonly CreateParameterHandler _handler;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _templateId = Guid.NewGuid();
 
     public CreateParameterHandlerTests()
     {
-        _handler = new CreateParameterHandler(new FindTemplateHandler(_templates.Object), _parameters.Object);
+        _handler = new CreateParameterHandler(new FindTemplateHandler(_templates.Object), _templates.Object);
     }
 
     [Theory]
@@ -24,44 +23,36 @@ public sealed class CreateParameterHandlerTests
     [InlineData(ParameterType.Image)]
     public async Task HandleAsync_OwnedTemplate_StoresParameter(ParameterType parameterType)
     {
+        var template = Template.Restore(_userId, _templateId, "Greeting", "<TextBlock />", [], "v1");
         _templates.Setup(repository => repository.FindAsync(_userId, _templateId, CancellationToken.None))
-            .ReturnsAsync(Template.Restore(_userId, _templateId, "Greeting", "<TextBlock />"));
-        _parameters.Setup(repository => repository.GetAsync(_userId, _templateId, CancellationToken.None))
-            .ReturnsAsync(new ParameterSnapshot(new TemplateParameters([]), "v1"));
-        _parameters.Setup(repository => repository.CreateAsync(
-                _userId, _templateId,
-                It.Is<TemplateParameter>(parameter =>
-                    parameter.Id != Guid.Empty && parameter.Name == "Guest_1" &&
-                    parameter.ParameterType == parameterType),
-                "v1", CancellationToken.None))
+            .ReturnsAsync(template);
+        _templates.Setup(repository => repository.UpdateAsync(template, CancellationToken.None))
             .Returns(Task.CompletedTask)
             .Verifiable(Times.Once());
 
         var parameter = await _handler.HandleAsync(
             new CreateParameterCommand(_userId, _templateId, "  Guest_1  ", parameterType), CancellationToken.None);
 
-        Assert.NotEqual(Guid.Empty, parameter.Id);
         Assert.Equal("Guest_1", parameter.Name);
         Assert.Equal(parameterType, parameter.ParameterType);
-        _parameters.Verify();
+        Assert.Same(parameter, Assert.Single(template.Parameters));
+        _templates.Verify();
     }
 
     [Fact]
     public async Task HandleAsync_FifthImage_RejectsBeforeWrite()
     {
         var images = Enumerable.Range(1, 4)
-            .Select(i => TemplateParameter.Create(Guid.NewGuid(), $"Photo{i}", ParameterType.Image));
+            .Select(i => TemplateParameter.Create($"Photo{i}", ParameterType.Image));
         var token = TestContext.Current.CancellationToken;
+        var template = Template.Restore(_userId, _templateId, "Greeting", "<TextBlock />", images, "v1");
         _templates.Setup(repository => repository.FindAsync(_userId, _templateId, token))
-            .ReturnsAsync(Template.Restore(_userId, _templateId, "Greeting", "<TextBlock />"));
-        _parameters.Setup(repository => repository.GetAsync(_userId, _templateId, token))
-            .ReturnsAsync(new ParameterSnapshot(new TemplateParameters(images), "v1"));
+            .ReturnsAsync(template);
         var command = new CreateParameterCommand(_userId, _templateId, "Portrait", ParameterType.Image);
 
         await Assert.ThrowsAsync<ParameterLimitException>(() => _handler.HandleAsync(command, token));
 
-        _parameters.Verify(repository => repository.GetAsync(_userId, _templateId, token), Times.Once);
-        _parameters.VerifyNoOtherCalls();
+        Assert.Equal(4, template.Parameters.Count);
     }
 
     [Fact]
@@ -70,7 +61,7 @@ public sealed class CreateParameterHandlerTests
         await Assert.ThrowsAsync<ParameterInputException>(() => _handler.HandleAsync(
             new CreateParameterCommand(_userId, _templateId, "Guest", (ParameterType)99), CancellationToken.None));
 
-        _parameters.VerifyNoOtherCalls();
+        _templates.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -79,7 +70,7 @@ public sealed class CreateParameterHandlerTests
         await Assert.ThrowsAsync<ParameterInputException>(() => _handler.HandleAsync(
             new CreateParameterCommand(_userId, _templateId, "Guest Name", ParameterType.Text), CancellationToken.None));
 
-        _parameters.VerifyNoOtherCalls();
+        _templates.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -91,6 +82,7 @@ public sealed class CreateParameterHandlerTests
         await Assert.ThrowsAsync<TemplateNotFoundException>(() => _handler.HandleAsync(
             new CreateParameterCommand(_userId, _templateId, "Guest", ParameterType.Image), CancellationToken.None));
 
-        _parameters.VerifyNoOtherCalls();
+        _templates.Verify(repository => repository.FindAsync(_userId, _templateId, CancellationToken.None), Times.Once);
+        _templates.VerifyNoOtherCalls();
     }
 }

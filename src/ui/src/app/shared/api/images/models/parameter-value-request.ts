@@ -1,4 +1,4 @@
 export interface ParameterValueRequest {
-  readonly parameterId: string;
+  readonly name: string;
   readonly value: string | File;
 }

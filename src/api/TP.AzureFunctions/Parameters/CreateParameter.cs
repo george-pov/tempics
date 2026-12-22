@@ -36,7 +36,7 @@ public sealed class CreateParameter(CreateParameterHandler handler)
 
         var parameter = await handler.HandleAsync(
             new CreateParameterCommand(userId, id, payload.Name, payload.ParameterType.Value), cancellationToken);
-        return new CreatedResult($"/api/templates/{id:D}/parameters/{parameter.Id:D}",
+        return new CreatedResult($"/api/templates/{id:D}/parameters/{parameter.Name}",
             ParameterResponse.Map(parameter));
     }
 }

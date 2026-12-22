@@ -1,3 +1,5 @@
+using TP.Domain.Templates;
+
 namespace TP.Application.Templates;
 
 public sealed class CreateTemplateHandler(ITemplateRepository repository)
@@ -14,8 +16,7 @@ public sealed class CreateTemplateHandler(ITemplateRepository repository)
             throw new TemplateInputException(TemplateInputError.InvalidUserId);
         }
 
-        var template = TemplateFactory.Create(
-            command.UserId, Guid.NewGuid(), command.Name, command.Template);
+        var template = Template.Create(command.UserId, Guid.NewGuid(), command.Name, command.Template);
 
         await repository.CreateAsync(template, cancellationToken);
         return new CreateTemplateResult(template.Id, template.Name);

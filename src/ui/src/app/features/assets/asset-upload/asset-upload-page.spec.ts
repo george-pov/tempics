@@ -34,6 +34,7 @@ describe('AssetUploadPage', () => {
     expect(rules).toContain('Start with a letter.');
     expect(rules).toContain('Max 64 characters.');
     expect(page.textContent).not.toContain('Start with a letter.');
+    expect(page.textContent).toContain('0 / 64');
   });
 
   it('shows image requirements in the file picker tooltip', async () => {

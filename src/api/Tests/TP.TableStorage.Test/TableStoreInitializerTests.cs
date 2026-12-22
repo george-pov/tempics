@@ -45,7 +45,6 @@ public sealed class TableStoreInitializerTests
 
         var expectedCalls = createResources ? Times.Once() : Times.Never();
         tables.Verify(client => client.CreateTableIfNotExistsAsync("Templates", cancellationToken), expectedCalls);
-        tables.Verify(client => client.CreateTableIfNotExistsAsync("TemplateParameters", cancellationToken), expectedCalls);
         tables.Verify(client => client.CreateTableIfNotExistsAsync("Images", cancellationToken), expectedCalls);
         tables.VerifyNoOtherCalls();
     }

@@ -1,14 +1,14 @@
-@use 'src/styles/mixins' as app;
-@use 'src/styles/variables' as *;
-
-section {
-  @include app.panel($app-space-4, $app-color-surface);
-}
-
-app-data-table {
-  overflow-wrap: anywhere;
+:host {
+  display: block;
+  container-type: inline-size;
 }
 
 .parameter-actions {
   flex-wrap: nowrap;
+}
+
+@container (max-width: 26rem) {
+  .parameter-actions {
+    flex-direction: column;
+  }
 }

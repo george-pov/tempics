@@ -13,6 +13,7 @@ import { TextField } from './text-field';
     [tooltip]="tooltip()"
     [error]="error()"
     [showCharacterCount]="showCount()"
+    [maxLength]="maxLength()"
   />`,
 })
 class TextFieldHost {
@@ -23,6 +24,7 @@ class TextFieldHost {
   readonly tooltip = signal('');
   readonly error = signal('');
   readonly showCount = signal(false);
+  readonly maxLength = signal<number | undefined>(64);
 }
 
 describe('TextField', () => {
@@ -136,27 +138,39 @@ describe('TextField', () => {
     expect(description()?.textContent).toContain('Choose a clear name.');
   });
 
-  it('updates an optional length count for typing, setValue, and control replacement', async () => {
+  it('hides the count when disabled even with a maximum', () => {
+    expect(fixture.nativeElement.querySelector('mat-hint.count')).toBeNull();
+  });
+
+  it('throws when counting is enabled without a maximum', () => {
+    fixture.componentInstance.maxLength.set(undefined);
+    fixture.componentInstance.showCount.set(true);
+    expect(() => fixture.detectChanges()).toThrowError(
+      'TextField requires maxLength when showCharacterCount is true.',
+    );
+  });
+
+  it('updates the count for typing, setValue, and control replacement', async () => {
     fixture.componentInstance.showCount.set(true);
     await fixture.whenStable();
     const count = () => fixture.nativeElement.querySelector('mat-hint.count')?.textContent?.trim();
-    expect(count()).toBe('7 characters');
+    expect(count()).toBe('7 / 64');
 
     field().value = 'A longer name';
     field().dispatchEvent(new Event('input', { bubbles: true }));
     await fixture.whenStable();
-    expect(count()).toBe('13 characters');
+    expect(count()).toBe('13 / 64');
 
     fixture.componentInstance.control().setValue('Two');
     await fixture.whenStable();
-    expect(count()).toBe('3 characters');
+    expect(count()).toBe('3 / 64');
 
     const oldControl = fixture.componentInstance.control();
     fixture.componentInstance.control.set(new FormControl('New value', { nonNullable: true }));
     await fixture.whenStable();
-    expect(count()).toBe('9 characters');
+    expect(count()).toBe('9 / 64');
     oldControl.setValue('This must not appear');
     await fixture.whenStable();
-    expect(count()).toBe('9 characters');
+    expect(count()).toBe('9 / 64');
   });
 });

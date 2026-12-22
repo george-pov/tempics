@@ -22,7 +22,7 @@ public sealed class FindTemplateHandlerTests
         var userId = Guid.NewGuid();
         var id = Guid.NewGuid();
         const string text = "<Border>\r\n  own text \r\n</Border>";
-        var template = Template.Restore(userId, id, "Name", text);
+        var template = Template.Restore(userId, id, "Name", text, [], "v1");
         _repository.Setup(store => store.FindAsync(userId, id, CancellationToken.None)).ReturnsAsync(template);
 
         var result = await _handler.HandleAsync(
@@ -87,7 +87,7 @@ public sealed class FindTemplateHandlerTests
         var requestedUserId = Guid.NewGuid();
         var id = Guid.NewGuid();
         _repository.Setup(store => store.FindAsync(requestedUserId, id, CancellationToken.None))
-            .ReturnsAsync(Template.Restore(Guid.NewGuid(), id, "Other", "private text"));
+            .ReturnsAsync(Template.Restore(Guid.NewGuid(), id, "Other", "private text", [], "v1"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _handler.HandleAsync(

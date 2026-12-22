@@ -5,6 +5,7 @@ export type IconName =
   | 'add'
   | 'check_circle'
   | 'close'
+  | 'content_copy'
   | 'delete'
   | 'edit'
   | 'error'

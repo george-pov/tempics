@@ -13,58 +13,61 @@ public sealed class UpdateTemplateHandlerTests
     public UpdateTemplateHandlerTests()
     {
         _repository = new Mock<ITemplateRepository>(MockBehavior.Strict);
-        _handler = new UpdateTemplateHandler(_repository.Object);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task HandleAsync_RepositoryResult_ReturnsResult(bool exists)
-    {
-        _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(exists);
-
-        var result = await _handler.HandleAsync(
-            new UpdateTemplateCommand(Guid.NewGuid(), Guid.NewGuid(), "Name", "<Border/>"),
-            CancellationToken.None);
-
-        Assert.Equal(exists, result);
+        _handler = new UpdateTemplateHandler(new FindTemplateHandler(_repository.Object), _repository.Object);
     }
 
     [Fact]
-    public async Task HandleAsync_ValidReplacement_ForwardsOwnedFieldsAndCancellation()
+    public async Task HandleAsync_MissingTemplate_RejectsWithoutWrite()
     {
         var userId = Guid.NewGuid();
         var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        _repository.Setup(store => store.FindAsync(userId, id, token)).ReturnsAsync((Template?)null);
+
+        await Assert.ThrowsAsync<TemplateNotFoundException>(() =>
+            _handler.HandleAsync(new UpdateTemplateCommand(userId, id, "Name", "<Border/>"), token));
+
+        _repository.Verify(store => store.FindAsync(userId, id, token), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task HandleAsync_ValidEdit_PreservesParametersAndVersion()
+    {
+        var userId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
         const string text = "  <Border>\r\n exact text </Border>  ";
-        _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-        using var cancellation = new CancellationTokenSource();
+        var photo = TemplateParameter.Create("Photo", ParameterType.Image);
+        var template = Template.Restore(userId, id, "Original", "<Grid />", [photo], "v1");
+        _repository.Setup(store => store.FindAsync(userId, id, token)).ReturnsAsync(template);
+        _repository.Setup(store => store.UpdateAsync(template, token)).Returns(Task.CompletedTask);
 
-        await _handler.HandleAsync(
-            new UpdateTemplateCommand(userId, id, "  Sales Invoice_2026_v2  ", text),
-            cancellation.Token);
+        await _handler.HandleAsync(new UpdateTemplateCommand(userId, id, "  Sales Invoice_2026_v2  ", text), token);
 
-        _repository.Verify(store => store.UpdateAsync(
-            Template.Restore(userId, id, "Sales Invoice_2026_v2", text), cancellation.Token), Times.Once);
+        _repository.Verify(store => store.UpdateAsync(template, token), Times.Once);
+        Assert.Equal("Sales Invoice_2026_v2", template.Name);
+        Assert.Equal(text, template.Axaml);
+        Assert.Same(photo, Assert.Single(template.Parameters));
+        Assert.Equal("v1", template.Version);
     }
 
     [Fact]
     public async Task HandleAsync_MaximumLengths_AcceptsUtf16Boundaries()
     {
-        _repository.Setup(store => store.UpdateAsync(It.IsAny<Template>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        var userId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        var template = Template.Restore(userId, id, "Original", "<Grid />", [], "v1");
+        _repository.Setup(store => store.FindAsync(userId, id, token)).ReturnsAsync(template);
+        _repository.Setup(store => store.UpdateAsync(template, token)).Returns(Task.CompletedTask);
         var name = new string('n', 64);
         var text = string.Concat(Enumerable.Repeat("\U0001F642", 16_384));
 
-        var result = await _handler.HandleAsync(
-            new UpdateTemplateCommand(Guid.NewGuid(), Guid.NewGuid(), name, text),
-            CancellationToken.None);
+        await _handler.HandleAsync(new UpdateTemplateCommand(userId, id, name, text), token);
 
-        Assert.True(result);
         _repository.Verify(store => store.UpdateAsync(
-            It.Is<Template>(template => template.Name == name && template.Axaml == text),
-            CancellationToken.None), Times.Once);
+            It.Is<Template>(item => item.Name == name && item.Axaml == text), token), Times.Once);
     }
 
     [Theory]
@@ -73,44 +76,35 @@ public sealed class UpdateTemplateHandlerTests
     [InlineData("Event\u00a0invitation", "<Border/>", TemplateInputError.InvalidNameCharacters)]
     [InlineData("Name", null, TemplateInputError.EmptyTemplate)]
     [InlineData("Name", "  \r\n  ", TemplateInputError.EmptyTemplate)]
-    public async Task HandleAsync_EmptyFields_RejectsBeforeRepository(
-        string? name,
-        string? text,
-        TemplateInputError expected)
-    {
-        var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
-            _handler.HandleAsync(
-                new UpdateTemplateCommand(Guid.NewGuid(), Guid.NewGuid(), name, text),
-                CancellationToken.None));
-
-        Assert.Equal(expected, error.Error);
-        _repository.VerifyNoOtherCalls();
-    }
+    public Task HandleAsync_InvalidFields_RejectsBeforeWrite(
+        string? name, string? text, TemplateInputError expected) =>
+        AssertRejectedAsync(name, text, expected);
 
     [Fact]
-    public async Task HandleAsync_LongName_RejectsAfterTrimming()
-    {
-        var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
-            _handler.HandleAsync(
-                new UpdateTemplateCommand(
-                    Guid.NewGuid(), Guid.NewGuid(), $" {new string('n', 65)} ", "<Border/>"),
-                CancellationToken.None));
-
-        Assert.Equal(TemplateInputError.NameTooLong, error.Error);
-        _repository.VerifyNoOtherCalls();
-    }
+    public Task HandleAsync_LongName_RejectsAfterTrimming() =>
+        AssertRejectedAsync($" {new string('n', 65)} ", "<Border/>", TemplateInputError.NameTooLong);
 
     [Fact]
-    public async Task HandleAsync_OversizedText_RejectsUtf16Length()
+    public Task HandleAsync_OversizedText_RejectsUtf16Length()
     {
         var text = string.Concat(Enumerable.Repeat("\U0001F642", 16_384)) + "x";
 
-        var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
-            _handler.HandleAsync(
-                new UpdateTemplateCommand(Guid.NewGuid(), Guid.NewGuid(), "Name", text),
-                CancellationToken.None));
+        return AssertRejectedAsync("Name", text, TemplateInputError.TemplateTooLarge);
+    }
 
-        Assert.Equal(TemplateInputError.TemplateTooLarge, error.Error);
+    private async Task AssertRejectedAsync(string? name, string? text, TemplateInputError expected)
+    {
+        var userId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        var template = Template.Restore(userId, id, "Original", "<Grid />", [], "v1");
+        _repository.Setup(store => store.FindAsync(userId, id, token)).ReturnsAsync(template);
+
+        var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
+            _handler.HandleAsync(new UpdateTemplateCommand(userId, id, name, text), token));
+
+        Assert.Equal(expected, error.Error);
+        _repository.Verify(store => store.FindAsync(userId, id, token), Times.Once);
         _repository.VerifyNoOtherCalls();
     }
 

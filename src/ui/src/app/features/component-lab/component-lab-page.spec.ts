@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { ComponentLabPage } from './component-lab-page';
 
 describe('ComponentLabPage', () => {
-  const examples = ['Data Table', 'File Picker', 'Select', 'Tooltip Icon'];
+  const examples = ['Collapsible Panel', 'Data Table', 'File Picker', 'Select', 'Tooltip Icon'];
 
   it.each(examples)('marks only %s as current', (label) => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });

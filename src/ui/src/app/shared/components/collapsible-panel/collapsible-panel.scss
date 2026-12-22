@@ -1,0 +1,81 @@
+@use 'src/styles/mixins' as app;
+@use 'src/styles/variables' as *;
+
+:host {
+  @include app.panel($app-space-4, $app-color-surface);
+  display: block;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $app-space-2;
+  margin-bottom: $app-space-4;
+}
+
+button[aria-expanded='true'] {
+  margin-block: -$app-space-2;
+}
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $app-space-3;
+  padding: $app-space-3;
+  border: 0;
+  border-radius: $app-radius-md;
+  background: transparent;
+  color: $app-color-action-primary;
+  cursor: pointer;
+  font-weight: 500;
+
+  &:hover {
+    background: $app-color-action-soft;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+  }
+}
+
+.chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(-45deg);
+}
+
+:host(.is-collapsed) {
+  padding: 0;
+
+  .panel-header {
+    margin: 0;
+  }
+
+  button {
+    width: 100%;
+  }
+
+  .chevron {
+    transform: rotate(135deg);
+  }
+}
+
+@media (min-width: $app-breakpoint-lg) {
+  .chevron {
+    transform: rotate(45deg);
+  }
+
+  :host(.is-collapsed) {
+    button {
+      writing-mode: vertical-rl;
+    }
+
+    .chevron {
+      transform: rotate(225deg);
+    }
+  }
+}

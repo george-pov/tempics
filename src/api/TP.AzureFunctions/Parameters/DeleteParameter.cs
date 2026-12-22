@@ -4,6 +4,7 @@ using Microsoft.Azure.Functions.Worker;
 using TP.Application.Parameters;
 using TP.AzureFunctions.Auth;
 using TP.AzureFunctions.Errors;
+using TP.Domain;
 
 namespace TP.AzureFunctions.Parameters;
 
@@ -11,15 +12,14 @@ public sealed class DeleteParameter(DeleteParameterHandler handler)
 {
     [Function(nameof(DeleteParameter))]
     public async Task<IActionResult> RunAsync(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "delete", Route = "templates/{templateId}/parameters/{parameterId}")]
+        [HttpTrigger(AuthorizationLevel.Anonymous, "delete", Route = "templates/{templateId}/parameters/{parameterName}")]
         HttpRequest request,
         string templateId,
-        string parameterId,
+        string parameterName,
         CancellationToken cancellationToken)
     {
         var userId = ApiCaller.GetUserId(request);
-        if (!RouteId.TryParse(templateId, out var id) ||
-            !RouteId.TryParse(parameterId, out var parameter))
+        if (!RouteId.TryParse(templateId, out var id) || !NameValidator.IsValid(parameterName))
         {
             return ApiErrorResults.ParameterInvalid(request);
         }
@@ -31,7 +31,7 @@ public sealed class DeleteParameter(DeleteParameterHandler handler)
             return ApiErrorResults.ParameterInvalid(request);
         }
 
-        var deleted = await handler.HandleAsync(new DeleteParameterCommand(userId, id, parameter), cancellationToken);
+        var deleted = await handler.HandleAsync(new DeleteParameterCommand(userId, id, parameterName), cancellationToken);
         return deleted ? new NoContentResult() : ApiErrorResults.ParameterNotFound(request);
     }
 }

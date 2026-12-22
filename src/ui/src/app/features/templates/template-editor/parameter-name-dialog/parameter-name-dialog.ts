@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { finalize, type Observable } from 'rxjs';
@@ -26,7 +26,7 @@ export class ParameterNameDialog {
   private readonly api = inject(TemplateApi);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly messages = COMMON_MESSAGES;
-  protected readonly dialog = injectDialogForm<ParameterNameDialogData>();
+  protected readonly dialog = injectDialogForm<ParameterNameDialogData, TemplateParameter>();
   protected readonly nameControl = new FormControl(this.dialog.data.parameter?.name ?? '', {
     nonNullable: true,
   });
@@ -34,40 +34,57 @@ export class ParameterNameDialog {
     { value: 'text', label: 'Text' },
     { value: 'image', label: 'Image' },
   ];
-  protected readonly typeControl = new FormControl<ParameterType>('text', { nonNullable: true });
+  protected readonly typeControl = new FormControl<ParameterType>(
+    this.dialog.data.parameter?.parameterType ?? 'text',
+    { nonNullable: true },
+  );
   private readonly nameValue = toSignal(this.nameControl.valueChanges, {
     initialValue: this.nameControl.value,
   });
+  private readonly typeValue = toSignal(this.typeControl.valueChanges, {
+    initialValue: this.typeControl.value,
+  });
 
   protected readonly isSaving = signal(false);
-  protected readonly saveError = signal('');
+  protected readonly saveError = linkedSignal({
+    source: () => [this.nameValue(), this.typeValue()],
+    computation: () => '',
+  });
   protected readonly name = computed(() => validateName(this.nameValue()));
   protected readonly canSave = computed(() => {
+    const { parameter } = this.dialog.data;
     const { value, error } = this.name();
-    return !error && value !== this.dialog.data.parameter?.name && !this.isSaving();
+    const hasChanges = value !== parameter?.name || this.typeValue() !== parameter?.parameterType;
+    return !error && hasChanges && !this.isSaving();
   });
 
   protected save(event: Event): void {
     event.preventDefault();
     if (!this.canSave()) return;
 
-    const { templateId, parameter } = this.dialog.data;
-    const name = this.name().value;
     this.saveError.set('');
     this.setSaving(true);
 
-    const request: Observable<TemplateParameter | void> = parameter
-      ? this.api.updateParameter(templateId, parameter.id, name)
-      : this.api.createParameter(templateId, { name, parameterType: this.typeControl.value });
-    request
+    this.saveParameter()
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.setSaving(false)),
       )
       .subscribe({
-        next: () => this.dialog.close(true),
+        next: (saved) => this.dialog.close(saved),
         error: (error: unknown) => this.saveError.set(this.saveErrorMessage(error)),
       });
+  }
+
+  private saveParameter(): Observable<TemplateParameter> {
+    const { templateId, parameter } = this.dialog.data;
+    const name = this.name().value;
+    const parameterType = this.typeValue();
+    const draft = { name, parameterType };
+    if (!parameter) return this.api.createParameter(templateId, draft);
+
+    const request = parameterType === parameter.parameterType ? { name } : draft;
+    return this.api.updateParameter(templateId, parameter.name, request);
   }
 
   private setSaving(isSaving: boolean): void {
@@ -86,6 +103,9 @@ export class ParameterNameDialog {
     if (error instanceof HttpErrorResponse) {
       if (error.status === HttpStatusCode.Conflict) {
         return 'A parameter with this name already exists.';
+      }
+      if (error.status === HttpStatusCode.PayloadTooLarge) {
+        return 'The parameter list is too large. Shorten names or remove unused parameters.';
       }
       if (error.status === HttpStatusCode.BadRequest && this.isImageLimit(error.error)) {
         return 'A template can have up to 4 image parameters.';

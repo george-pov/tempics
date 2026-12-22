@@ -10,3 +10,7 @@
 .load-error {
   @include app.panel($app-space-4, $app-color-surface);
 }
+
+.editor-layout {
+  @include app.collapsible-sidebar(7fr, 5fr);
+}

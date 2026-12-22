@@ -21,20 +21,11 @@ describe('ParameterNameDialog', () => {
     return { dialog, input, save };
   }
 
-  it('keeps the type fixed when renaming an image parameter', () => {
-    const { dialog } = open({
-      title: 'Edit parameter',
-      templateId: 'invitation',
-      parameter: { id: 'photo-id', name: 'Photo', parameterType: 'image' },
-    });
-    expect(dialog.querySelector('[role="combobox"]')).toBeNull();
-  });
-
-  it('requires a change to the original name before saving', () => {
+  it('ignores whitespace around an unchanged name', () => {
     const { input, save } = open({
       title: 'Edit parameter',
       templateId: 'invitation',
-      parameter: { id: 'guest-id', name: 'Guest', parameterType: 'text' },
+      parameter: { name: 'Guest', parameterType: 'text' },
     });
     expect(input.value).toBe('Guest');
     input.value = ' Guest ';
@@ -51,6 +42,7 @@ describe('ParameterNameDialog', () => {
     expect(rules).toContain('Start with a letter.');
     expect(rules).toContain('Max 64 characters.');
     expect(dialog.textContent).not.toContain('Start with a letter.');
+    expect(dialog.textContent).toContain('0 / 64');
   });
 
   it('accepts a name at the advertised 64-character limit', () => {

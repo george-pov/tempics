@@ -174,13 +174,11 @@ describe('Images route', () => {
     {
       scenario: 'with parameters',
       items: [
-        { id: '33333333-3333-3333-3333-333333333333', name: 'Greeting', parameterType: 'text' },
-        { id: '44444444-4444-4444-4444-444444444444', name: 'Guest', parameterType: 'text' },
+        { name: 'Guest', parameterType: 'text' },
+        { name: 'guest', parameterType: 'text' },
+        { name: 'templateId', parameterType: 'text' },
       ],
-      values: [
-        { parameterId: '33333333-3333-3333-3333-333333333333', value: ' Hello ' },
-        { parameterId: '44444444-4444-4444-4444-444444444444', value: 'Sam' },
-      ],
+      values: [' Hello ', 'Sam', 'Event'],
     },
   ])('posts the selected template $scenario and opens the preview', async ({ items, values }) => {
     const { root, router, fixture, http } = await openSignedInApp('/images');
@@ -216,7 +214,7 @@ describe('Images route', () => {
     const inputs = page.querySelectorAll('input');
     expect(inputs).toHaveLength(items.length);
     for (const [index, input] of inputs.entries()) {
-      input.value = values[index]!.value;
+      input.value = values[index]!;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     await fixture.whenStable();
@@ -229,7 +227,9 @@ describe('Images route', () => {
     expect(request.request.body).toBeInstanceOf(FormData);
     expect(Array.from(request.request.body.entries())).toEqual([
       ['templateId', templateId],
-      ...values.map(({ parameterId, value }) => [parameterId, value]),
+      ...(items.length
+        ? [['text', JSON.stringify({ Guest: ' Hello ', guest: 'Sam', templateId: 'Event' })]]
+        : []),
     ]);
     expect(generate.disabled).toBe(true);
     const imageId = '22222222-2222-2222-2222-222222222222';
@@ -338,7 +338,7 @@ describe('Templates route', () => {
     const parameterUrl = `${apiBaseUrl}/templates/${id}/parameters`;
     const parameters = http.expectOne({ method: 'GET', url: parameterUrl });
     expect(parameters.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
-    parameters.flush({ items: [{ id: 'parameter-id', name: 'Guest', parameterType: 'text' }] });
+    parameters.flush({ items: [{ name: 'Guest', parameterType: 'text' }] });
     await fixture.whenStable();
     expect(root.querySelector('app-parameter-definitions td')?.textContent).toContain('Guest');
 
@@ -487,6 +487,7 @@ describe('Assets route', () => {
       (await expectList(http, assetsUrl)).flush({ items: [] });
       await fixture.whenStable();
       expect(router.url).toBe('/assets');
+      expect(root.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
       http.verify();
     } finally {
       fixture.destroy();
@@ -610,16 +611,14 @@ describe('Assets route', () => {
     const table = root.querySelector('table[aria-label="Assets"]')!;
     expect(Array.from(table.querySelectorAll('th'), (cell) => cell.textContent.trim())).toEqual([
       'Key',
-      'Width (px)',
-      'Height (px)',
+      'Dimensions (px)',
     ]);
+    expect(table.querySelector('th:last-child [role="button"]')).toBeNull();
     expect(Array.from(table.querySelectorAll('td'), (cell) => cell.textContent.trim())).toEqual([
       'CompanyLogo',
-      '320',
-      '160',
+      '320 \u00d7 160',
       'Background',
-      '1200',
-      '630',
+      '1200 \u00d7 630',
     ]);
     http.verify();
   });
@@ -647,11 +646,7 @@ describe('Signed-out routing', () => {
     expect(harness.routeNativeElement?.querySelector('button')?.textContent?.trim()).toBe(
       'Sign in',
     );
-    expect(
-      harness.routeNativeElement
-        ?.querySelector('nav[aria-label="Breadcrumb"] [aria-current="page"]')
-        ?.textContent?.trim(),
-    ).toBe('Sign in');
+    expect(harness.routeNativeElement?.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
   });
 });
 
@@ -699,8 +694,7 @@ describe('Application layout', () => {
     await fixture.whenStable();
 
     expect(router.url).toBe(path);
-    expect(breadcrumb.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe(section);
-    expect(breadcrumb.querySelector('a')).toBeNull();
+    expect(root.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
   });
 
   it('updates the title and moves focus to main after a route change', async () => {

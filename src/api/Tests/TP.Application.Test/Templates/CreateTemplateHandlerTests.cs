@@ -31,7 +31,9 @@ public sealed class CreateTemplateHandlerTests
         Assert.NotEqual(Guid.Empty, result.Id);
         Assert.Equal("Sales Invoice_2026_v2", result.Name);
         _repository.Verify(store => store.CreateAsync(
-            Template.Restore(userId, result.Id, "Sales Invoice_2026_v2", text), CancellationToken.None), Times.Once);
+            It.Is<Template>(template => template.UserId == userId && template.Id == result.Id &&
+                template.Name == "Sales Invoice_2026_v2" && template.Axaml == text),
+            CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -75,7 +77,7 @@ public sealed class CreateTemplateHandlerTests
     [InlineData("1Event", "<Border/>", TemplateInputError.InvalidNameCharacters)]
     [InlineData("Name", null, TemplateInputError.EmptyTemplate)]
     [InlineData("Name", "  \r\n  ", TemplateInputError.EmptyTemplate)]
-    public async Task HandleAsync_EmptyFields_RejectsWithoutPersistence(
+    public async Task HandleAsync_InvalidFields_RejectsWithoutPersistence(
         string? name,
         string? text,
         TemplateInputError expectedError)

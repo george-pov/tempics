@@ -1,27 +1,17 @@
 namespace TP.Application.Templates;
 
-public sealed class UpdateTemplateHandler(ITemplateRepository repository)
+public sealed class UpdateTemplateHandler(
+    FindTemplateHandler findTemplate, ITemplateRepository repository)
 {
-    public Task<bool> HandleAsync(
+    public async Task HandleAsync(
         UpdateTemplateCommand command,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (command.UserId == Guid.Empty)
-        {
-            throw new TemplateInputException(TemplateInputError.InvalidUserId);
-        }
-
-        if (command.Id == Guid.Empty)
-        {
-            throw new TemplateInputException(TemplateInputError.InvalidId);
-        }
-
-        var replacement = TemplateFactory.Create(
-            command.UserId, command.Id, command.Name, command.Template);
-
-        return repository.UpdateAsync(replacement, cancellationToken);
+        var template = await findTemplate.RequireAsync(command.UserId, command.Id, cancellationToken);
+        template.Update(command.Name, command.Template);
+        await repository.UpdateAsync(template, cancellationToken);
     }
 }

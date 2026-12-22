@@ -51,7 +51,7 @@ builder.Services.AddTransient<UpdateTemplateHandler>();
 builder.Services.AddTransient<DeleteTemplateHandler>();
 builder.Services.AddTransient<ListParametersHandler>();
 builder.Services.AddTransient<CreateParameterHandler>();
-builder.Services.AddTransient<RenameParameterHandler>();
+builder.Services.AddTransient<UpdateParameterHandler>();
 builder.Services.AddTransient<DeleteParameterHandler>();
 
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))

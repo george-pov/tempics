@@ -1,7 +1,9 @@
 namespace TP.Domain.Templates;
 
-public enum TemplateFieldError
+public enum TemplateInputError
 {
+    InvalidUserId,
+    InvalidId,
     EmptyName,
     NameTooLong,
     InvalidNameCharacters,

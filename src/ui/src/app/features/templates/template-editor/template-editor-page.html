@@ -20,9 +20,9 @@
     </section>
   }
   @case (states.Ready) {
-    <div class="app-grid">
+    <div class="editor-layout">
       <app-template-form
-        class="app-grid app-col-lg-7"
+        class="app-grid"
         [baseline]="current.detail"
         [isSaving]="isSaving()"
         [actionState]="actionState()"
@@ -31,7 +31,13 @@
         (deleteRequested)="deleteTemplate()"
       />
 
-      <app-parameter-definitions class="app-col-lg-5" [templateId]="current.detail.id" />
+      <app-collapsible-panel #panel label="Template Parameters">
+        <h2 panelHeading #heading class="app-m-0" tabindex="-1">{{ panel.label() }}</h2>
+        <app-parameter-definitions
+          [templateId]="current.detail.id"
+          (headingFocusRequested)="heading.focus()"
+        />
+      </app-collapsible-panel>
     </div>
   }
 }

@@ -31,6 +31,7 @@ describe('TemplateEditorPage edit mode', () => {
   let updateResponses: Subject<void>[];
   let previewResponse: Subject<Blob>;
   let getTemplate: ReturnType<typeof vi.fn>;
+  let getParameters: ReturnType<typeof vi.fn>;
   let updateTemplate: ReturnType<typeof vi.fn>;
   let createTemplate: ReturnType<typeof vi.fn>;
   let deleteTemplate: ReturnType<typeof vi.fn>;
@@ -56,6 +57,7 @@ describe('TemplateEditorPage edit mode', () => {
       }
       return response.asObservable();
     });
+    getParameters = vi.fn(() => of({ items: [] }));
     let nextUpdate = 0;
     updateTemplate = vi.fn(() => {
       const response = updateResponses[nextUpdate] ?? new Subject<void>();
@@ -90,9 +92,10 @@ describe('TemplateEditorPage edit mode', () => {
           useValue: {
             createTemplate,
             deleteTemplate,
+            deleteParameter: () => of(undefined),
             getTemplate,
             updateTemplate,
-            getParameters: () => of({ items: [] }),
+            getParameters,
           },
         },
         { provide: PreviewApi, useValue: { renderPreview } },
@@ -165,6 +168,36 @@ describe('TemplateEditorPage edit mode', () => {
     expect(renderPreview).not.toHaveBeenCalled();
   });
 
+  it('keeps draft edits and loaded parameters when the panel is collapsed and reopened', async () => {
+    await load();
+    await edit(markupField(), '<Grid />');
+    const table = page().querySelector('table[aria-label="Template Parameters"]')!;
+    const toggle = page().querySelector<HTMLButtonElement>(
+      'button[aria-label="Collapse Template Parameters"]',
+    )!;
+    toggle.click();
+    await fixture.whenStable();
+    expect(table.closest('[hidden]')).not.toBeNull();
+    expect(markupField().value).toBe('<Grid />');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(table.closest('[hidden]')).toBeNull();
+    expect(markupField().value).toBe('<Grid />');
+    expect(getParameters).toHaveBeenCalledExactlyOnceWith(id);
+  });
+
+  it('returns focus to the panel heading when a parameter is deleted', async () => {
+    getParameters.mockReturnValueOnce(of({ items: [{ name: 'Guest', parameterType: 'text' }] }));
+    vi.spyOn(TestBed.inject(DialogService), 'open').mockReturnValueOnce(of('delete'));
+    await load();
+    page().querySelector<HTMLButtonElement>('button[aria-label="Delete parameter Guest"]')!.click();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(page().querySelector('app-collapsible-panel h2'));
+    expect(document.activeElement?.textContent).toBe('Template Parameters');
+  });
+
   it('resets both fields when another template loads before the next render', async () => {
     await load();
     await edit(nameField(), 'Unsaved name');
@@ -216,6 +249,23 @@ describe('TemplateEditorPage edit mode', () => {
       expect(document.body.textContent).not.toContain('private backend details');
     },
   );
+
+  it('hides the image preview until Preview is clicked', async () => {
+    await load();
+    const panel = page().querySelector('[aria-labelledby="preview-title"]')!;
+    expect(panel.closest('[hidden]')).not.toBeNull();
+
+    button(/preview/i).click();
+    await fixture.whenStable();
+    expect(panel.closest('[hidden]')).toBeNull();
+    expect(panel.querySelector('[role="progressbar"]')).not.toBeNull();
+
+    previewResponse.next(png);
+    previewResponse.complete();
+    await fixture.whenStable();
+    expect(panel.closest('[hidden]')).toBeNull();
+    expect(panel.querySelector('img')?.getAttribute('src')).toBe('blob:first');
+  });
 
   it('revokes the old preview when the route changes to another template', async () => {
     await load();

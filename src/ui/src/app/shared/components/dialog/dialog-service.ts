@@ -29,12 +29,12 @@ export class DialogService {
     });
   }
 
-  openForm<Data extends { readonly title: string }>(
+  openForm<Data extends { readonly title: string }, Result = boolean>(
     component: Type<unknown>,
     data: Data,
     initialFocus: string,
-  ): Observable<boolean | undefined> {
-    return this.openModal<unknown, Data, boolean>(component, {
+  ): Observable<Result | undefined> {
+    return this.openModal<unknown, Data, Result>(component, {
       data,
       ariaLabel: data.title,
       autoFocus: initialFocus,

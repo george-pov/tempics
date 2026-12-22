@@ -3,6 +3,7 @@ using Moq;
 using TP.Application.Assets;
 using TP.Application.Rendering;
 using TP.Domain.Assets;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Rendering;
@@ -85,10 +86,10 @@ public sealed class RenderPreviewHandlerTests
     [InlineData("   \r\n  ")]
     public async Task HandleAsync_BlankMarkup_RejectsWithoutRendering(string? markup)
     {
-        var error = await Assert.ThrowsAsync<PreviewInputException>(() =>
+        var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
             _handler.HandleAsync(new RenderPreviewQuery(_owner, markup), CancellationToken.None));
 
-        Assert.Equal(PreviewInputError.Invalid, error.Error);
+        Assert.Equal(TemplateInputError.EmptyTemplate, error.Error);
         _renderer.VerifyNoOtherCalls();
     }
 
@@ -131,10 +132,10 @@ public sealed class RenderPreviewHandlerTests
     {
         var markup = new string(character, 32_769);
 
-        var error = await Assert.ThrowsAsync<PreviewInputException>(() =>
+        var error = await Assert.ThrowsAsync<TemplateInputException>(() =>
             _handler.HandleAsync(new RenderPreviewQuery(_owner, markup), CancellationToken.None));
 
-        Assert.Equal(PreviewInputError.TooLarge, error.Error);
+        Assert.Equal(TemplateInputError.TemplateTooLarge, error.Error);
         _renderer.VerifyNoOtherCalls();
     }
 

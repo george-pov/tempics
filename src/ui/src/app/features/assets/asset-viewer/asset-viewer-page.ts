@@ -23,6 +23,7 @@ import {
 import { AssetApi } from '@app/shared/api/assets/asset-api';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
 import { Button } from '@app/shared/components/button/button';
+import { CopyableCode } from '@app/shared/components/copyable-code/copyable-code';
 import { deleteDialogOptions } from '@app/shared/components/dialog/dialog-options';
 import { DialogService } from '@app/shared/components/dialog/dialog-service';
 import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
@@ -35,7 +36,7 @@ type AssetViewerState =
 
 @Component({
   selector: 'app-asset-viewer-page',
-  imports: [Button, ProgressBar],
+  imports: [Button, CopyableCode, ProgressBar],
   templateUrl: './asset-viewer-page.html',
   styleUrl: './asset-viewer-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

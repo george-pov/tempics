@@ -12,6 +12,21 @@
   gap: $gap;
 }
 
+@mixin collapsible-sidebar($main, $sidebar) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: $app-space-4;
+
+  @media (min-width: $app-breakpoint-lg) {
+    grid-template-columns: minmax(0, $main) minmax(0, $sidebar);
+
+    &:has(> .is-collapsed) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+}
+
 @mixin split-header($align: center, $margin-bottom: null) {
   display: flex;
   flex-wrap: wrap;

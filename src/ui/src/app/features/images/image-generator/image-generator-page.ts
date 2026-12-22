@@ -13,7 +13,10 @@ import { Select } from '@app/shared/components/select/select';
 import { SnackbarService } from '@app/shared/components/snackbar/snackbar-service';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
 import { getRequestErrorMessage } from '@app/shared/request-error-message';
-import type { ParameterValueRow } from '@app/features/images/models/parameter-value-row';
+import {
+  MAX_TEXT_VALUE_LENGTH,
+  type ParameterValueRow,
+} from '@app/features/images/models/parameter-value-row';
 import { ParameterValueFields } from './parameter-value-fields/parameter-value-fields';
 
 @Component({
@@ -56,16 +59,20 @@ export class ImageGeneratorPage {
   });
 
   private createParameterRow(parameter: TemplateParameter): ParameterValueRow {
-    const { id, name, parameterType } = parameter;
+    const { name, parameterType } = parameter;
     if (parameterType === 'image') {
-      return { id, name, parameterType, file: signal<File | null>(null) };
+      return { name, parameterType, file: signal<File | null>(null) };
     }
 
     const control = new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/)],
+      validators: [
+        Validators.required,
+        Validators.pattern(/\S/),
+        Validators.maxLength(MAX_TEXT_VALUE_LENGTH),
+      ],
     });
-    return { id, name, parameterType, control };
+    return { name, parameterType, control };
   }
 
   protected parameterLoadError(): string {
@@ -103,7 +110,7 @@ export class ImageGeneratorPage {
     if (!this.canGenerate()) return null;
 
     const values = this.parameters.value()!.map((row) => ({
-      parameterId: row.id,
+      name: row.name,
       value: row.parameterType === 'text' ? row.control.value : row.file()!,
     }));
     return { templateId: this.templateId(), values };

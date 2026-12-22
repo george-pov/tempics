@@ -8,6 +8,7 @@
       [tooltip]="name().hint"
       [error]="name().error"
       [showCharacterCount]="true"
+      [maxLength]="name().maxLength"
     />
     <app-markup-editor [control]="markupControl" [hint]="markupHint" [error]="markupError()" />
 
@@ -31,11 +32,7 @@
       <app-button appearance="text" [disabled]="!hasPendingChanges()" (click)="discardChanges()"
         >Cancel</app-button
       >
-      <app-button
-        appearance="outlined"
-        [disabled]="!canPreview()"
-        (click)="canPreview() && preview.renderPreview()"
-      >
+      <app-button appearance="outlined" [disabled]="!canPreview()" (click)="showPreview(preview)">
         {{ preview.isRendering() ? messages.previewing : 'Preview' }}
       </app-button>
       <app-button type="submit" [disabled]="!canSave()">
@@ -45,4 +42,4 @@
   </form>
 </section>
 
-<app-draft-preview #preview [markupControl]="markupControl" />
+<app-draft-preview #preview [hidden]="!isPreviewVisible()" [markupControl]="markupControl" />

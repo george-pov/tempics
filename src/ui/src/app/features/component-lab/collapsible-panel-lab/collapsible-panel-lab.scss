@@ -1,0 +1,11 @@
+@use 'src/styles/mixins' as app;
+
+.example {
+  @include app.collapsible-sidebar(1fr, 1fr);
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+}

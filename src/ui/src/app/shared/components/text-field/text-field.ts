@@ -29,6 +29,7 @@ export class TextField {
   readonly tooltip = input('');
   readonly error = input('');
   readonly showCharacterCount = input(false, { transform: booleanAttribute });
+  readonly maxLength = input<number>();
   readonly monospace = input(false, { transform: booleanAttribute });
 
   protected readonly errorMatcher = { isErrorState: () => !!this.error() };
@@ -40,5 +41,11 @@ export class TextField {
     ),
     { initialValue: '' },
   );
-  protected readonly characterCount = computed(() => this.controlValue().length);
+  protected readonly characterCount = computed(() => {
+    const maxLength = this.maxLength();
+    if (maxLength === undefined) {
+      throw new Error('TextField requires maxLength when showCharacterCount is true.');
+    }
+    return `${this.controlValue().length} / ${maxLength}`;
+  });
 }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TP.Application.Assets;
 using TP.Application.Images;
-using TP.Application.Rendering;
+using TP.Application.Parameters;
 using TP.Application.Templates;
 using TP.AzureFunctions.Errors;
 using TP.Domain.Assets;
@@ -45,10 +45,16 @@ public sealed class ApiErrorResultsTests
             "Invalid template request"),
         Case("CreateTemplate", new JsonException(PrivateText), 400, "template_invalid",
             "Invalid template request"),
+        Case("UpdateTemplate", new TemplateInputException(TemplateInputError.EmptyTemplate), 400, "template_invalid",
+            "Invalid template request"),
+        Case("UpdateTemplate", new TemplateInputException(TemplateInputError.InvalidId), 400, "template_invalid",
+            "Invalid template request"),
         Case("UpdateTemplate", new JsonException(PrivateText), 400, "template_invalid",
             "Invalid template request"),
         Case("UpdateTemplate", new TemplateInputException(TemplateInputError.TemplateTooLarge), 413, "template_too_large",
             "Template request is too large"),
+        Case("UpdateTemplate", new TemplateNotFoundException(), 404, "template_not_found",
+            "Template not found"),
         Case("UpdateTemplate", new TemplateUnavailableException(), 503, "template_unavailable",
             "Template storage is unavailable"),
         Case("UpdateTemplate", new InvalidOperationException(PrivateText), 500, "template_failed",
@@ -63,15 +69,21 @@ public sealed class ApiErrorResultsTests
             "Template operation failed"),
         Case("GetTemplates", new JsonException(PrivateText), 500, "template_failed",
             "Template operation failed"),
+        Case("GetParameters", new TemplateInputException(TemplateInputError.InvalidId), 400, "parameter_invalid",
+            "Invalid template parameter request"),
         Case("CreateParameter", new ParameterInputException(), 400, "parameter_invalid",
             "Invalid template parameter request"),
+        Case("UpdateParameter", new ParameterSizeException(), 413, "parameter_too_large",
+            "Template parameter request is too large"),
         Case("CreateParameter", new JsonException(PrivateText), 400, "parameter_invalid",
             "Invalid template parameter request"),
-        Case("RenameParameter", new JsonException(PrivateText), 400, "parameter_invalid",
+        Case("UpdateParameter", new JsonException(PrivateText), 400, "parameter_invalid",
             "Invalid template parameter request"),
         Case("CreateParameter", new ParameterLimitException(), 400, "image_parameter_limit",
             "A template can have up to 4 image parameters."),
-        Case("RenameParameter", new ParameterExistsException(), 409, "parameter_exists",
+        Case("UpdateParameter", new ParameterLimitException(), 400, "image_parameter_limit",
+            "A template can have up to 4 image parameters."),
+        Case("UpdateParameter", new ParameterExistsException(), 409, "parameter_exists",
             "Template parameter already exists"),
         Case("GetParameters", new TemplateNotFoundException(), 404, "template_not_found",
             "Template not found"),
@@ -97,9 +109,9 @@ public sealed class ApiErrorResultsTests
             "API request failed"),
         Case("RenderPreview", new JsonException(PrivateText), 400, "preview_invalid",
             "Invalid preview request"),
-        Case("RenderPreview", new PreviewInputException(PreviewInputError.Invalid), 400, "preview_invalid",
+        Case("RenderPreview", new TemplateInputException(TemplateInputError.EmptyTemplate), 400, "preview_invalid",
             "Invalid preview request"),
-        Case("RenderPreview", new PreviewInputException(PreviewInputError.TooLarge), 413, "preview_too_large",
+        Case("RenderPreview", new TemplateInputException(TemplateInputError.TemplateTooLarge), 413, "preview_too_large",
             "Preview request is too large"),
         Case("RenderPreview", new InvalidOperationException(PrivateText), 500, "preview_failed",
             "Preview rendering failed"),

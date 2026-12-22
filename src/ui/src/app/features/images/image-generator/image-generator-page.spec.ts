@@ -14,8 +14,8 @@ describe('ImageGeneratorPage', () => {
   const templatesUrl = `${CONFIG_FIXTURE.apiBaseUrl}/templates`;
   const first = { id: 'first', name: 'Invitation' };
   const second = { id: 'second', name: 'Second' };
-  const guest = { id: 'guest-id', name: 'Guest', parameterType: 'text' };
-  const parameters = [{ id: 'greeting-id', name: 'Greeting', parameterType: 'text' }, guest];
+  const guest = { name: 'Guest', parameterType: 'text' };
+  const parameters = [{ name: 'Greeting', parameterType: 'text' }, guest];
   let fixture: ComponentFixture<ImageGeneratorPage>;
   let http: HttpTestingController;
   let page: HTMLElement;
@@ -111,13 +111,14 @@ describe('ImageGeneratorPage', () => {
       'Guest',
     ]);
     expect(inputs.every((input) => input.required && input.value === '')).toBe(true);
+    expect(page.textContent).toContain('0 / 1000');
     expect(generate.disabled).toBe(true);
   });
 
-  it('submits each selected file and text value by parameter ID in one request', async () => {
+  it('submits each selected file and text value by parameter name in one request', async () => {
     await loadTemplates();
-    const logo = { id: 'logo', name: 'Logo', parameterType: 'image' };
-    const banner = { id: 'banner', name: 'Banner', parameterType: 'image' };
+    const logo = { name: 'Logo', parameterType: 'image' };
+    const banner = { name: 'Banner', parameterType: 'image' };
     (await selectTemplate(first)).flush({ items: [logo, guest, banner] });
     await fixture.whenStable();
 
@@ -153,9 +154,9 @@ describe('ImageGeneratorPage', () => {
     const body = request.request.body;
     expect(body).toBeInstanceOf(FormData);
     expect(body.get('templateId')).toBe(first.id);
-    expect(body.get(guest.id)).toBe('Sam');
-    expect(body.get(logo.id)).toBe(logoFile);
-    expect(body.get(banner.id)).toBe(bannerFile);
+    expect(JSON.parse(body.get('text'))).toEqual({ Guest: 'Sam' });
+    expect(body.get(logo.name)).toBe(logoFile);
+    expect(body.get(banner.name)).toBe(bannerFile);
     request.flush(null, { status: 400, statusText: 'Bad Request' });
 
     (await selectTemplate(second)).flush({ items: [logo] });
@@ -182,7 +183,7 @@ describe('ImageGeneratorPage', () => {
     expect(greeting.getAttribute('aria-invalid')).toBe('true');
     const error = page.querySelector('[role="alert"]')!;
     expect(error.textContent).toContain('Enter a value.');
-    expect(greeting.getAttribute('aria-describedby')).toBe(error.id);
+    expect(greeting.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
 
     enterValue(greeting, 'Hello');
     expect(page.querySelector('[role="alert"]')).toBeNull();
@@ -191,6 +192,22 @@ describe('ImageGeneratorPage', () => {
     expect(generate.disabled).toBe(false);
     enterValue(greeting, '');
     expect(generate.disabled).toBe(true);
+  });
+
+  it('allows text up to the maximum shown in the counter', async () => {
+    await loadTemplates();
+    (await selectTemplate(first)).flush({ items: [guest] });
+    await fixture.whenStable();
+    const input = page.querySelector('input')!;
+    enterValue(input, 'x'.repeat(1_001));
+    expect(page.textContent).toContain('1001 / 1000');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Max 1000 characters.');
+    expect(generate.disabled).toBe(true);
+
+    enterValue(input, 'x'.repeat(1_000));
+    expect(page.textContent).toContain('1000 / 1000');
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(generate.disabled).toBe(false);
   });
 
   it('discards values and cancels superseded parameter reads', async () => {

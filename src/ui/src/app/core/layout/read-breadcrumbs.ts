@@ -20,7 +20,7 @@ export function readBreadcrumbs(root: ActivatedRouteSnapshot) {
   }
 
   const current = links.pop();
-  if (!current) return undefined;
+  if (!current || links.length === 0) return undefined;
 
   return { links, current: current.label };
 }

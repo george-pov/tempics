@@ -1,33 +1,37 @@
-<section aria-labelledby="parameters-title">
-  <h2 #heading id="parameters-title" tabindex="-1">Template Parameters</h2>
+@let current = parameterList();
+<ng-template #name let-parameter>
+  <strong>{{ parameter.name }}</strong>
+  <app-copyable-code [code]="parameterReference(parameter)" />
+</ng-template>
+<ng-template #type let-parameter>{{ parameter.parameterType | titlecase }}</ng-template>
+<app-data-table
+  label="Template Parameters"
+  [isPaginated]="false"
+  [columns]="[
+    { key: 'name', header: 'Parameter name', cell: name },
+    { key: 'parameterType', header: 'Parameter type', cell: type },
+  ]"
+  [rows]="current.state === states.Ready ? current.items : []"
+  [rowActions]="parameterActions"
+/>
 
-  @let current = parameterList();
-  <app-data-table
-    label="Template Parameters"
-    [isPaginated]="false"
-    [columns]="columns"
-    [rows]="current.state === states.Ready ? current.items : []"
-    [rowActions]="parameterActions"
-  />
+@if (isDeleting()) {
+  <app-progress-bar [label]="messages.deleting" />
+} @else if (current.state === states.Loading) {
+  <app-progress-bar />
+} @else if (current.state === states.Error) {
+  <p class="app-my-4" role="alert">{{ current.message }}</p>
+} @else if (current.state === states.Ready && current.items.length === 0) {
+  <p class="app-my-4">{{ messages.noData }}</p>
+} @else if (current.state === draftState) {
+  <p class="app-my-4">Save the template to add parameters.</p>
+}
 
-  @if (isDeleting()) {
-    <app-progress-bar [label]="messages.deleting" />
-  } @else if (current.state === states.Loading) {
-    <app-progress-bar />
-  } @else if (current.state === states.Error) {
-    <p class="app-my-4" role="alert">{{ current.message }}</p>
-  } @else if (current.state === states.Ready && current.items.length === 0) {
-    <p class="app-my-4">{{ messages.noData }}</p>
-  } @else if (current.state === draftState) {
-    <p class="app-my-4">Save the template to add parameters.</p>
-  }
-
-  <div class="app-actions app-actions-end app-list-actions">
-    <app-button [disabled]="templateId() === null || isDeleting()" (click)="openParameterDialog()">
-      Add Parameter
-    </app-button>
-  </div>
-</section>
+<div class="app-actions app-actions-end app-list-actions">
+  <app-button [disabled]="templateId() === null || isDeleting()" (click)="openParameterDialog()">
+    Add Parameter
+  </app-button>
+</div>
 
 <ng-template #parameterActions let-parameter>
   <div class="parameter-actions app-actions app-gap-0">

@@ -1,8 +1,10 @@
 using System.Linq.Expressions;
+using System.Text.Json;
 using Azure;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Moq;
+using TP.Application.Parameters;
 using TP.Application.Templates;
 using TP.Domain.Templates;
 using TP.TableStorage.Templates;
@@ -16,7 +18,7 @@ public sealed class TableRepositoryTests
     private static readonly Guid Id = Guid.Parse("20000000-0000-0000-0000-000000000001");
     private static readonly string Partition = UserId.ToString("D");
     private static readonly string RowKey = Id.ToString("D");
-    private static readonly Template StoredTemplate = Template.Restore(UserId, Id, "Invoice", "  <Border />  ");
+    private readonly Template _storedTemplate = Template.Create(UserId, Id, "Invoice", "  <Border />  ");
     private readonly Mock<TableClient> _table;
     private readonly TableRepository _repository;
 
@@ -33,12 +35,13 @@ public sealed class TableRepositoryTests
         _table.Setup(client => client.AddEntityAsync(It.IsAny<TemplateEntity>(), cancellation.Token))
             .ReturnsAsync(Mock.Of<Response>());
 
-        await _repository.CreateAsync(StoredTemplate, cancellation.Token);
+        await _repository.CreateAsync(_storedTemplate, cancellation.Token);
 
         _table.Verify(client => client.AddEntityAsync(
             It.Is<TemplateEntity>(entity => entity.PartitionKey == Partition &&
                 entity.RowKey == RowKey && entity.UserId == Partition &&
-                entity.Name == StoredTemplate.Name && entity.Template == StoredTemplate.Axaml),
+                entity.Name == _storedTemplate.Name && entity.Template == _storedTemplate.Axaml &&
+                entity.ParametersJson == "[]"),
             cancellation.Token), Times.Once);
     }
 
@@ -49,7 +52,7 @@ public sealed class TableRepositoryTests
             .ThrowsAsync(ProviderError(503));
 
         await Assert.ThrowsAsync<TemplateUnavailableException>(() =>
-            _repository.CreateAsync(StoredTemplate, CancellationToken.None));
+            _repository.CreateAsync(_storedTemplate, CancellationToken.None));
     }
 
     [Fact]
@@ -72,7 +75,7 @@ public sealed class TableRepositoryTests
 
         var result = await _repository.ListAsync(UserId, cancellation.Token);
 
-        Assert.Equal([new TemplateSummary(Id, StoredTemplate.Name),
+        Assert.Equal([new TemplateSummary(Id, _storedTemplate.Name),
             new TemplateSummary(Guid.Parse(second.RowKey), second.Name)], result);
         _table.Verify(client => client.QueryAsync(
             It.Is<Expression<Func<TemplateEntity, bool>>>(filter =>
@@ -150,7 +153,8 @@ public sealed class TableRepositoryTests
         Assert.Equal(UserId, result.UserId);
         Assert.Equal(Id, result.Id);
         Assert.Equal(name, result.Name);
-        Assert.Equal(StoredTemplate.Axaml, result.Axaml);
+        Assert.Equal(_storedTemplate.Axaml, result.Axaml);
+        Assert.Empty(result.Parameters);
     }
 
     [Theory]
@@ -199,22 +203,166 @@ public sealed class TableRepositoryTests
     }
 
     [Fact]
-    public async Task UpdateAsync_ExistingOwner_ReplacesOnlyOwnedRow()
+    public async Task FindAsync_MixedParameters_RestoresDefinitionsAndVersion()
     {
-        using var cancellation = new CancellationTokenSource();
-        GivenOwnedRow(cancellation.Token);
-        var updated = Template.Restore(UserId, Id, "Edited", "  New text  ");
+        var row = Row();
+        row.ETag = new ETag("v1");
+        row.ParametersJson = """
+            [
+              {"name":"Guest","parameterType":"text"},
+              {"name":"Photo","parameterType":"image"}
+            ]
+            """;
+        _table.Setup(client => client.GetEntityAsync<TemplateEntity>(Partition, RowKey, null, CancellationToken.None))
+            .ReturnsAsync(Response.FromValue(row, Mock.Of<Response>()));
+
+        var current = await _repository.FindAsync(UserId, Id, CancellationToken.None);
+
+        Assert.NotNull(current);
+        Assert.Equal("v1", current.Version);
+        Assert.Collection(current.Parameters,
+            guest =>
+            {
+                Assert.Equal("Guest", guest.Name);
+                Assert.Equal(ParameterType.Text, guest.ParameterType);
+            },
+            photo =>
+            {
+                Assert.Equal("Photo", photo.Name);
+                Assert.Equal(ParameterType.Image, photo.ParameterType);
+            });
+    }
+
+    [Fact]
+    public async Task FindAsync_PreviousParameterJson_IgnoresStoredId()
+    {
+        var row = Row();
+        row.ParametersJson = """
+            [{"id":"00000000-0000-0000-0000-000000000001","name":"Guest","parameterType":"text"}]
+            """;
+        _table.Setup(client => client.GetEntityAsync<TemplateEntity>(Partition, RowKey, null, CancellationToken.None))
+            .ReturnsAsync(Response.FromValue(row, Mock.Of<Response>()));
+
+        var current = await _repository.FindAsync(UserId, Id, CancellationToken.None);
+
+        Assert.NotNull(current);
+        Assert.Equal("Guest", Assert.Single(current.Parameters).Name);
+    }
+
+    [Theory]
+    [InlineData("invalid")]
+    [InlineData("null")]
+    [InlineData("[null]")]
+    [InlineData("""[{"name":null,"parameterType":"text"}]""")]
+    [InlineData("""[{"name":" Guest ","parameterType":"text"}]""")]
+    [InlineData("""[{"name":"Guest","parameterType":"text"},{"name":"Guest","parameterType":"image"}]""")]
+    [InlineData("""[{"name":"Photo"}]""")]
+    [InlineData("""[{"name":"Photo","parameterType":"video"}]""")]
+    public async Task FindAsync_InvalidParameterJson_FailsClosed(string json)
+    {
+        var row = Row();
+        row.ParametersJson = json;
+        _table.Setup(client => client.GetEntityAsync<TemplateEntity>(Partition, RowKey, null, CancellationToken.None))
+            .ReturnsAsync(Response.FromValue(row, Mock.Of<Response>()));
+
+        await Assert.ThrowsAsync<TemplateUnavailableException>(() =>
+            _repository.FindAsync(UserId, Id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_MixedParameters_ReplacesWholeRowWithReadVersion()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var guest = TemplateParameter.Create("Guest", ParameterType.Text);
+        var photo = TemplateParameter.Create("Photo", ParameterType.Image);
+        var current = Template.Restore(UserId, Id, "Invoice", "<Border />", [guest, photo], "v1");
+        TemplateEntity? saved = null;
         _table.Setup(client => client.UpdateEntityAsync(
-                It.IsAny<TemplateEntity>(), ETag.All, TableUpdateMode.Replace, cancellation.Token))
+                It.IsAny<TemplateEntity>(), new ETag("v1"), TableUpdateMode.Replace, token))
+            .Callback<TemplateEntity, ETag, TableUpdateMode, CancellationToken>((change, _, _, _) => saved = change)
             .ReturnsAsync(Mock.Of<Response>());
 
-        Assert.True(await _repository.UpdateAsync(updated, cancellation.Token));
+        await _repository.UpdateAsync(current, token);
 
-        _table.Verify(client => client.UpdateEntityAsync(
-            It.Is<TemplateEntity>(entity => entity.PartitionKey == Partition &&
-                entity.RowKey == RowKey && entity.UserId == Partition &&
-                entity.Name == updated.Name && entity.Template == updated.Axaml),
-            ETag.All, TableUpdateMode.Replace, cancellation.Token), Times.Once);
+        Assert.NotNull(saved);
+        Assert.Equal(Partition, saved.PartitionKey);
+        Assert.Equal(RowKey, saved.RowKey);
+        Assert.Equal(Partition, saved.UserId);
+        Assert.Equal("Invoice", saved.Name);
+        Assert.Equal("<Border />", saved.Template);
+        Assert.NotNull(saved.ParametersJson);
+        var entries = JsonSerializer.Deserialize<JsonElement[]>(saved.ParametersJson);
+        Assert.NotNull(entries);
+        Assert.Equal(2, entries.Length);
+        Assert.False(entries[0].TryGetProperty("id", out _));
+        Assert.Equal("Guest", entries[0].GetProperty("name").GetString());
+        Assert.Equal("text", entries[0].GetProperty("parameterType").GetString());
+        Assert.False(entries[1].TryGetProperty("id", out _));
+        Assert.Equal("Photo", entries[1].GetProperty("name").GetString());
+        Assert.Equal("image", entries[1].GetProperty("parameterType").GetString());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UnversionedTemplate_RejectsBeforeWrite()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            _repository.UpdateAsync(_storedTemplate, TestContext.Current.CancellationToken));
+
+        _table.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WildcardVersion_RejectsBeforeWrite()
+    {
+        var template = Template.Restore(UserId, Id, "Invoice", "<Grid />", [], "*");
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _repository.UpdateAsync(template, TestContext.Current.CancellationToken));
+
+        _table.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_StaleVersion_DoesNotOverwriteNewerChanges()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var current = Template.Restore(UserId, Id, "Invoice", "<Border />", [], "v1");
+        _table.Setup(client => client.UpdateEntityAsync(
+                It.IsAny<TemplateEntity>(), new ETag("v1"), TableUpdateMode.Replace, token))
+            .ThrowsAsync(ProviderError(412)).Verifiable(Times.Once());
+
+        await Assert.ThrowsAsync<TemplateUnavailableException>(() =>
+            _repository.UpdateAsync(current, token));
+
+        _table.Verify();
+    }
+
+    [Theory]
+    [InlineData("EntityNotFound")]
+    [InlineData("ResourceNotFound")]
+    public async Task UpdateAsync_DeletedTemplate_ReportsMissing(string code)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var current = Template.Restore(UserId, Id, "Invoice", "<Border />", [], "v1");
+        _table.Setup(client => client.UpdateEntityAsync(
+                It.IsAny<TemplateEntity>(), new ETag("v1"), TableUpdateMode.Replace, token))
+            .ThrowsAsync(ProviderError(404, code));
+
+        await Assert.ThrowsAsync<TemplateNotFoundException>(() =>
+            _repository.UpdateAsync(current, token));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ExceedsStringCapacity_RejectsBeforeWrite()
+    {
+        var items = Enumerable.Range(1, 1000)
+            .Select(i => TemplateParameter.Create($"Guest{i}", ParameterType.Text));
+        var current = Template.Restore(UserId, Id, "Invoice", "<Border />", items, "v1");
+
+        await Assert.ThrowsAsync<ParameterSizeException>(() =>
+            _repository.UpdateAsync(current, TestContext.Current.CancellationToken));
+
+        _table.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -231,56 +379,35 @@ public sealed class TableRepositoryTests
     }
 
     [Theory]
-    [InlineData(true, "EntityNotFound")]
-    [InlineData(true, "ResourceNotFound")]
-    [InlineData(false, "EntityNotFound")]
-    [InlineData(false, "ResourceNotFound")]
-    public async Task MutationAsync_MissingOwnerRead_DoesNotWrite(bool update, string code)
+    [InlineData("EntityNotFound")]
+    [InlineData("ResourceNotFound")]
+    public async Task DeleteAsync_MissingOwnerRead_DoesNotWrite(string code)
     {
         var token = TestContext.Current.CancellationToken;
         OwnerRead(token).ThrowsAsync(ProviderError(404, code));
 
-        Assert.False(await MutateAsync(update, token));
+        Assert.False(await _repository.DeleteAsync(UserId, Id, token));
     }
 
     [Theory]
-    [InlineData(true, "partition")]
-    [InlineData(true, "row")]
-    [InlineData(true, "owner")]
-    [InlineData(false, "partition")]
-    [InlineData(false, "row")]
-    [InlineData(false, "owner")]
-    public async Task MutationAsync_CorruptOwnerRead_FailsBeforeWrite(bool update, string field)
+    [InlineData("partition")]
+    [InlineData("row")]
+    [InlineData("owner")]
+    public async Task DeleteAsync_CorruptOwnerRead_FailsBeforeWrite(string field)
     {
         var token = TestContext.Current.CancellationToken;
         OwnerRead(token).ReturnsAsync(Response.FromValue(CorruptRow(field), Mock.Of<Response>()));
 
-        await Assert.ThrowsAsync<TemplateUnavailableException>(() => MutateAsync(update, token));
+        await Assert.ThrowsAsync<TemplateUnavailableException>(() => _repository.DeleteAsync(UserId, Id, token));
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task MutationAsync_MissingTableOnOwnerRead_FailsBeforeWrite(bool update)
+    [Fact]
+    public async Task DeleteAsync_MissingTableOnOwnerRead_FailsBeforeWrite()
     {
         var token = TestContext.Current.CancellationToken;
         OwnerRead(token).ThrowsAsync(ProviderError(404, "TableNotFound"));
 
-        await Assert.ThrowsAsync<TemplateUnavailableException>(() => MutateAsync(update, token));
-    }
-
-    [Theory]
-    [InlineData("EntityNotFound")]
-    [InlineData("ResourceNotFound")]
-    public async Task UpdateAsync_RowRemovedAfterRead_ReturnsFalse(string code)
-    {
-        var token = TestContext.Current.CancellationToken;
-        GivenOwnedRow(token);
-        _table.Setup(client => client.UpdateEntityAsync(
-                It.IsAny<TemplateEntity>(), ETag.All, TableUpdateMode.Replace, token))
-            .ThrowsAsync(ProviderError(404, code));
-
-        Assert.False(await _repository.UpdateAsync(StoredTemplate, token));
+        await Assert.ThrowsAsync<TemplateUnavailableException>(() => _repository.DeleteAsync(UserId, Id, token));
     }
 
     [Theory]
@@ -298,7 +425,6 @@ public sealed class TableRepositoryTests
 
     [Theory]
     [InlineData(true, 404, "TableNotFound")]
-    [InlineData(true, 412, "UpdateConditionNotSatisfied")]
     [InlineData(false, 404, "TableNotFound")]
     public async Task MutationAsync_WriteFailure_ThrowsSafeUnavailableError(bool update, int status, string code)
     {
@@ -336,19 +462,21 @@ public sealed class TableRepositoryTests
     private Moq.Language.Flow.ISetup<TableClient, Task<Response>> Write(bool update, CancellationToken token) =>
         update
             ? _table.Setup(client => client.UpdateEntityAsync(
-                It.IsAny<TemplateEntity>(), ETag.All, TableUpdateMode.Replace, token))
+                It.IsAny<TemplateEntity>(), new ETag("v1"), TableUpdateMode.Replace, token))
             : _table.Setup(client => client.DeleteEntityAsync(Partition, RowKey, default, token));
 
-    private Task<bool> MutateAsync(bool update, CancellationToken token) =>
-        update ? _repository.UpdateAsync(StoredTemplate, token) : _repository.DeleteAsync(UserId, Id, token);
+    private Task MutateAsync(bool update, CancellationToken token) =>
+        update
+            ? _repository.UpdateAsync(Template.Restore(UserId, Id, "Invoice", "<Grid />", [], "v1"), token)
+            : _repository.DeleteAsync(UserId, Id, token);
 
-    private static bool SelectsOwnerPartition(Expression<Func<TemplateEntity, bool>> filter)
+    private bool SelectsOwnerPartition(Expression<Func<TemplateEntity, bool>> filter)
     {
         var matches = filter.Compile();
         return matches(Row()) && !matches(new TemplateEntity { PartitionKey = "other", UserId = Partition });
     }
 
-    private static IEnumerable<Page<TemplateEntity>> FailingPages()
+    private IEnumerable<Page<TemplateEntity>> FailingPages()
     {
         yield return Page<TemplateEntity>.FromValues([Row()], "next", Mock.Of<Response>());
         throw ProviderError(503);
@@ -357,9 +485,9 @@ public sealed class TableRepositoryTests
     private static RequestFailedException ProviderError(int status, string code = "Unavailable") =>
         new(status, "Private provider details", code, null);
 
-    private static TemplateEntity Row() => TemplateEntity.FromTemplate(StoredTemplate);
+    private TemplateEntity Row() => TemplateEntity.FromTemplate(_storedTemplate);
 
-    private static TemplateEntity CorruptRow(string field)
+    private TemplateEntity CorruptRow(string field)
     {
         var row = Row();
         var wrong = Guid.NewGuid().ToString("D");

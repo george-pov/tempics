@@ -34,9 +34,9 @@ public sealed class UpdateTemplate(UpdateTemplateHandler handler)
             return ApiErrorResults.BadRequest(request);
         }
 
-        var updated = await handler.HandleAsync(
+        await handler.HandleAsync(
             new UpdateTemplateCommand(userId, templateId, payload.Name, payload.Template),
             cancellationToken);
-        return updated ? new NoContentResult() : ApiErrorResults.NotFound(request);
+        return new NoContentResult();
     }
 }

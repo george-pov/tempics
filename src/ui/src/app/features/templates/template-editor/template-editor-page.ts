@@ -20,6 +20,7 @@ import {
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateDetail } from '@app/shared/api/templates/models/template-detail';
 import { ButtonLink } from '@app/shared/components/button-link/button-link';
+import { CollapsiblePanel } from '@app/shared/components/collapsible-panel/collapsible-panel';
 import { deleteDialogOptions } from '@app/shared/components/dialog/dialog-options';
 import { DialogService } from '@app/shared/components/dialog/dialog-service';
 import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
@@ -39,7 +40,7 @@ type TemplateEditorState =
 
 @Component({
   selector: 'app-template-editor-page',
-  imports: [ButtonLink, ProgressBar, TemplateForm, ParameterDefinitions],
+  imports: [ButtonLink, CollapsiblePanel, ProgressBar, TemplateForm, ParameterDefinitions],
   templateUrl: './template-editor-page.html',
   styleUrl: './template-editor-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

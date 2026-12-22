@@ -14,13 +14,12 @@ public sealed class CreateParameterTests
     private readonly Guid _owner = Guid.NewGuid();
     private readonly Guid _templateId = Guid.NewGuid();
     private readonly Mock<ITemplateRepository> _templates = new(MockBehavior.Strict);
-    private readonly Mock<IParameterRepository> _parameters = new(MockBehavior.Strict);
     private readonly CreateParameter _function;
 
     public CreateParameterTests()
     {
         _function = new CreateParameter(new CreateParameterHandler(
-            new FindTemplateHandler(_templates.Object), _parameters.Object));
+            new FindTemplateHandler(_templates.Object), _templates.Object));
     }
 
     [Theory]
@@ -34,11 +33,10 @@ public sealed class CreateParameterTests
         var token = TestContext.Current.CancellationToken;
         var json = JsonSerializer.Serialize(new { name = "Guest", parameterType });
         var request = HttpTestRequest.SignedIn(json, userId: _owner).Request;
+        var template = Template.Restore(_owner, _templateId, "Event", "<Grid />", [], "v1");
         _templates.Setup(store => store.FindAsync(_owner, _templateId, token))
-            .ReturnsAsync(Template.Restore(_owner, _templateId, "Event", "<Grid />"));
-        _parameters.Setup(store => store.GetAsync(_owner, _templateId, token))
-            .ReturnsAsync(new ParameterSnapshot(new TemplateParameters([]), null));
-        _parameters.Setup(store => store.CreateAsync(_owner, _templateId, It.IsAny<TemplateParameter>(), null, token))
+            .ReturnsAsync(template);
+        _templates.Setup(store => store.UpdateAsync(template, token))
             .Returns(Task.CompletedTask);
 
         var result = await _function.RunAsync(request, _templateId.ToString("D"), token);
@@ -47,7 +45,7 @@ public sealed class CreateParameterTests
         var parameter = Assert.IsType<ParameterResponse>(created.Value);
         Assert.Equal("Guest", parameter.Name);
         Assert.Equal(expected, parameter.ParameterType);
-        Assert.Equal($"/api/templates/{_templateId:D}/parameters/{parameter.Id:D}", created.Location);
+        Assert.Equal($"/api/templates/{_templateId:D}/parameters/Guest", created.Location);
     }
 
     [Theory]
@@ -66,7 +64,6 @@ public sealed class CreateParameterTests
         Assert.Equal(400, error.StatusCode);
         Assert.Equal("parameter_invalid", Assert.IsType<ProblemDetails>(error.Value).Extensions["code"]);
         _templates.VerifyNoOtherCalls();
-        _parameters.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -81,7 +78,7 @@ public sealed class CreateParameterTests
         await Assert.ThrowsAsync<JsonException>(() =>
             _function.RunAsync(request, _templateId.ToString("D"), TestContext.Current.CancellationToken));
 
-        _parameters.VerifyNoOtherCalls();
+        _templates.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -92,6 +89,6 @@ public sealed class CreateParameterTests
         await Assert.ThrowsAsync<JsonException>(() =>
             _function.RunAsync(request, _templateId.ToString("D"), TestContext.Current.CancellationToken));
 
-        _parameters.VerifyNoOtherCalls();
+        _templates.VerifyNoOtherCalls();
     }
 }

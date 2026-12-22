@@ -4,6 +4,7 @@ import {
   computed,
   input,
   output,
+  signal,
   type OnChanges,
   type SimpleChanges,
 } from '@angular/core';
@@ -77,6 +78,7 @@ export class TemplateForm implements OnChanges {
   );
 
   protected readonly canPreview = computed(() => !this.markupError());
+  protected readonly isPreviewVisible = signal(false);
   protected readonly isDeleting = computed(() => this.actionState() === ActionState.Deleting);
 
   ngOnChanges(changes: SimpleChanges<TemplateForm>): void {
@@ -87,8 +89,15 @@ export class TemplateForm implements OnChanges {
     if (previous && (previous.id === null || previous.id === baseline.id)) {
       this.syncSavedDraft(baseline);
     } else {
+      this.isPreviewVisible.set(baseline.id === null);
       this.resetForm(baseline);
     }
+  }
+
+  protected showPreview(preview: DraftPreview): void {
+    if (!this.canPreview()) return;
+    this.isPreviewVisible.set(true);
+    preview.renderPreview();
   }
 
   protected save(): void {

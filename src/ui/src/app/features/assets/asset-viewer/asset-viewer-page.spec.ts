@@ -46,12 +46,18 @@ describe('AssetViewerPage', () => {
     http.verify();
   });
 
+  function deleteButton() {
+    return Array.from(page.querySelectorAll('button')).find(
+      (button) => button.textContent.trim() === 'Delete asset',
+    )!;
+  }
+
   function showPreview() {
     http.expectOne(`${assetsUrl}/Logo/content`).flush(blob, {
       headers: { 'X-Asset-Key': 'Logo' },
     });
     fixture.detectChanges();
-    return page.querySelector('button')!;
+    return deleteButton();
   }
 
   it('keeps the asset when deletion is cancelled', () => {
@@ -87,7 +93,8 @@ describe('AssetViewerPage', () => {
       .expectOne(`${assetsUrl}/Banner/content`)
       .flush(blob, { headers: { 'X-Asset-Key': 'Banner' } });
     fixture.detectChanges();
-    expect(page.querySelector('button')?.disabled).toBe(false);
+    expect(deleteButton().disabled).toBe(false);
+    expect(page.querySelector('code')?.textContent).toBe('{DynamicResource Asset_Banner}');
   });
 
   it('shows progress, displays the response key and releases the preview on exit', () => {
@@ -98,6 +105,7 @@ describe('AssetViewerPage', () => {
     fixture.detectChanges();
     expect(page.querySelector('[role="progressbar"]')).toBeNull();
     expect(page.querySelector('h2')?.textContent).toBe('CompanyLogo');
+    expect(page.querySelector('code')?.textContent).toBe('{DynamicResource Asset_CompanyLogo}');
     expect(page.querySelector('img')?.alt).toBe('CompanyLogo');
     expect(page.querySelector('img')?.src).toBe('blob:asset');
     expect(URL.createObjectURL).toHaveBeenCalledExactlyOnceWith(blob);
@@ -117,6 +125,7 @@ describe('AssetViewerPage', () => {
     queryParamMap.next(convertToParamMap({ key: 'Photo' }));
     fixture.detectChanges();
     expect(page.querySelector('img')).toBeNull();
+    expect(page.querySelector('code')).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:asset');
     http.expectOne(`${assetsUrl}/Photo/content`);
   });

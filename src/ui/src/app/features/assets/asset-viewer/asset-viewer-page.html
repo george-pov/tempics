@@ -7,6 +7,7 @@
     }
     @case (states.Ready) {
       <h2 class="app-m-0">{{ current.key }}</h2>
+      <app-copyable-code [code]="'{DynamicResource Asset_' + current.key + '}'" />
       <img [src]="current.url" [alt]="current.key" />
       <div class="app-actions app-actions-end">
         <app-button intent="destructive" [disabled]="isDeleting()" (click)="deleteAsset()">

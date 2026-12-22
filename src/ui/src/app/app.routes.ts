@@ -11,7 +11,6 @@ export const routes: Routes = [
       {
         path: 'sign-in',
         title: 'Sign in | Tempics',
-        data: { breadcrumb: 'Sign in' },
         canActivate: [signedOutGuard],
         loadComponent: () =>
           import('@app/features/landing/landing-page').then((m) => m.LandingPage),

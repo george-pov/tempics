@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TP.Application.Assets;
 using TP.Application.Images;
-using TP.Application.Rendering;
+using TP.Application.Parameters;
 using TP.Application.Templates;
 using TP.AzureFunctions.Assets;
 using TP.AzureFunctions.Images;
@@ -84,7 +84,7 @@ public static class ApiErrorResults
             (nameof(CreateTemplate) or nameof(UpdateTemplate), JsonException) => BadRequest(request),
             (nameof(CreateTemplate) or nameof(UpdateTemplate) or nameof(GetTemplates) or
                 nameof(GetTemplate) or nameof(DeleteTemplate), _) => FromTemplateException(request, exception),
-            (nameof(GetParameters) or nameof(CreateParameter) or nameof(RenameParameter) or
+            (nameof(GetParameters) or nameof(CreateParameter) or nameof(UpdateParameter) or
                 nameof(DeleteParameter), _) => FromParameterException(request, exception),
             (nameof(CreateImage) or nameof(GetImage) or nameof(GetImages) or nameof(DeleteImage),
                 UnauthorizedAccessException) => Unauthorized(request),
@@ -119,8 +119,8 @@ public static class ApiErrorResults
     private static ObjectResult FromPreviewException(HttpRequest request, Exception exception) =>
         exception switch
         {
-            PreviewInputException { Error: PreviewInputError.TooLarge } => PreviewTooLarge(request),
-            JsonException or PreviewInputException => PreviewInvalid(request),
+            TemplateInputException { Error: TemplateInputError.TemplateTooLarge } => PreviewTooLarge(request),
+            JsonException or TemplateInputException => PreviewInvalid(request),
             _ => Create(request, StatusCodes.Status500InternalServerError,
                 "Preview rendering failed", "preview_failed")
         };
@@ -130,6 +130,7 @@ public static class ApiErrorResults
         {
             TemplateInputException { Error: TemplateInputError.TemplateTooLarge } => TooLarge(request),
             TemplateInputException => BadRequest(request),
+            TemplateNotFoundException => NotFound(request),
             UnauthorizedAccessException => Unauthorized(request),
             TemplateUnavailableException => Create(request, StatusCodes.Status503ServiceUnavailable,
                 "Template storage is unavailable", "template_unavailable"),
@@ -141,7 +142,7 @@ public static class ApiErrorResults
         exception switch
         {
             JsonException or ParameterInputException or TemplateInputException => ParameterInvalid(request),
-            TemplateNotFoundException => NotFound(request),
+            ParameterSizeException => ParameterTooLarge(request),
             ParameterExistsException => Create(request, StatusCodes.Status409Conflict,
                 "Template parameter already exists", "parameter_exists"),
             ParameterLimitException limit => Create(request, StatusCodes.Status400BadRequest,

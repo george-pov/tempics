@@ -11,8 +11,9 @@ public sealed class ParameterValueTests
     {
         const string text = "  Sam \r\n";
 
-        var value = new ParameterValue(Guid.NewGuid(), text);
+        var value = new ParameterValue("Guest", text);
 
+        Assert.Equal("Guest", value.Name);
         Assert.Equal(ParameterType.Text, value.ParameterType);
         Assert.Equal(text, value.Text);
         Assert.True(value.ImageBytes.IsEmpty);
@@ -24,13 +25,13 @@ public sealed class ParameterValueTests
     [InlineData(" \t\r\n")]
     public void Constructor_BlankText_RejectsValue(string? text)
     {
-        Assert.Throws<ParameterInputException>(() => new ParameterValue(Guid.NewGuid(), text));
+        Assert.Throws<ParameterInputException>(() => new ParameterValue("Guest", text));
     }
 
     [Fact]
     public void Constructor_EmptyImage_RejectsValue()
     {
-        Assert.Throws<ParameterInputException>(() => new ParameterValue(Guid.NewGuid(), ReadOnlyMemory<byte>.Empty));
+        Assert.Throws<ParameterInputException>(() => new ParameterValue("Guest", ReadOnlyMemory<byte>.Empty));
     }
 
     [Fact]
@@ -38,20 +39,20 @@ public sealed class ParameterValueTests
     {
         var bytes = new byte[5 * 1024 * 1024 + 1];
 
-        var error = Assert.Throws<AssetInputException>(() => new ParameterValue(Guid.NewGuid(), bytes));
+        var error = Assert.Throws<AssetInputException>(() => new ParameterValue("Guest", bytes));
 
         Assert.Equal(AssetInputError.TooLarge, error.Error);
     }
 
     [Fact]
-    public void Constructor_EmptyId_RejectsText()
+    public void Constructor_InvalidName_RejectsText()
     {
-        Assert.Throws<ParameterInputException>(() => new ParameterValue(Guid.Empty, "Sam"));
+        Assert.Throws<ParameterInputException>(() => new ParameterValue(" Guest ", "Sam"));
     }
 
     [Fact]
-    public void Constructor_EmptyId_RejectsImage()
+    public void Constructor_InvalidName_RejectsImage()
     {
-        Assert.Throws<ParameterInputException>(() => new ParameterValue(Guid.Empty, new byte[] { 1 }));
+        Assert.Throws<ParameterInputException>(() => new ParameterValue(" Guest ", new byte[] { 1 }));
     }
 }

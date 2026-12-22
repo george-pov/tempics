@@ -6,12 +6,11 @@
     label="Parameter name"
     [tooltip]="name().hint"
     [error]="nameControl.pristine ? '' : name().error"
-    (input)="saveError.set('')"
+    [showCharacterCount]="true"
+    [maxLength]="name().maxLength"
   />
 
-  @if (!dialog.data.parameter) {
-    <app-select label="Parameter type" [control]="typeControl" [options]="typeOptions" />
-  }
+  <app-select label="Parameter type" [control]="typeControl" [options]="typeOptions" />
 
   @if (saveError()) {
     <p class="app-m-0" role="alert">{{ saveError() }}</p>

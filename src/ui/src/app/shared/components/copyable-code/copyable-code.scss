@@ -1,0 +1,22 @@
+@use 'src/styles/variables' as *;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: $app-space-1;
+}
+
+@media (max-width: ($app-breakpoint-sm - 1px)) {
+  :host {
+    flex-wrap: wrap;
+  }
+}
+
+code {
+  padding: $app-space-1;
+  border-radius: $app-radius-sm;
+  background: $app-color-background;
+  font: 0.8125rem/1.4 $app-font-mono;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

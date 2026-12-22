@@ -2,7 +2,6 @@ using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
 using TP.Application.Assets;
-using TP.Application.Parameters;
 using TP.Application.Rendering;
 using TP.Application.Storage;
 using TP.Application.Templates;
@@ -14,7 +13,6 @@ namespace TP.Application.Images;
 
 public sealed class CreateImageHandler(
     FindTemplateHandler findTemplate,
-    IParameterRepository parameters,
     IAssetDecoder decoder,
     ImageResourceResolver resourceResolver,
     IAxamlRenderer renderer,
@@ -39,8 +37,7 @@ public sealed class CreateImageHandler(
     private async Task<(byte[] Axaml, IReadOnlyDictionary<string, byte[]> Resources)> PrepareRenderAsync(
         Template template, IReadOnlyList<ParameterValue> values, CancellationToken cancellationToken)
     {
-        var snapshot = await parameters.GetAsync(template.UserId, template.Id, cancellationToken);
-        var bindings = snapshot.Parameters.Bind(values);
+        var bindings = template.BindParameters(values);
         var images = DecodeImages(bindings, cancellationToken);
         var axaml = Substitute(template.Axaml, bindings.Text);
         var resources = await resourceResolver.ResolveForGenerationAsync(

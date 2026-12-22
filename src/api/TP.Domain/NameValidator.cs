@@ -4,6 +4,8 @@ public static class NameValidator
 {
     public const int MaxLength = 64;
 
+    public static bool IsValid(string name) => TryParse(name, out var normalized) && name == normalized;
+
     public static bool TryParse(string? value, out string name, bool allowSpaces = false)
     {
         name = value?.Trim() ?? string.Empty;

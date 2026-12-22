@@ -11,13 +11,13 @@
       <ng-template #key let-asset>
         <a routerLink="/assets/preview" [queryParams]="{ key: asset.key }">{{ asset.key }}</a>
       </ng-template>
+      <ng-template #dimensions let-asset>{{ asset.width }} &times; {{ asset.height }}</ng-template>
       <app-data-table
         label="Assets"
         [rows]="items"
         [columns]="[
           { key: 'key', header: 'Key', cell: key },
-          { key: 'width', header: 'Width (px)' },
-          { key: 'height', header: 'Height (px)' },
+          { key: 'width', header: 'Dimensions (px)', cell: dimensions, sortable: false },
         ]"
       />
     } @else {

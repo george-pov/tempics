@@ -21,9 +21,6 @@ internal sealed class TableStoreInitializer(
             TableRepository.TableName,
             cancellationToken);
         await serviceClient.CreateTableIfNotExistsAsync(
-            TemplateParameterRepository.TableName,
-            cancellationToken);
-        await serviceClient.CreateTableIfNotExistsAsync(
             ImageRepository.TableName,
             cancellationToken);
     }

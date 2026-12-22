@@ -282,7 +282,7 @@ describe('TemplateEditorPage create mode', () => {
     expect(rules).toContain('Start with a letter.');
     expect(rules).toContain('Max 64 characters.');
     expect(field.textContent).not.toContain('Start with a letter.');
-    expect(field.textContent).toContain(`${DEFAULT_TEMPLATE.name.length} characters`);
+    expect(field.textContent).toContain(`${DEFAULT_TEMPLATE.name.length} / 64`);
   });
 
   it('requires a name to save but allows previewing and cancelling', async () => {

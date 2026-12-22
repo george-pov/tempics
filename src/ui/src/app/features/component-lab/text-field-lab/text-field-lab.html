@@ -5,13 +5,21 @@
         [control]="emptyNameControl"
         label="Empty name"
         hint="Enter a descriptive name."
+        [showCharacterCount]="true"
+        [maxLength]="name().maxLength"
       />
       <app-text-field
         [control]="filledNameControl"
         label="Filled name"
         [showCharacterCount]="true"
+        [maxLength]="name().maxLength"
       />
-      <app-text-field [control]="disabledNameControl" label="Disabled name" />
+      <app-text-field
+        [control]="disabledNameControl"
+        label="Disabled name"
+        [showCharacterCount]="true"
+        [maxLength]="name().maxLength"
+      />
     </div>
   </app-lab-example>
 
@@ -22,6 +30,7 @@
       [tooltip]="name().hint"
       [error]="name().error"
       [showCharacterCount]="true"
+      [maxLength]="name().maxLength"
     />
   </app-lab-example>
 
@@ -30,6 +39,8 @@
       [control]="requiredNameControl"
       label="Required name"
       [error]="requiredNameError()"
+      [showCharacterCount]="true"
+      [maxLength]="name().maxLength"
     />
   </app-lab-example>
 
@@ -41,6 +52,7 @@
       [multiline]="true"
       [monospace]="true"
       [showCharacterCount]="true"
+      [maxLength]="32768"
     />
   </app-lab-example>
 </app-lab-section>

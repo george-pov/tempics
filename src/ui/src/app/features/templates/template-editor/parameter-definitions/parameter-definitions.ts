@@ -1,12 +1,12 @@
+import { TitleCasePipe } from '@angular/common';
 import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   input,
+  output,
   signal,
-  viewChild,
   type OnChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,8 +14,8 @@ import { filter, finalize, switchMap, type Observable, type Subscription } from 
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateParameter } from '@app/shared/api/templates/models/template-parameter';
 import { Button } from '@app/shared/components/button/button';
+import { CopyableCode } from '@app/shared/components/copyable-code/copyable-code';
 import { DataTable } from '@app/shared/components/data-table/data-table';
-import type { DataTableColumn } from '@app/shared/components/data-table/data-table-column';
 import { deleteDialogOptions } from '@app/shared/components/dialog/dialog-options';
 import { DialogService } from '@app/shared/components/dialog/dialog-service';
 import { IconButton } from '@app/shared/components/icon-button/icon-button';
@@ -36,7 +36,7 @@ type ParameterListState =
 
 @Component({
   selector: 'app-parameter-definitions',
-  imports: [Button, DataTable, IconButton, ProgressBar],
+  imports: [Button, CopyableCode, DataTable, IconButton, ProgressBar, TitleCasePipe],
   templateUrl: './parameter-definitions.html',
   styleUrl: './parameter-definitions.scss',
 })
@@ -46,15 +46,11 @@ export class ParameterDefinitions implements OnChanges {
   private readonly snackbar = inject(SnackbarService);
   private readonly destroyRef = inject(DestroyRef);
   private listSubscription: Subscription | undefined;
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
   readonly templateId = input.required<string | null>();
+  readonly headingFocusRequested = output<void>();
   protected readonly messages = COMMON_MESSAGES;
   private readonly actionState = signal<DeleteState | null>(null);
   protected readonly isDeleting = computed(() => this.actionState() === ActionState.Deleting);
-
-  protected readonly columns: readonly DataTableColumn<TemplateParameter>[] = [
-    { key: 'name', header: 'Parameter name' },
-  ];
 
   protected readonly states = ActionState;
   protected readonly draftState = DRAFT_STATE;
@@ -83,12 +79,18 @@ export class ParameterDefinitions implements OnChanges {
       });
   }
 
+  protected parameterReference(parameter: TemplateParameter): string {
+    return parameter.parameterType === 'image'
+      ? `{DynamicResource Parameter_${parameter.name}}`
+      : `[[${parameter.name}]]`;
+  }
+
   protected openParameterDialog(parameter?: TemplateParameter): void {
     const templateId = this.templateId();
     if (templateId === null) return;
 
     this.dialog
-      .openForm<ParameterNameDialogData>(
+      .openForm<ParameterNameDialogData, TemplateParameter>(
         ParameterNameDialog,
         { title: parameter ? 'Edit parameter' : 'Add parameter', templateId, parameter },
         'app-text-field input',
@@ -97,9 +99,27 @@ export class ParameterDefinitions implements OnChanges {
       .subscribe((saved) => {
         if (!saved || this.templateId() !== templateId) return;
 
-        if (parameter) this.heading().nativeElement.focus();
-        this.refreshParameters(templateId);
+        if (!parameter) {
+          this.refreshParameters(templateId);
+          return;
+        }
+
+        this.headingFocusRequested.emit();
+        this.replaceParameter(templateId, parameter.name, saved);
       });
+  }
+
+  private replaceParameter(templateId: string, name: string, saved: TemplateParameter): void {
+    const current = this.parameterList();
+    if (current.state === ActionState.Ready) {
+      const items = current.items.map((item) => (item.name === name ? saved : item));
+      this.parameterList.set({ state: ActionState.Ready, items });
+    }
+
+    // An earlier add or delete may still be refreshing the list with pre-edit values.
+    if (!this.listSubscription?.closed || current.state !== ActionState.Ready) {
+      this.refreshParameters(templateId);
+    }
   }
 
   protected deleteParameter(parameter: TemplateParameter): void {
@@ -109,7 +129,7 @@ export class ParameterDefinitions implements OnChanges {
     this.confirmDelete(parameter.name)
       .pipe(
         filter((action) => action === 'delete' && this.templateId() === templateId),
-        switchMap(() => this.deleteConfirmedParameter(templateId, parameter.id)),
+        switchMap(() => this.deleteConfirmedParameter(templateId, parameter.name)),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.actionState.set(null)),
       )
@@ -126,10 +146,10 @@ export class ParameterDefinitions implements OnChanges {
     );
   }
 
-  private deleteConfirmedParameter(templateId: string, parameterId: string): Observable<void> {
-    this.heading().nativeElement.focus();
+  private deleteConfirmedParameter(templateId: string, parameterName: string): Observable<void> {
+    this.headingFocusRequested.emit();
     this.actionState.set(ActionState.Deleting);
-    return this.api.deleteParameter(templateId, parameterId);
+    return this.api.deleteParameter(templateId, parameterName);
   }
 
   private refreshAfterDelete(templateId: string): void {

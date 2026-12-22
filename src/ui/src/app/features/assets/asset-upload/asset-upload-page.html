@@ -13,6 +13,8 @@
     [control]="keyControl"
     [tooltip]="key().hint"
     [error]="keyError()"
+    [showCharacterCount]="true"
+    [maxLength]="key().maxLength"
     (focusout)="keyControl.setValue(key().value)"
   />
 

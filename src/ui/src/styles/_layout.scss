@@ -20,8 +20,6 @@ $app-layout-spaces: (
 .app-container {
   box-sizing: border-box;
   width: 100%;
-  max-width: $app-container-max-width;
-  margin-inline: auto;
   padding-inline: $app-container-padding;
 }
 

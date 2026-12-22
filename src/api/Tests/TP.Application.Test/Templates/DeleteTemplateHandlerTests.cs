@@ -1,5 +1,6 @@
 using Moq;
 using TP.Application.Templates;
+using TP.Domain.Templates;
 using Xunit;
 
 namespace TP.Application.Test.Templates;

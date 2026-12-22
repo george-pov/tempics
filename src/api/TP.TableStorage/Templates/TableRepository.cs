@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Azure;
 using Azure.Data.Tables;
 using Azure.Identity;
@@ -18,8 +19,7 @@ public sealed class TableRepository(TableClient tableClient) : ITemplateReposito
 
         try
         {
-            await _tableClient.AddEntityAsync(
-                TemplateEntity.FromTemplate(template), cancellationToken);
+            await _tableClient.AddEntityAsync(TemplateEntity.FromTemplate(template), cancellationToken);
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
@@ -82,27 +82,21 @@ public sealed class TableRepository(TableClient tableClient) : ITemplateReposito
         }
     }
 
-    public async Task<bool> UpdateAsync(Template template, CancellationToken cancellationToken)
+    public async Task UpdateAsync(Template template, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(template);
-
-        var partition = template.UserId.ToString("D");
-        var row = template.Id.ToString("D");
-        if (await ReadOwnedEntityAsync(partition, row, cancellationToken) is null)
-        {
-            return false;
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(template.Version);
+        ArgumentOutOfRangeException.ThrowIfEqual(template.Version, "*");
 
         try
         {
             await _tableClient.UpdateEntityAsync(
-                TemplateEntity.FromTemplate(template), ETag.All, TableUpdateMode.Replace,
+                TemplateEntity.FromTemplate(template), new ETag(template.Version), TableUpdateMode.Replace,
                 cancellationToken);
-            return true;
         }
         catch (RequestFailedException exception) when (IsMissingEntity(exception))
         {
-            return false;
+            throw new TemplateNotFoundException();
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
@@ -190,7 +184,15 @@ public sealed class TableRepository(TableClient tableClient) : ITemplateReposito
             throw new TemplateUnavailableException();
         }
 
-        return Template.Restore(userId, id, entity.Name, entity.Template);
+        try
+        {
+            var parameters = ParameterJson.Deserialize(entity.ParametersJson);
+            return Template.Restore(userId, id, entity.Name, entity.Template, parameters, entity.ETag.ToString());
+        }
+        catch (Exception exception) when (exception is JsonException or ParameterInputException)
+        {
+            throw new TemplateUnavailableException();
+        }
     }
 
     private static Guid ReadId(TemplateEntity entity, string partition)

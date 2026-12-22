@@ -4,12 +4,12 @@ import { map, Observable } from 'rxjs';
 import { RUNTIME_CONFIG } from '@app/core/config/config-token';
 import type { CreateParameterRequest } from './models/create-parameter-request';
 import type { ParameterListResponse } from './models/parameter-list-response';
-import type { RenameParameterRequest } from './models/rename-parameter-request';
 import type { SaveTemplateRequest } from './models/save-template-request';
 import type { TemplateDetail } from './models/template-detail';
 import type { TemplateListResponse } from './models/template-list-response';
 import type { TemplateParameter } from './models/template-parameter';
 import type { TemplateSummary } from './models/template-summary';
+import type { UpdateParameterRequest } from './models/update-parameter-request';
 
 function buildSaveRequest({ name, template }: SaveTemplateRequest): SaveTemplateRequest {
   return { name, template };
@@ -41,13 +41,16 @@ export class TemplateApi {
     return this.http.post<TemplateParameter>(this.parametersUrl(templateId), request);
   }
 
-  updateParameter(templateId: string, parameterId: string, name: string): Observable<void> {
-    const request: RenameParameterRequest = { name };
-    return this.http.put<void>(this.parameterUrl(templateId, parameterId), request);
+  updateParameter(
+    templateId: string,
+    parameterName: string,
+    request: UpdateParameterRequest,
+  ): Observable<TemplateParameter> {
+    return this.http.put<TemplateParameter>(this.parameterUrl(templateId, parameterName), request);
   }
 
-  deleteParameter(templateId: string, parameterId: string): Observable<void> {
-    return this.http.delete<void>(this.parameterUrl(templateId, parameterId));
+  deleteParameter(templateId: string, parameterName: string): Observable<void> {
+    return this.http.delete<void>(this.parameterUrl(templateId, parameterName));
   }
 
   createTemplate(request: SaveTemplateRequest): Observable<TemplateSummary> {
@@ -76,7 +79,7 @@ export class TemplateApi {
     return `${this.config.apiBaseUrl}/templates/${encodeURIComponent(templateId)}/parameters`;
   }
 
-  private parameterUrl(templateId: string, parameterId: string): string {
-    return `${this.parametersUrl(templateId)}/${encodeURIComponent(parameterId)}`;
+  private parameterUrl(templateId: string, parameterName: string): string {
+    return `${this.parametersUrl(templateId)}/${encodeURIComponent(parameterName)}`;
   }
 }

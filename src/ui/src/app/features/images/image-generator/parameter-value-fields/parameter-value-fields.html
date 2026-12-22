@@ -1,17 +1,23 @@
 <section aria-labelledby="parameter-values-title">
   <h2 id="parameter-values-title">Parameter values</h2>
   <div class="app-grid">
-    @for (row of rows(); track row.id) {
+    @for (row of rows(); track row.name) {
       @if (row.parameterType === 'image') {
         <app-file-picker [label]="row.name" [accept]="imageTypes" [(file)]="row.file">
           Choose image
         </app-file-picker>
       } @else {
         @let showError = row.control.invalid && (row.control.dirty || row.control.touched);
+        @let error =
+          row.control.hasError('maxlength')
+            ? 'Max ' + maxLength + ' characters.'
+            : 'Enter a value.';
         <app-text-field
           [label]="row.name"
           [control]="row.control"
-          [error]="showError ? 'Enter a value.' : ''"
+          [error]="showError ? error : ''"
+          [showCharacterCount]="true"
+          [maxLength]="maxLength"
         />
       }
     } @empty {

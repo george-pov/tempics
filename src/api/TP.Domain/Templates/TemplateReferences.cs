@@ -36,7 +36,7 @@ public sealed class TemplateReferences
 
     public void AddImageParameter(string name)
     {
-        if (NameValidator.TryParse(name, out var normalized) && name == normalized)
+        if (NameValidator.IsValid(name))
         {
             _imageParameters.Add(name);
         }

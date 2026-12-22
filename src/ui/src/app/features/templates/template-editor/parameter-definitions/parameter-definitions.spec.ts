@@ -13,19 +13,19 @@ import { ParameterDefinitions } from './parameter-definitions';
 
 describe('ParameterDefinitions', () => {
   const templateId = 'invitation';
-  const guest: TemplateParameter = { id: 'guest-id', name: 'Guest', parameterType: 'text' };
+  const guest: TemplateParameter = { name: 'Guest', parameterType: 'text' };
   const greeting: TemplateParameter = {
-    id: 'greeting-id',
     name: 'Greeting',
     parameterType: 'text',
   };
   const url = `${CONFIG_FIXTURE.apiBaseUrl}/templates/${templateId}/parameters`;
   const list = { method: 'GET', url };
-  const rename = { method: 'PUT', url: `${url}/${guest.id}` };
-  const remove = { method: 'DELETE', url: `${url}/${guest.id}` };
+  const update = { method: 'PUT', url: `${url}/${guest.name}` };
+  const remove = { method: 'DELETE', url: `${url}/${guest.name}` };
   let fixture: ComponentFixture<ParameterDefinitions>;
   let http: HttpTestingController;
   let panel: HTMLElement;
+  let focusHeading: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -40,6 +40,8 @@ describe('ParameterDefinitions', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ParameterDefinitions);
     panel = fixture.nativeElement;
+    focusHeading = vi.fn<() => void>();
+    fixture.componentInstance.headingFocusRequested.subscribe(focusHeading);
     fixture.componentRef.setInput('templateId', templateId);
   });
 
@@ -82,15 +84,27 @@ describe('ParameterDefinitions', () => {
     await fixture.whenStable();
   }
 
-  async function renameGuest(name: string) {
+  async function editGuest() {
     await openDialog(
       panel.querySelector<HTMLButtonElement>('button[aria-label="Edit parameter Guest"]')!,
     );
     expect(dialog()?.getAttribute('aria-label')).toBe('Edit parameter');
-    await enterName(name);
+  }
+
+  function typeSelect() {
+    return TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(MatSelectHarness);
+  }
+
+  async function saveEdit() {
     action('Save').click();
     await fixture.whenStable();
-    return http.expectOne(rename);
+    return http.expectOne(update);
+  }
+
+  async function renameGuest(name: string) {
+    await editGuest();
+    await enterName(name);
+    return saveEdit();
   }
 
   it('prompts the user to save a draft before adding parameters', async () => {
@@ -107,7 +121,6 @@ describe('ParameterDefinitions', () => {
 
   it('shows all parameters without pagination beyond ten rows', async () => {
     const items: TemplateParameter[] = Array.from({ length: 12 }, (_, i) => ({
-      id: String(i),
       name: `Field${i}`,
       parameterType: 'text',
     }));
@@ -117,15 +130,31 @@ describe('ParameterDefinitions', () => {
     expect(panel.querySelector('[aria-label="Template Parameters pagination"]')).toBeNull();
   });
 
+  it('sorts by type and shows the matching case-sensitive reference in each row', async () => {
+    await load([guest, { name: 'Profile_Photo', parameterType: 'image' }]);
+    const headers = panel.querySelectorAll<HTMLElement>('th [role="button"]');
+    expect(headers[1]?.textContent).toContain('Parameter type');
+    headers[1]!.click();
+    await fixture.whenStable();
+
+    const rows = panel.querySelectorAll('tbody tr');
+    expect(rows[0]?.querySelector('code')?.textContent).toBe(
+      '{DynamicResource Parameter_Profile_Photo}',
+    );
+    expect(rows[0]?.querySelectorAll('td')[1]?.textContent.trim()).toBe('Image');
+    expect(rows[1]?.querySelector('code')?.textContent).toBe('[[Guest]]');
+    expect(rows[1]?.querySelectorAll('td')[1]?.textContent.trim()).toBe('Text');
+  });
+
   it('sorts by parameter name and keeps actions with the matching row', async () => {
     await load([guest, greeting]);
     const headers = panel.querySelectorAll<HTMLElement>('th [role="button"]');
-    expect(headers).toHaveLength(1);
+    expect(headers[0]?.textContent).toContain('Parameter name');
     headers[0]!.click();
     await fixture.whenStable();
 
     const first = panel.querySelector('tbody tr')!;
-    expect(first.querySelector('td')?.textContent.trim()).toBe('Greeting');
+    expect(first.querySelector('code')?.textContent).toBe('[[Greeting]]');
     expect(first.querySelector('button[aria-label="Edit parameter Greeting"]')).not.toBeNull();
     expect(first.querySelector('button[aria-label="Delete parameter Greeting"]')).not.toBeNull();
   });
@@ -157,7 +186,7 @@ describe('ParameterDefinitions', () => {
     expect(post.request.headers.get('Authorization')).toBe('Bearer fixture-access-token');
     expect(action('Saving...').disabled).toBe(true);
     expect(action('Cancel').disabled).toBe(true);
-    const created = { id: guest.id, name: 'Guest_1', parameterType: 'text' };
+    const created = { name: 'Guest_1', parameterType: 'text' };
     post.flush(created, { status: 201, statusText: 'Created' });
     const refresh = await vi.waitFor(() => http.expectOne(list));
     refresh.flush({ items: [created] });
@@ -168,13 +197,13 @@ describe('ParameterDefinitions', () => {
   it.each([
     [400, 'image_parameter_limit', 'A template can have up to 4 image parameters.'],
     [400, 'parameter_invalid', 'Save failed.'],
+    [413, 'parameter_too_large', 'The parameter list is too large.'],
     [409, 'parameter_exists', 'A parameter with this name already exists.'],
   ])('keeps the selected image type after HTTP %i %s', async (status, code, message) => {
     await load([]);
     await openDialog(addButton());
     await enterName('Photo');
-    const loader = TestbedHarnessEnvironment.documentRootLoader(fixture);
-    const type = await loader.getHarness(MatSelectHarness);
+    const type = await typeSelect();
     expect(dialog()?.textContent).toContain('Parameter type');
     expect(await type.getValueText()).toBe('Text');
     await type.clickOptions({ text: 'Image' });
@@ -184,12 +213,67 @@ describe('ParameterDefinitions', () => {
     const post = http.expectOne({ method: 'POST', url });
     expect(post.request.body).toEqual({ name: 'Photo', parameterType: 'image' });
     expect(await type.isDisabled()).toBe(true);
-    post.flush({ code }, { status, statusText: status === 409 ? 'Conflict' : 'Bad Request' });
+    post.flush({ code }, { status, statusText: 'Save failed' });
     await fixture.whenStable();
     expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(message);
     expect(await type.isDisabled()).toBe(false);
     expect(await type.getValueText()).toBe('Image');
     http.expectNone(list);
+  });
+
+  it('changes only the type and shows the saved image reference and selection on reopen', async () => {
+    await load([guest]);
+    await editGuest();
+    const type = await typeSelect();
+    await type.clickOptions({ text: 'Image' });
+    expect(action('Save').disabled).toBe(false);
+
+    const put = await saveEdit();
+    expect(put.request.body).toEqual({ name: 'Guest', parameterType: 'image' });
+    expect(await type.isDisabled()).toBe(true);
+    put.flush({ ...guest, parameterType: 'image' });
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    await fixture.whenStable();
+    expect(panel.querySelector('code')?.textContent).toBe('{DynamicResource Parameter_Guest}');
+
+    await editGuest();
+    const savedType = await typeSelect();
+    expect(await savedType.getValueText()).toBe('Image');
+    expect(action('Save').disabled).toBe(true);
+  });
+
+  it('saves a new name and text type together for an image parameter', async () => {
+    await load([{ ...guest, parameterType: 'image' }]);
+    await editGuest();
+    const type = await typeSelect();
+    await type.clickOptions({ text: 'Text' });
+    await enterName(' Caption ');
+
+    const put = await saveEdit();
+    expect(put.request.body).toEqual({ name: 'Caption', parameterType: 'text' });
+    put.flush({ name: 'Caption', parameterType: 'text' });
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    await fixture.whenStable();
+    expect(panel.querySelector('code')?.textContent).toBe('[[Caption]]');
+  });
+
+  it('keeps a rejected image selection and clears the limit error when reverted', async () => {
+    await load([guest]);
+    await editGuest();
+    const type = await typeSelect();
+    await type.clickOptions({ text: 'Image' });
+    const put = await saveEdit();
+    put.flush({ code: 'image_parameter_limit' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+
+    expect(dialog()?.textContent).toContain('A template can have up to 4 image parameters.');
+    expect(await type.getValueText()).toBe('Image');
+    await type.clickOptions({ text: 'Text' });
+    expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
+    expect(action('Save').disabled).toBe(true);
+    action('Cancel').click();
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(panel.querySelector('code')?.textContent).toBe('[[Guest]]');
   });
 
   it('keeps the attempted rename and shows a safe error if saving fails', async () => {
@@ -203,7 +287,7 @@ describe('ParameterDefinitions', () => {
     http.expectNone(list);
   });
 
-  it('keeps the attempted rename after a conflict and refreshes only after a successful retry', async () => {
+  it('keeps the attempted rename after a conflict and applies the successful retry', async () => {
     await load([guest]);
     const conflict = await renameGuest('Greeting');
     expect(conflict.request.body).toEqual({ name: 'Greeting' });
@@ -218,30 +302,57 @@ describe('ParameterDefinitions', () => {
     await enterName(newName);
     action('Save').click();
     await fixture.whenStable();
-    const retry = http.expectOne(rename);
+    const retry = http.expectOne(update);
     expect(retry.request.body).toEqual({ name: newName });
-    retry.flush(null, { status: 204, statusText: 'No Content' });
-    const refresh = await vi.waitFor(() => http.expectOne(list));
-    expect(dialog()).toBeNull();
-    expect(document.activeElement).toBe(panel.querySelector('h2'));
-    refresh.flush({ items: [{ ...guest, name: newName }] });
+    retry.flush({ ...guest, name: newName });
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(focusHeading).toHaveBeenCalledOnce();
     await fixture.whenStable();
     expect(panel.querySelector('td')?.textContent).toContain(newName);
+    expect(panel.querySelector('code')?.textContent).toBe(`[[${newName}]]`);
   });
 
-  it('keeps rows editable and cancels the older refresh after a second rename', async () => {
+  it('uses the returned type and name for consecutive edits without reloading the list', async () => {
     await load([guest]);
     const first = await renameGuest('Greeting');
-    first.flush(null, { status: 204, statusText: 'No Content' });
-    const pending = await vi.waitFor(() => http.expectOne(list));
-    const second = await renameGuest('LatestName');
+    expect(first.request.body).toEqual({ name: 'Greeting' });
+    first.flush({ name: 'Greeting', parameterType: 'image' });
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    await fixture.whenStable();
+    expect(panel.querySelector('code')?.textContent).toBe('{DynamicResource Parameter_Greeting}');
+    await openDialog(
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Edit parameter Greeting"]')!,
+    );
+    await enterName('LatestName');
+    action('Save').click();
+    await fixture.whenStable();
+    const second = http.expectOne({ method: 'PUT', url: url + '/Greeting' });
     expect(second.request.body).toEqual({ name: 'LatestName' });
-    second.flush(null, { status: 204, statusText: 'No Content' });
+    second.flush({ name: 'LatestName', parameterType: 'image' });
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    await fixture.whenStable();
+    expect(panel.querySelector('code')?.textContent).toBe('{DynamicResource Parameter_LatestName}');
+    http.expectNone(list);
+  });
+
+  it('supersedes a pending creation refresh when an existing row is renamed', async () => {
+    await load([guest]);
+    await openDialog(addButton());
+    await enterName('Greeting');
+    action('Save').click();
+    await fixture.whenStable();
+    http.expectOne({ method: 'POST', url }).flush(greeting);
+    const pending = await vi.waitFor(() => http.expectOne(list));
+
+    const edit = await renameGuest('Speaker');
+    const speaker = { ...guest, name: 'Speaker' };
+    edit.flush(speaker);
     const latest = await vi.waitFor(() => http.expectOne(list));
     expect(pending.cancelled).toBe(true);
-    latest.flush({ items: [{ ...guest, name: 'LatestName' }] });
+    latest.flush({ items: [speaker, greeting] });
     await fixture.whenStable();
-    expect(panel.querySelector('td')?.textContent).toContain('LatestName');
+    expect(panel.textContent).toContain('[[Speaker]]');
+    expect(panel.textContent).toContain('[[Greeting]]');
   });
 
   it('restores focus to the row on cancellation without deleting or refreshing', async () => {
@@ -275,7 +386,7 @@ describe('ParameterDefinitions', () => {
     http.expectNone(remove);
   });
 
-  it('deletes the confirmed row, keeps the table visible and focuses its heading', async () => {
+  it('deletes the confirmed row, keeps the table visible and requests heading focus', async () => {
     await load([greeting, guest]);
     await openDialog(deleteButton());
     action('Delete parameter').click();
@@ -289,6 +400,6 @@ describe('ParameterDefinitions', () => {
     await fixture.whenStable();
     expect(panel.querySelector('tbody')?.textContent).toContain('Greeting');
     expect(panel.querySelector('tbody')?.textContent).not.toContain('Guest');
-    expect(document.activeElement).toBe(panel.querySelector('h2'));
+    expect(focusHeading).toHaveBeenCalledOnce();
   });
 });

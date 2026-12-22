@@ -1,0 +1,19 @@
+<div class="panel-header">
+  <div [hidden]="collapsed()">
+    <ng-content select="[panelHeading]">{{ label() }}</ng-content>
+  </div>
+  <button
+    type="button"
+    [attr.aria-label]="(collapsed() ? 'Expand ' : 'Collapse ') + label()"
+    [attr.aria-expanded]="!collapsed()"
+    (click)="toggle()"
+  >
+    <span class="chevron" aria-hidden="true"></span>
+    @if (collapsed()) {
+      <span>{{ label() }}</span>
+    }
+  </button>
+</div>
+<div [hidden]="collapsed()">
+  <ng-content />
+</div>
