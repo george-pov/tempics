@@ -22,9 +22,6 @@ export class TemplateListPage {
 
   protected readonly messages = COMMON_MESSAGES;
   protected readonly templates = rxResource({
-    stream: () =>
-      this.api
-        .getTemplates()
-        .pipe(tap({ error: () => this.snackbar.openError(this.messages.loadError) })),
+    stream: () => this.api.getTemplates().pipe(tap({ error: this.snackbar.onRequestError() })),
   });
 }

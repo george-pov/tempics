@@ -13,6 +13,7 @@ import type { SelectOption } from '@app/shared/components/select/select-option';
 import { TextField } from '@app/shared/components/text-field/text-field';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
 import { validateName } from '@app/shared/name-validator';
+import { getRequestErrorMessage } from '@app/shared/request-error-message';
 import type { ParameterNameDialogData } from '@app/features/templates/models/parameter-name-dialog-data';
 
 @Component({
@@ -90,7 +91,7 @@ export class ParameterNameDialog {
         return 'A template can have up to 4 image parameters.';
       }
     }
-    return this.messages.saveError;
+    return getRequestErrorMessage(error, this.messages.saveError);
   }
 
   private isImageLimit(problem: unknown): boolean {

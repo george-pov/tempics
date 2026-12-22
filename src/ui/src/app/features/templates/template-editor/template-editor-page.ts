@@ -99,9 +99,9 @@ export class TemplateEditorPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (detail) => this.setEditorTemplate(detail),
-        error: () => {
+        error: (error: unknown) => {
           this.templateEditor.set({ state: ActionState.Error });
-          this.snackbar.openError(COMMON_MESSAGES.loadError);
+          this.snackbar.openRequestError(error);
         },
       });
   }
@@ -125,7 +125,7 @@ export class TemplateEditorPage {
       )
       .subscribe({
         next: (detail) => this.applySavedTemplate(detail),
-        error: () => this.showSaveError(id),
+        error: this.snackbar.onRequestError(this.saveErrorMessage(id)),
       });
   }
 
@@ -144,12 +144,10 @@ export class TemplateEditorPage {
     this.snackbar.openInfo(COMMON_MESSAGES.saved);
   }
 
-  private showSaveError(id: string | null): void {
-    this.snackbar.openError(
-      id !== null
-        ? `${COMMON_MESSAGES.saveError} Your changes are still here.`
-        : 'Could not confirm the template was saved. Check Templates before retrying; it may already be on the list.',
-    );
+  private saveErrorMessage(id: string | null): string {
+    return id !== null
+      ? `${COMMON_MESSAGES.saveError} Your changes are still here.`
+      : 'Could not confirm the template was saved. Check Templates before retrying; it may already be on the list.';
   }
 
   protected deleteTemplate(): void {
@@ -169,7 +167,7 @@ export class TemplateEditorPage {
       )
       .subscribe({
         next: () => this.returnAfterDelete(current),
-        error: () => this.showDeleteError(current),
+        error: (error: unknown) => this.showDeleteError(current, error),
       });
   }
 
@@ -193,8 +191,8 @@ export class TemplateEditorPage {
     void this.router.navigateByUrl('/templates', { replaceUrl: true });
   }
 
-  private showDeleteError(selected: TemplateEditorState): void {
+  private showDeleteError(selected: TemplateEditorState, error: unknown): void {
     if (this.templateEditor() !== selected) return;
-    this.snackbar.openError(COMMON_MESSAGES.deleteError);
+    this.snackbar.openRequestError(error, COMMON_MESSAGES.deleteError);
   }
 }

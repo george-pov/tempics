@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
+import { SignInCancelled } from '@app/shared/api/sign-in-cancelled';
 import { TemplateApi } from '@app/shared/api/templates/template-api';
 import type { TemplateListResponse } from '@app/shared/api/templates/models/template-list-response';
 import type { TemplateSummary } from '@app/shared/api/templates/models/template-summary';
@@ -86,6 +87,15 @@ describe('TemplateListPage', () => {
       '/templates/second/edit',
       '/templates/first/edit',
     ]);
+  });
+
+  it('explains when canceled sign-in prevents loading the list', async () => {
+    response.error(new SignInCancelled());
+    await fixture.whenStable();
+
+    expect(document.querySelector('app-snackbar')?.textContent).toContain(
+      'Sign-in canceled. Try again to continue.',
+    );
   });
 
   it('shows only safe error feedback when the list load fails', async () => {

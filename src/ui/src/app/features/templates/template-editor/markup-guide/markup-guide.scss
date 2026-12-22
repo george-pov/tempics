@@ -1,0 +1,27 @@
+@use 'src/styles/variables' as *;
+
+:host {
+  display: block;
+  font-size: 0.875rem;
+}
+
+summary {
+  cursor: pointer;
+  color: $app-color-action-primary;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+p {
+  margin: $app-space-3 0 0;
+}
+
+code {
+  display: block;
+  margin-top: $app-space-1;
+  padding: $app-space-2;
+  border-radius: $app-radius-sm;
+  background: $app-color-background;
+  font-family: $app-font-mono;
+  overflow-wrap: anywhere;
+}

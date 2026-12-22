@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { getRequestErrorMessage } from '@app/shared/request-error-message';
 import { Snackbar } from './snackbar';
 import type { SnackbarOptions } from './snackbar-options';
 
@@ -13,6 +14,14 @@ export class SnackbarService {
 
   openWarning(message: string): void {
     this.open({ message, messageSeverity: 'warning' });
+  }
+
+  onRequestError(fallback?: string): (error: unknown) => void {
+    return (error) => this.openRequestError(error, fallback);
+  }
+
+  openRequestError(error: unknown, fallback?: string): void {
+    this.openError(getRequestErrorMessage(error, fallback));
   }
 
   openError(message: string): void {

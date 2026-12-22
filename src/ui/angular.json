@@ -33,7 +33,19 @@
             "stylePreprocessorOptions": {
               "includePaths": ["."]
             },
-            "styles": ["src/styles.scss"]
+            "styles": ["src/styles.scss"],
+            "scripts": [
+              {
+                "input": "node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js",
+                "bundleName": "redirect",
+                "inject": false
+              },
+              {
+                "input": "scripts/redirect.js",
+                "bundleName": "redirect",
+                "inject": false
+              }
+            ]
           },
           "configurations": {
             "production": {

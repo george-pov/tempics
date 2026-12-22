@@ -77,7 +77,7 @@ export class ImageViewerPage {
 
     return this.api.getImageContent(id).pipe(
       map((image) => this.createViewerState(id, image)),
-      catchError(() => of(this.showLoadError())),
+      catchError((error: unknown) => of(this.showLoadError(error))),
       startWith({ state: ActionState.Loading as const }),
     );
   }
@@ -88,8 +88,8 @@ export class ImageViewerPage {
     return { state: ActionState.Ready as const, id, url, filename };
   }
 
-  private showLoadError() {
-    this.snackbar.openError(this.messages.loadError);
+  private showLoadError(error?: unknown) {
+    this.snackbar.openRequestError(error);
     return { state: ActionState.Error as const };
   }
 
@@ -127,9 +127,9 @@ export class ImageViewerPage {
             void this.router.navigateByUrl('/images', { replaceUrl: true });
           }
         },
-        error: () => {
+        error: (error: unknown) => {
           if (this.imageViewer() === current) {
-            this.snackbar.openError(this.messages.deleteError);
+            this.snackbar.openRequestError(error, this.messages.deleteError);
           }
         },
       });

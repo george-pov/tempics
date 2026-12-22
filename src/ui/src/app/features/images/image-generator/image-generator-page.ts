@@ -12,6 +12,7 @@ import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
 import { Select } from '@app/shared/components/select/select';
 import { SnackbarService } from '@app/shared/components/snackbar/snackbar-service';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
+import { getRequestErrorMessage } from '@app/shared/request-error-message';
 import type { ParameterValueRow } from '@app/features/images/models/parameter-value-row';
 import { ParameterValueFields } from './parameter-value-fields/parameter-value-fields';
 
@@ -43,7 +44,7 @@ export class ImageGeneratorPage {
     stream: () =>
       this.templateApi.getTemplates().pipe(
         map(({ items }) => items.map(({ id, name }) => ({ value: id, label: name }))),
-        tap({ error: () => this.snackbar.openError(this.messages.loadError) }),
+        tap({ error: this.snackbar.onRequestError() }),
       ),
   });
   protected readonly parameters = rxResource({
@@ -65,6 +66,10 @@ export class ImageGeneratorPage {
       validators: [Validators.required, Validators.pattern(/\S/)],
     });
     return { id, name, parameterType, control };
+  }
+
+  protected parameterLoadError(): string {
+    return getRequestErrorMessage(this.parameters.error());
   }
 
   protected canGenerate(): boolean {
@@ -90,7 +95,7 @@ export class ImageGeneratorPage {
       )
       .subscribe({
         next: ({ id }) => this.showGeneratedImage(id),
-        error: () => this.snackbar.openError(this.generationError),
+        error: this.snackbar.onRequestError(this.generationError),
       });
   }
 

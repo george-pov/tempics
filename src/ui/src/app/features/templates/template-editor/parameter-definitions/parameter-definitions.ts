@@ -23,13 +23,15 @@ import { ProgressBar } from '@app/shared/components/progress-bar/progress-bar';
 import { SnackbarService } from '@app/shared/components/snackbar/snackbar-service';
 import { ActionState, type DeleteState } from '@app/shared/models/action-state';
 import { COMMON_MESSAGES } from '@app/shared/common-messages';
+import { getRequestErrorMessage } from '@app/shared/request-error-message';
 import type { ParameterNameDialogData } from '@app/features/templates/models/parameter-name-dialog-data';
 import { ParameterNameDialog } from '@app/features/templates/template-editor/parameter-name-dialog/parameter-name-dialog';
 
 const DRAFT_STATE = 'draft';
 
 type ParameterListState =
-  | { readonly state: typeof DRAFT_STATE | ActionState.Loading | ActionState.Error }
+  | { readonly state: typeof DRAFT_STATE | ActionState.Loading }
+  | { readonly state: ActionState.Error; readonly message: string }
   | { readonly state: ActionState.Ready; readonly items: readonly TemplateParameter[] };
 
 @Component({
@@ -73,7 +75,11 @@ export class ParameterDefinitions implements OnChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ items }) => this.parameterList.set({ state: ActionState.Ready, items }),
-        error: () => this.parameterList.set({ state: ActionState.Error }),
+        error: (error: unknown) =>
+          this.parameterList.set({
+            state: ActionState.Error,
+            message: getRequestErrorMessage(error),
+          }),
       });
   }
 
@@ -109,7 +115,7 @@ export class ParameterDefinitions implements OnChanges {
       )
       .subscribe({
         next: () => this.refreshAfterDelete(templateId),
-        error: () => this.showDeleteError(templateId),
+        error: (error: unknown) => this.showDeleteError(templateId, error),
       });
   }
 
@@ -130,8 +136,8 @@ export class ParameterDefinitions implements OnChanges {
     if (this.templateId() === templateId) this.refreshParameters(templateId);
   }
 
-  private showDeleteError(templateId: string): void {
+  private showDeleteError(templateId: string, error: unknown): void {
     if (this.templateId() !== templateId) return;
-    this.snackbar.openError(this.messages.deleteError);
+    this.snackbar.openRequestError(error, this.messages.deleteError);
   }
 }

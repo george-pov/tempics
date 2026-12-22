@@ -4,6 +4,14 @@
     label="About template markup"
     text="Use AXAML to lay out your image. Set Width and Height on the root element to change the image size."
   />
+  <a
+    href="https://docs.avaloniaui.net/docs/xaml/"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="AXAML documentation (opens in a new tab)"
+  >
+    AXAML documentation &#8599;
+  </a>
 </div>
 <div #editor class="editor" (focusout)="control().markAsTouched()"></div>
 <div class="details">
@@ -12,3 +20,4 @@
   </span>
   <span>{{ characterCount() }} characters</span>
 </div>
+<app-markup-guide class="app-mt-3" />

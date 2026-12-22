@@ -1,0 +1,15 @@
+<div class="app-grid app-p-6">
+  <h2 class="app-m-0">{{ dialog.data.title }}</h2>
+  <p class="app-m-0">Your session has expired. Sign in to continue without leaving this page.</p>
+  @if (error()) {
+    <p class="app-m-0" role="alert">{{ error() }}</p>
+  }
+  <div class="app-actions app-actions-end app-gap-2">
+    <app-button appearance="outlined" [disabled]="isSigningIn()" (click)="cancel()">
+      Cancel
+    </app-button>
+    <app-button class="sign-in" [disabled]="isSigningIn()" (click)="signIn()">
+      {{ isSigningIn() ? 'Signing in...' : 'Sign in' }}
+    </app-button>
+  </div>
+</div>

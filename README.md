@@ -1,14 +1,12 @@
 # Tempics
 
-Tempics renders Avalonia AXAML as PNG images through an Angular web application
-and an Azure Functions API.
+Tempics is a web app for generating PNG images from reusable AXAML templates
+with customizable text and images.
 
 ## Documentation
 
+- [Product overview](docs/product.md)
+- [Setup and configuration](docs/setup.md)
+- [Architecture](docs/architecture.md)
 - [Documentation index](docs/README.md)
-- [Run locally](docs/getting-started.md)
-- [Current architecture](docs/architecture.md)
-- [Product target](docs/product.md)
-- [API documentation](docs/api/README.md)
-- [UI documentation](docs/ui/README.md)
-- [Operations](docs/operations/README.md)
+- [Operations](docs/operations.md)

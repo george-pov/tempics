@@ -1,43 +1,22 @@
-# Product Target
+# Product Overview
 
-This is the intended Tempics product. See [architecture](architecture.md) for
-what exists today.
+Tempics helps you create a series of images with a consistent design.
+You set up the layout once and supply only the content that changes.
+
+For example, a weekly YouTube livestream needs a new thumbnail for each
+episode. You can keep the same background, logo, and layout while changing
+the episode title, guest's name, and photo.
+
+## Core Concepts
+
+- **Templates** define the layout and styling in Avalonia AXAML.
+- **Assets** are images you upload for reuse, such as logos and backgrounds.
+- **Parameters** specify which text and images can change each time.
+- **Generated images** are finished PNGs you can view and download.
 
 ## User Workflow
 
-1. Sign in with Microsoft Entra ID.
-2. Upload reusable assets such as logos, backgrounds, and photos.
-3. Create and manage AXAML image templates.
-4. Define text and image parameters in each template.
-5. Select a template, supply parameter values, and generate a PNG.
-
-Templates, assets, and retained generated images belong to individual users.
-
-## Target Boundaries
-
-Angular owns editing, selection, input, and presentation. The Azure Functions
-API owns validation, authorization, orchestration, and persistence access.
-Avalonia renders AXAML to PNG; Azure hosts the application.
-
-Keep product rules independent of HTTP and providers. Application handlers own
-use cases and ports; infrastructure adapters own storage and rendering details.
-Define concurrency, retry, and idempotency behavior for writes and render jobs.
-
-## Required Safeguards
-
-- Enforce ownership before every read, write, or render involving user data.
-- Treat user AXAML, parameters, and assets as untrusted.
-- Allow only supported controls, markup, resources, and URI schemes.
-- Prevent arbitrary filesystem, network, environment, secret, and cross-user access.
-- Validate upload type, size, dimensions, and ownership.
-- Validate declared parameters, supplied values, and asset references.
-- Enforce time, memory, image-size, output-size, queue, and capacity limits.
-- Return safe errors and keep sensitive content out of logs.
-- Test rejected inputs, ownership failures, limits, concurrency, and isolation.
-
-The current in-process renderer does not provide this untrusted-input boundary.
-
-## Undecided
-
-Accepted AXAML, parameter schema, upload limits, storage design, retention,
-quotas, scheduling, isolation, and timeout enforcement still need decisions.
+1. Sign in with Microsoft Entra ID and upload any reusable assets.
+2. Create, preview, and save a template.
+3. Define the text and image parameters.
+4. For each new image, select the template, supply the values, and generate a PNG.

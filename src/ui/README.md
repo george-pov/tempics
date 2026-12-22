@@ -1,4 +1,4 @@
 # Tempics UI
 
-- [Run locally](../../docs/getting-started.md)
-- [UI documentation](../../docs/ui/README.md)
+- [Run locally](../../docs/setup.md)
+- [UI development](../../docs/development.md#ui-development)

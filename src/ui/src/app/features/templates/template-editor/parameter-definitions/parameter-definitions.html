@@ -15,7 +15,7 @@
   } @else if (current.state === states.Loading) {
     <app-progress-bar />
   } @else if (current.state === states.Error) {
-    <p class="app-my-4" role="alert">{{ messages.loadError }}</p>
+    <p class="app-my-4" role="alert">{{ current.message }}</p>
   } @else if (current.state === states.Ready && current.items.length === 0) {
     <p class="app-my-4">{{ messages.noData }}</p>
   } @else if (current.state === draftState) {

@@ -4,7 +4,7 @@
   "auth": {
     "clientId": "11111111-1111-1111-1111-111111111111",
     "authority": "https://tenant.example.test/tenant-id/v2.0",
-    "redirectUri": "http://localhost:4200/",
+    "redirectUri": "http://localhost:4200/redirect.html",
     "postLogoutRedirectUri": "http://localhost:4200/",
     "apiScopes": ["api://example-api/Images.Render"]
   }

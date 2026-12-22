@@ -21,6 +21,7 @@ export class DraftPreview {
   protected readonly previewUrl = signal<string | null>(null);
   private readonly previewApi = inject(PreviewApi);
   private readonly snackbar = inject(SnackbarService);
+  private readonly previewError = 'Could not preview this markup. Check it and try again.';
   private previewSubscription: Subscription | undefined;
 
   constructor() {
@@ -44,25 +45,21 @@ export class DraftPreview {
       .pipe(finalize(() => this.isRendering.set(false)))
       .subscribe({
         next: (blob) => this.showPreview(blob),
-        error: () => this.showPreviewError(),
+        error: this.snackbar.onRequestError(this.previewError),
       });
   }
 
   private showPreview(blob: Blob): void {
     if (!isNonEmptyPng(blob)) {
-      this.showPreviewError();
+      this.snackbar.openError(this.previewError);
       return;
     }
 
     try {
       this.previewUrl.set(URL.createObjectURL(blob));
     } catch {
-      this.showPreviewError();
+      this.snackbar.openError(this.previewError);
     }
-  }
-
-  private showPreviewError(): void {
-    this.snackbar.openError('Could not preview this markup. Check it and try again.');
   }
 
   private clearPreview(): void {

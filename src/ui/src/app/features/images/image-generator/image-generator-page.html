@@ -20,7 +20,7 @@
       @if (parameters.isLoading()) {
         <app-progress-bar />
       } @else if (parameters.error()) {
-        <p class="app-m-0" role="alert">{{ messages.loadError }}</p>
+        <p class="app-m-0" role="alert">{{ parameterLoadError() }}</p>
       } @else if (parameters.hasValue()) {
         <app-parameter-value-fields [rows]="parameters.value()" />
       }

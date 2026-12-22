@@ -2,6 +2,16 @@ import { validateConfig } from './validate-config';
 import { CONFIG_FIXTURE } from './config-fixture';
 
 describe('validateConfig', () => {
+  it('uses the bridge for sign-in and the home page for sign-out with root URLs', () => {
+    const home = 'http://localhost:4200/';
+    const config = validateConfig({
+      ...CONFIG_FIXTURE,
+      auth: { ...CONFIG_FIXTURE.auth, redirectUri: home, postLogoutRedirectUri: home },
+    });
+    expect(config.auth.redirectUri).toBe('http://localhost:4200/redirect.html');
+    expect(config.auth.postLogoutRedirectUri).toBe(home);
+  });
+
   it('rejects obsolete Function key configuration', () => {
     expect(() =>
       validateConfig({
@@ -80,6 +90,9 @@ describe('validateConfig', () => {
     { authority: 'https://user:password@tenant.example.test/' },
     { authority: 'https:///tenant.example.test/' },
     { redirectUri: 'https://ui.example.test/other-page' },
+    { redirectUri: 'https://other.example.test/redirect.html' },
+    { redirectUri: 'https://ui.example.test/redirect.html?next=https://other.example.test' },
+    { postLogoutRedirectUri: 'https://ui.example.test/redirect.html' },
     { postLogoutRedirectUri: 'https://other.example.test/' },
     { redirectUri: 'https://ui.example.test/#token' },
   ])('rejects unsafe authentication settings: %j', (auth) => {

@@ -33,6 +33,24 @@ it('keeps markup help separate from the editor label and validation hint', async
   expect(textarea.getAttribute('aria-describedby')).toBe('markup-hint');
 });
 
+it('links to the Avalonia XAML reference in a new tab', async () => {
+  const { root } = await setup('<Canvas />');
+  const link = root.querySelector('a')!;
+
+  expect(link.textContent).toContain('AXAML documentation');
+  expect(link.href).toBe('https://docs.avaloniaui.net/docs/xaml/');
+  expect(link.target).toBe('_blank');
+});
+
+it('keeps the draft unchanged when opening the markup guide', async () => {
+  const { root, control } = await setup('<Canvas />');
+
+  root.querySelector('summary')!.click();
+
+  expect(control.value).toBe('<Canvas />');
+  expect(control.pristine).toBe(true);
+});
+
 it('highlights XML while keeping the edited AXAML as plain text', async () => {
   const { fixture, root, textarea, control, edit } = await setup('<Canvas />');
   expect(root.querySelector('.token.tag')?.textContent).toContain('Canvas');

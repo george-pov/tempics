@@ -86,7 +86,7 @@ export class AssetUploadPage {
           this.snackbar.openInfo(this.messages.saved);
           void this.router.navigate(['/assets']);
         },
-        error: (error: unknown) => this.snackbar.openError(this.uploadError(error)),
+        error: (error: unknown) => this.snackbar.openRequestError(error, this.uploadError(error)),
       });
   }
 

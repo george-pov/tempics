@@ -1,33 +1,28 @@
 # AGENTS.md
 
-Root instructions for agents working in the Tempics repository.
+Root policy and task routing for agents working in Tempics.
 
-## Purpose
+## Documentation
 
-This file is the root navigation and operating policy for agents. It contains
-repository lineage, workflow rules, and task routing. It must not duplicate
-durable architecture documents or individual feature records.
-
-Use this hierarchy:
-
-1. `AGENTS.md`: agent policy, repository context, and task routing.
-2. `README.md`: concise human-facing table of contents for durable docs.
-3. `docs/`: durable product, architecture, API, UI, development, and
-   operations documentation.
-4. `.work/`: optional local records and transient artifacts.
-
-`docs/product.md` owns the future product target. Other durable docs describe
-current behavior, supported procedures, and applicable engineering standards.
-Keep future capability requirements in the product document and link to them.
-Keep docs short: record stable boundaries, essential procedures, and contracts.
-Link to source for changing implementation details; avoid repeated rules,
-symbol-by-symbol walkthroughs, and exhaustive source/test inventories.
-
-Do not reference `.work/` from `README.md` or durable documents under `docs/`.
+- Code is the source of truth for implemented behavior. Check the relevant
+  source, tests, configuration and automation. Leave API request and response
+  shapes, validation rules, limits and error mappings in code and tests.
+- Keep `README.md` a short entry point and `docs/README.md` the task index.
+  Keep guides flat unless several related documents need their own directory.
+- Document decisions and their rationale, ownership boundaries, engineering
+  standards and essential integration or operational knowledge that is hard
+  to infer from code. Keep product intent and open choices in `docs/product.md`.
+- Give each rule one home. Link to it instead of repeating it. Omit source
+  inventories and implementation walkthroughs. Include file paths only when
+  needed for a procedure. Internal refactors alone require no doc changes.
+- Keep agent workflow, implementation gaps and transition notes in this file
+  or in optional local records under `.work/`. Keep repository history and
+  implementation status out of the README. Do not reference `.work/` from
+  `README.md` or `docs/`.
 
 ## Read Order
 
-Before changing code:
+Before changing code, follow this order.
 
 1. Read this file.
 2. Read `docs/README.md` and the relevant durable documents.
@@ -39,46 +34,18 @@ Existing `.work/` records may provide context when relevant.
 
 ## Task Routing
 
-- Frontend changes: read `docs/architecture.md`, `docs/ui/architecture.md`,
-  `docs/ui/development/development-guidelines.md`,
-  `docs/ui/development/naming-conventions.md`, and the relevant testing or
-  styling guidance, then inspect `src/ui/` and affected API contracts.
-- API, rendering, persistence, authentication, or Azure changes: read
-  `docs/architecture.md`, `docs/api/architecture.md`,
-  `docs/api/development/development-guidelines.md`,
-  `docs/api/development/naming-conventions.md`, and
-  `docs/api/development/testing.md`, then inspect `src/api/` and all
-  affected consumers.
-- Reviews: compare source, tests, and durable docs against the user's
+- For code changes, read `docs/architecture.md` and the
+  [shared standards](docs/development.md#shared-standards).
+  - For Angular changes, read [UI development](docs/development.md#ui-development).
+    Inspect `src/ui/` and affected API contracts.
+  - For API, rendering, persistence, authentication or Azure changes, read
+    [API development](docs/development.md#api-development). Inspect `src/api/`
+    and affected consumers.
+- For configuration and local setup, read `docs/setup.md`. For hosted
+  operations, read `docs/operations.md`.
+- For product decisions, read `docs/product.md` and `docs/architecture.md`.
+- For reviews, compare source, tests, and durable docs against the user's
   requirements. Report findings in the response by default.
-
-## Repository Context
-
-Tempics is based on ideas and experience from
-[Html2B](https://github.com/george-pov/html2b). It became a separate project
-after establishing that Avalonia UI can render XAML-based visual templates,
-expressed as AXAML, to PNG images.
-
-Html2B is historical and technical reference material, not part of the Tempics
-product story. Do not mention Html2B in `README.md`, durable product docs, or
-user-facing product copy.
-
-Use `docs/product.md` for target ownership requirements and `docs/architecture.md`
-for implemented boundaries.
-
-## Repository Boundaries
-
-- `src/ui/`: Angular 22 frontend workspace.
-- `src/api/`: Azure Functions v4 API using the .NET 10 isolated worker.
-- `docs/`: tracked, durable human-facing documentation.
-- `.work/`: ignored, local-only agent workflow and feature records.
-
-Keep repository information in the correct location:
-
-- Durable system behavior and architecture belong in `docs/`.
-- Human-facing durable documentation navigation belongs in `README.md`.
-- Agent workflow, implementation gaps, and transition notes belong in
-  `AGENTS.md` or `.work/`.
 
 ## Scope And Authorization
 
@@ -91,13 +58,6 @@ Keep repository information in the correct location:
 - Obtain separate authorization for deployment, live Azure changes,
   destructive actions, and Git operations that change state, including
   commits, pushes, and pull requests.
-
-## Product And Operations Routing
-
-- Read `docs/product.md` for target capabilities and unresolved product choices.
-- Read `docs/architecture.md` for the current system.
-- Start operational work at `docs/operations/README.md` and follow the relevant
-  setup, deployment, or hosting guide.
 
 ## Security Boundaries
 
@@ -123,14 +83,9 @@ Keep repository information in the correct location:
   design decision, record and review it before implementation. Do not let code
   silently drift from the agreed design.
 - Do not perform broad rewrites unless the user explicitly asks for them.
-- Verify behavior from current source before describing it as implemented or
-  tested.
-- Keep `README.md` concise and focused on durable human-facing documentation
-  navigation. Do not put repository history, agent instructions, implementation
-  status, or transition language there.
-- Update implementation, tests, and durable docs together when a contract
-  changes.
 - Treat frontend-backend request and response shapes as integration contracts.
+  Update affected producers, consumers and tests together. Update the owning
+  guide in the same change if a documented decision, contract or procedure changes.
 - Use direct, concise language and standard ASCII characters in repository
   files.
 

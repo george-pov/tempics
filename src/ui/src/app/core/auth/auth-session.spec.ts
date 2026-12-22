@@ -1,37 +1,32 @@
 import { TestBed } from '@angular/core/testing';
-import { AccountInfo, InteractionRequiredAuthError } from '@azure/msal-browser';
+import { provideRouter, Router } from '@angular/router';
+import {
+  BrowserAuthError,
+  BrowserAuthErrorCodes,
+  InteractionRequiredAuthError,
+} from '@azure/msal-browser';
 import { RUNTIME_CONFIG } from '@app/core/config/config-token';
 import { CONFIG_FIXTURE } from '@app/core/config/config-fixture';
+import { SignInCancelled } from '@app/shared/api/sign-in-cancelled';
+import { button } from '@app/testing/button';
+import { waitForDialog } from '@app/testing/wait-for-dialog';
 import { AUTH_CLIENT } from './auth-client';
+import {
+  ACCOUNT_FIXTURE as account,
+  createAuthClient,
+  pendingResponse,
+} from './auth-client-fixture';
 import { AuthSession } from './auth-session';
 
 describe('AuthSession', () => {
-  const account = { homeAccountId: 'fixture-account' } as AccountInfo;
-  let active: AccountInfo | null;
-  let client: ReturnType<typeof createClient>;
+  let client: ReturnType<typeof createAuthClient>;
   let session: AuthSession;
 
-  function createClient() {
-    return {
-      initialize: vi.fn().mockResolvedValue(undefined),
-      handleRedirectPromise: vi.fn().mockResolvedValue(null),
-      getActiveAccount: vi.fn(() => active),
-      getAllAccounts: vi.fn(() => [] as AccountInfo[]),
-      setActiveAccount: vi.fn((value: AccountInfo | null) => (active = value)),
-      loginRedirect: vi.fn().mockResolvedValue(undefined),
-      logoutRedirect: vi.fn().mockResolvedValue(undefined),
-      acquireTokenSilent: vi
-        .fn()
-        .mockResolvedValue({ accessToken: 'api-access-token', idToken: 'id-token' }),
-      acquireTokenRedirect: vi.fn().mockResolvedValue(undefined),
-    };
-  }
-
   beforeEach(() => {
-    active = null;
-    client = createClient();
+    client = createAuthClient();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: AUTH_CLIENT, useValue: client },
         { provide: RUNTIME_CONFIG, useValue: CONFIG_FIXTURE },
       ],
@@ -40,23 +35,29 @@ describe('AuthSession', () => {
   });
 
   it('completes a redirect before exposing a signed-in session', async () => {
-    let complete!: (value: { account: AccountInfo }) => void;
-    client.handleRedirectPromise.mockReturnValue(new Promise((resolve) => (complete = resolve)));
+    const redirect = pendingResponse({ account });
+    client.handleRedirectPromise.mockReturnValue(redirect.promise);
     const ready = session.initialize();
     expect(session.isSignedIn()).toBe(false);
-    await Promise.resolve();
-    complete({ account });
+    redirect.finish();
     await ready;
-    expect(active).toBe(account);
+    expect(client.getActiveAccount()).toBe(account);
     expect(session.isSignedIn()).toBe(true);
     expect(client.handleRedirectPromise).toHaveBeenCalledWith({ navigateToLoginRequestUrl: false });
   });
 
-  it('restores the cached session after a reload without starting a new sign-in', async () => {
-    client.getAllAccounts.mockReturnValue([account]);
+  it('restores the active account after a reload without starting a new sign-in', async () => {
+    client.setActiveAccount(account);
     await session.initialize();
     expect(session.isSignedIn()).toBe(true);
     expect(client.loginRedirect).not.toHaveBeenCalled();
+  });
+
+  it('stays signed out when a cached account is not active', async () => {
+    client.getAllAccounts.mockReturnValue([account]);
+    await session.initialize();
+    expect(session.isSignedIn()).toBe(false);
+    expect(client.getActiveAccount()).toBeNull();
   });
 
   it('shows safe retry feedback when sign-in is cancelled or denied', async () => {
@@ -75,13 +76,13 @@ describe('AuthSession', () => {
   });
 
   it('ignores repeated sign-in while a redirect is pending', async () => {
-    let complete!: () => void;
-    client.loginRedirect.mockReturnValue(new Promise<void>((resolve) => (complete = resolve)));
+    const redirect = pendingResponse(undefined);
+    client.loginRedirect.mockReturnValue(redirect.promise);
     const pending = session.signIn();
     await session.signIn();
     expect(client.loginRedirect).toHaveBeenCalledOnce();
     expect(session.isBusy()).toBe(true);
-    complete();
+    redirect.finish();
     await pending;
   });
 
@@ -93,7 +94,7 @@ describe('AuthSession', () => {
   });
 
   it('acquires an API access token for the active account, never the ID token', async () => {
-    active = account;
+    client.setActiveAccount(account);
     expect(await session.acquireApiToken()).toBe('api-access-token');
     expect(client.acquireTokenSilent).toHaveBeenCalledWith({
       account,
@@ -106,44 +107,159 @@ describe('AuthSession', () => {
     expect(client.acquireTokenSilent).not.toHaveBeenCalled();
   });
 
+  it('prevents pending and new requests from using a silent token after sign-out starts', async () => {
+    client.setActiveAccount(account);
+    const silent = pendingResponse({ account, accessToken: 'late-token' });
+    const logout = pendingResponse(undefined);
+    client.acquireTokenSilent.mockReturnValueOnce(silent.promise);
+    client.logoutRedirect.mockReturnValueOnce(logout.promise);
+
+    const pending = session.acquireApiToken();
+    const signingOut = session.signOut();
+    const duringSignOut = session.acquireApiToken();
+    silent.finish();
+
+    await expect(duringSignOut).rejects.toThrow('Sign in');
+    await expect(pending).rejects.toBeInstanceOf(SignInCancelled);
+    expect(client.acquireTokenSilent).toHaveBeenCalledOnce();
+    logout.finish();
+    await signingOut;
+  });
+
   it('rejects an empty API access token', async () => {
-    active = account;
+    client.setActiveAccount(account);
     client.acquireTokenSilent.mockResolvedValue({
+      account,
       accessToken: '',
       idToken: 'not-an-access-token',
     });
     await expect(session.acquireApiToken()).rejects.toThrow('No API access token');
   });
 
-  it('does not release a token while interactive renewal is pending', async () => {
-    active = account;
-    client.acquireTokenSilent.mockRejectedValue(new InteractionRequiredAuthError());
-    const receive = vi.fn();
-    void session.acquireApiToken().then(receive);
-    await vi.waitFor(() => expect(client.acquireTokenRedirect).toHaveBeenCalledOnce());
-    expect(receive).not.toHaveBeenCalled();
+  it('shares one user-initiated popup between requests before and during renewal', async () => {
+    expireSession();
+    const first = session.acquireApiToken();
+    const second = session.acquireApiToken();
+    const signIn = button(await waitForDialog(), 'Sign in');
+    expect(client.acquireTokenPopup).not.toHaveBeenCalled();
+    expect(session.isBusy()).toBe(true);
+    const third = session.acquireApiToken();
+    signIn.click();
+    expect(client.acquireTokenSilent).toHaveBeenCalledOnce();
+    expect(client.acquireTokenPopup).toHaveBeenCalledExactlyOnceWith({
+      account,
+      scopes: CONFIG_FIXTURE.auth.apiScopes,
+    });
+    expect(await Promise.all([first, second, third])).toEqual(Array(3).fill('renewed-token'));
+    expect(session.isBusy()).toBe(false);
+    expect(client.loginRedirect).not.toHaveBeenCalled();
+  });
+
+  it('cancels all pending requests and allows a later attempt', async () => {
+    expireSession();
+    const first = expect(session.acquireApiToken()).rejects.toBeInstanceOf(SignInCancelled);
+    const second = expect(session.acquireApiToken()).rejects.toBeInstanceOf(SignInCancelled);
+    button(await waitForDialog(), 'Cancel').click();
+    await Promise.all([first, second]);
+    expect(client.acquireTokenPopup).not.toHaveBeenCalled();
+    expect(session.isBusy()).toBe(false);
+    expect(await session.acquireApiToken()).toBe('api-access-token');
+  });
+
+  it('prevents dismissal while the sign-in popup is still open', async () => {
+    const { token, finish, dialog } = await openPendingPopup();
+    const cancel = button(dialog, 'Cancel');
+    await vi.waitFor(() => expect(cancel.disabled).toBe(true));
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    // A disabled Material button passes pointer clicks through to its host.
+    cancel.closest<HTMLElement>('app-button')!.click();
+    await session.signOut();
+    expect(client.logoutRedirect).not.toHaveBeenCalled();
+    finish();
+    expect(await token).toBe('renewed-token');
+    expect(session.isBusy()).toBe(false);
+  });
+
+  it('cancels on navigation but stays busy until the popup finishes', async () => {
+    const { token, finish } = await openPendingPopup();
+    const cancelled = expect(token).rejects.toBeInstanceOf(SignInCancelled);
+    await TestBed.inject(Router).navigateByUrl('/');
+    await cancelled;
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(session.isBusy()).toBe(true);
+    await session.signOut();
+    expect(client.logoutRedirect).not.toHaveBeenCalled();
+    finish();
+    await vi.waitFor(() => expect(session.isBusy()).toBe(false));
+    expect(await session.acquireApiToken()).toBe('api-access-token');
+  });
+
+  it.each([
+    {
+      error: new BrowserAuthError(BrowserAuthErrorCodes.popupWindowError),
+      message: 'Allow pop-ups',
+    },
+    { error: new Error('private provider details'), message: 'try again' },
+  ])('keeps the prompt open for retry with "$message" feedback', async ({ error, message }) => {
+    client.acquireTokenPopup.mockRejectedValueOnce(error);
+    const { token, signIn, dialog } = await tryRenewal();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(message),
+    );
+    expect(document.body.textContent).not.toContain('private');
+    expect(button(dialog, 'Cancel').disabled).toBe(false);
+    signIn.click();
+    expect(await token).toBe('renewed-token');
+  });
+
+  it('keeps the original account when the popup returns a different user', async () => {
+    client.acquireTokenPopup.mockResolvedValueOnce({
+      account: { ...account, localAccountId: 'other-user' },
+      accessToken: 'other-token',
+    });
+    const { token, signIn } = await tryRenewal();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('same account'),
+    );
+    expect(client.getActiveAccount()).toBe(account);
+    signIn.click();
+    expect(await token).toBe('renewed-token');
   });
 
   it('passes failures through without an automatic retry or redirect loop', async () => {
-    active = account;
+    client.setActiveAccount(account);
     client.acquireTokenSilent.mockRejectedValue(new Error('network failure'));
     await expect(session.acquireApiToken()).rejects.toThrow('network failure');
-    expect(client.acquireTokenRedirect).not.toHaveBeenCalled();
-  });
-
-  it('starts only one redirect when concurrent token requests need interaction', async () => {
-    active = account;
-    client.acquireTokenSilent.mockRejectedValue(new InteractionRequiredAuthError());
-    void session.acquireApiToken();
-    await expect(session.acquireApiToken()).rejects.toBeInstanceOf(InteractionRequiredAuthError);
-    expect(client.acquireTokenRedirect).toHaveBeenCalledOnce();
+    expect(client.acquireTokenPopup).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('ends the provider session for the active account on sign-out', async () => {
-    active = account;
+    client.setActiveAccount(account);
     await session.initialize();
     await session.signOut();
     expect(client.logoutRedirect).toHaveBeenCalledWith({ account });
     expect(session.isSignedIn()).toBe(false);
   });
+
+  async function openPendingPopup() {
+    const { promise, finish } = pendingResponse({ account, accessToken: 'renewed-token' });
+    client.acquireTokenPopup.mockReturnValueOnce(promise);
+    const { token, dialog } = await tryRenewal();
+    return { token, dialog, finish };
+  }
+
+  async function tryRenewal() {
+    expireSession();
+    const token = session.acquireApiToken();
+    const dialog = await waitForDialog();
+    const signIn = button(dialog, 'Sign in');
+    signIn.click();
+    return { token, dialog, signIn };
+  }
+
+  function expireSession() {
+    client.setActiveAccount(account);
+    client.acquireTokenSilent.mockRejectedValueOnce(new InteractionRequiredAuthError());
+  }
 });

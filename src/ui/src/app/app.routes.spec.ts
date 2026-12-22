@@ -11,6 +11,7 @@ import { App } from './app';
 import { createAppConfig } from './app.config';
 import { AuthSession } from '@app/core/auth/auth-session';
 import { CONFIG_FIXTURE } from '@app/core/config/config-fixture';
+import { button } from '@app/testing/button';
 
 beforeEach(() => {
   const isSignedIn = signal(false);
@@ -55,14 +56,6 @@ async function openSignedInApp(url = '/component-lab') {
 function expectList(http: HttpTestingController, url: string) {
   // The page's resource keeps the fixture unstable until the mocked GET resolves.
   return vi.waitFor(() => http.expectOne({ method: 'GET', url }));
-}
-
-function button(parent: ParentNode, label: string) {
-  const match = Array.from(parent.querySelectorAll('button')).find(
-    (candidate) => candidate.textContent?.trim() === label,
-  );
-  if (!match) throw new Error(`Missing button ${label}`);
-  return match;
 }
 
 describe('Sign-in route', () => {
@@ -732,9 +725,7 @@ describe('Application layout', () => {
 
   it('returns to the sign-in view after sign-out', async () => {
     const { root, router, fixture } = await openSignedInApp();
-    Array.from(root.querySelectorAll('button'))
-      .find((entry) => entry.textContent?.trim() === 'Sign out')!
-      .click();
+    button(root, 'Sign out').click();
     await fixture.whenStable();
     expect(router.url).toBe('/sign-in');
     expect(root.querySelector('button')?.textContent?.trim()).toBe('Sign in');

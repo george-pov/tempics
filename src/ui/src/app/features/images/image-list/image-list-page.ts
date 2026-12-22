@@ -26,9 +26,6 @@ export class ImageListPage {
   protected readonly createdTime = (image: ImageSummary) => Date.parse(image.createdUtc);
 
   protected readonly images = rxResource({
-    stream: () =>
-      this.api
-        .getImages()
-        .pipe(tap({ error: () => this.snackbar.openError(this.messages.loadError) })),
+    stream: () => this.api.getImages().pipe(tap({ error: this.snackbar.onRequestError() })),
   });
 }

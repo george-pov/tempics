@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "TemplateStore__ConnectionString": "UseDevelopmentStorage=true",
+    "TemplateStore__CreateResourcesIfMissing": "true",
+    "BlobStore__ConnectionString": "UseDevelopmentStorage=true",
+    "BlobStore__CreateResourcesIfMissing": "true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "Auth__Instance": "https://tenant.example.test/",
+    "Auth__TenantId": "33333333-3333-3333-3333-333333333333",
+    "Auth__ClientId": "22222222-2222-2222-2222-222222222222",
+    "Auth__Issuer": "https://tenant.example.test/tenant-id/v2.0"
+  }
+}

@@ -22,9 +22,6 @@ export class AssetListPage {
 
   protected readonly messages = COMMON_MESSAGES;
   protected readonly assets = rxResource({
-    stream: () =>
-      this.api
-        .getAssets()
-        .pipe(tap({ error: () => this.snackbar.openError(this.messages.loadError) })),
+    stream: () => this.api.getAssets().pipe(tap({ error: this.snackbar.onRequestError() })),
   });
 }

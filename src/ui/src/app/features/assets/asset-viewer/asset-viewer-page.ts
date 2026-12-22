@@ -74,13 +74,13 @@ export class AssetViewerPage {
         this.objectUrl = URL.createObjectURL(asset.blob);
         return { state: ActionState.Ready as const, key: asset.key, url: this.objectUrl };
       }),
-      catchError(() => of(this.showLoadError())),
+      catchError((error: unknown) => of(this.showLoadError(error))),
       startWith({ state: ActionState.Loading as const }),
     );
   }
 
-  private showLoadError() {
-    this.snackbar.openError(this.messages.loadError);
+  private showLoadError(error?: unknown) {
+    this.snackbar.openRequestError(error);
     return { state: ActionState.Error as const };
   }
 
@@ -97,7 +97,7 @@ export class AssetViewerPage {
 
     this.deleteSubscription = this.deleteWithConfirmation(current.key).subscribe({
       next: () => this.onAssetDeleted(),
-      error: () => this.snackbar.openError(this.messages.deleteError),
+      error: this.snackbar.onRequestError(this.messages.deleteError),
     });
   }
 

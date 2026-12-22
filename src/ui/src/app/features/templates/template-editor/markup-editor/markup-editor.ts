@@ -15,10 +15,11 @@ import { matchTags } from 'prism-code-editor/match-tags';
 import 'prism-code-editor/prism/languages/xml';
 import type { Subscription } from 'rxjs';
 import { TooltipIcon } from '@app/shared/components/tooltip-icon/tooltip-icon';
+import { MarkupGuide } from '@app/features/templates/template-editor/markup-guide/markup-guide';
 
 @Component({
   selector: 'app-markup-editor',
-  imports: [TooltipIcon],
+  imports: [TooltipIcon, MarkupGuide],
   templateUrl: './markup-editor.html',
   styleUrl: './markup-editor.scss',
   host: { '[class.is-error]': '!!error()' },
