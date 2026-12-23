@@ -52,10 +52,9 @@ resource storage 'Microsoft.Storage/storageAccounts@2025-08-01' = {
   }
 }
 
-resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' = {
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' existing = {
   parent: storage
   name: 'default'
-  properties: {}
 }
 
 resource packageContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
@@ -86,7 +85,7 @@ resource templateStorage 'Microsoft.Storage/storageAccounts@2025-08-01' = {
   }
 }
 
-resource templateTableService 'Microsoft.Storage/storageAccounts/tableServices@2025-08-01' = {
+resource templateTableService 'Microsoft.Storage/storageAccounts/tableServices@2025-08-01' existing = {
   parent: templateStorage
   name: 'default'
 }
@@ -101,10 +100,9 @@ resource imagesTable 'Microsoft.Storage/storageAccounts/tableServices/tables@202
   name: 'Images'
 }
 
-resource appBlobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' = {
+resource appBlobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' existing = {
   parent: templateStorage
   name: 'default'
-  properties: {}
 }
 
 resource generatedImages 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {

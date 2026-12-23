@@ -32,9 +32,13 @@ secret, redirect URI or downstream token cache.
 
 ### Azure infrastructure
 
-The Bicep templates cover `dev` only. [Create the settings file](setup.md#create-configuration-files)
-if needed, set the four [API authentication values](setup.md#api) and
-confirm the target subscription.
+The commands below target `dev`. For production, use `bicep/prod.bicepparam`,
+set the deployment name to `tempics-prod` and supply production Entra values
+in `TP_API_AUTH_JSON`.
+
+[Create the settings file](setup.md#create-configuration-files) if needed,
+set the four [API authentication values](setup.md#api) for the target
+environment and confirm the subscription.
 
 ```powershell
 $subscriptionId = Read-Host 'Target Azure subscription ID'
@@ -80,6 +84,8 @@ Register the [localhost URLs](../src/ui/config.example.json) only for developmen
 
 ### GitHub deployment identity
 
+For production, use `bicep/github-prod.bicepparam` with `rg-tempics-prod`.
+
 ```powershell
 gh api repos/george-pov/tempics/actions/oidc/customization/sub
 $accessArgs = @(
@@ -90,7 +96,7 @@ az deployment group what-if @accessArgs --result-format ResourceIdOnly
 ```
 
 Match the federated subject to the repository's OIDC settings, including
-immutable IDs and the `dev` environment. Check that Website Contributor
+immutable IDs and the target environment. Check that Website Contributor
 applies only to the Function app and Storage Blob Data Contributor only
 to the UI `$web` container.
 
@@ -104,8 +110,8 @@ Verify federation and both grants. Allow time for role propagation.
 
 ### GitHub environment variables
 
-In **Settings > Environments**, create or select `dev` and restrict deployments
-to `main`. The deployment and application tenants can differ.
+In **Settings > Environments**, create or select `dev` or `prod` and restrict
+deployments to `main`. The deployment and application tenants can differ.
 
 | Variable | Source |
 | --- | --- |
@@ -114,7 +120,7 @@ to `main`. The deployment and application tenants can differ.
 | `AZURE_SUBSCRIPTION_ID` | `$subscriptionId` |
 | `AZURE_FUNCTION_APP` | `$infra.functionAppName.value` |
 | `AZURE_UI_STORAGE` | `$infra.uiStorageName.value` |
-| `UI_APP_CONFIG_JSON` | Complete [UI JSON](setup.md#ui) for `dev`. The `functionAppUrl` output is `$infra.functionAppUrl.value`. |
+| `UI_APP_CONFIG_JSON` | Complete [UI JSON](setup.md#ui) for the target environment. The `functionAppUrl` output is `$infra.functionAppUrl.value`. |
 
 ## Deployment
 

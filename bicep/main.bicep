@@ -3,7 +3,7 @@ targetScope = 'subscription'
 @description('Azure region for the resource group and all regional resources.')
 param location string
 
-@allowed(['dev'])
+@allowed(['dev', 'prod'])
 param environmentName string
 
 @minLength(1)
